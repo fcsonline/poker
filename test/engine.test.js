@@ -1,0 +1,76 @@
+const fs=require('fs'),vm=require('vm'),A=require('assert');
+vm.runInThisContext(fs.readFileSync(__dirname+'/../src/engine.js','utf8'));
+const {best,Table,cleanCfg,DEFAULTS}=Holdem;
+const C=s=>s.split(' ').map(x=>'23456789TJQKA'.indexOf(x[0])*4+'shdc'.indexOf(x[1]));
+const nm=s=>best(C(s)).name, sc=s=>best(C(s)).score;
+A.equal(nm('As Ks Qs Js Ts 2h 3d'),'Royal flush');
+A.equal(nm('As 2s 3s 4s 5s Kh Kd'),'Straight flush, Five high');
+A.equal(nm('Ah 2s 3s 4d 5s Kh Kd'),'Straight, Five high');
+A.equal(nm('Kh Ks Kd Qs Qd Qh 2c'),'Full house, Kings over Queens');
+A.equal(nm('6h 6s 6d 6c Qd Qh 2c'),'Four Sixes');
+A.equal(nm('Kh Ks Qd Qs Jd Jh Ac'),'Two pair, Kings and Queens');
+A(sc('Kh Ks Qd Qs Jd Jh Ac')>sc('Kh Ks Qd Qs Jd Jh 2c'));
+A(sc('2h 3s 4d 5s 6d')>sc('Ah 2s 3d 4s 5d')); A.equal(sc('Ah Ks Qd Js 9d 3c 2c'),sc('Ad Kc Qh Jc 9s 4c 2h'));
+A.equal(nm('Qh Ks Ad 2s 3d'),'Ace high');
+// independent category frequencies: 7-card straight/flush etc. against known probabilities
+{const cnt=Array(9).fill(0),N=200000;for(let i=0;i<N;i++){const d=[];while(d.length<7){const c=Math.random()*52|0;if(!d.includes(c))d.push(c)}cnt[best(d).cat]++}
+ const known=[.1741,.4382,.2350,.0483,.0462,.0303,.0260,.00168,.00031];
+ known.forEach((k,i)=>A(Math.abs(cnt[i]/N-k)<.004,`cat ${i} ${cnt[i]/N} vs ${k}`));}
+// harness with fake clock
+let T=1e6;const mk=(chips,cfg={})=>{const seen={};const t=new Table('T',(c,m)=>{if(m.t==='view')seen[c]=JSON.parse(JSON.stringify(m.v))},null,()=>T);
+ t.S.cfg=cleanCfg({chips:1000,...cfg},DEFAULTS);chips.forEach((c,i)=>t.handle('c'+i,{t:'join',name:'P'+i,token:'token-000'+i}));t.seen=seen;
+ t.go=()=>{t.handle('c0',{t:'start'});t.S.players.forEach((p,i)=>{})};return t};
+const run=(t,ms)=>{for(let i=0;i<ms;i+=100){T+=100;t.tick()}};
+const until=(t,f,max=60000)=>{for(let i=0;i<max;i+=100){if(f())return;T+=100;t.tick()}throw Error('stuck '+t.S.phase)};
+const act=(t,seat,a,to)=>{until(t,()=>t.S.phase==='bet');A.equal(t.S.turn,seat,'turn');t.handle('c'+seat,{t:'act',a,to,turnId:t.S.turnId})};
+const rig=(t,stacks,btn,cfg)=>{t.go();t.S.players.forEach((p,i)=>p.chips=stacks[i]);t.S.button=(btn-1+stacks.length)%stacks.length;t.S.hand=0;t.newHand();A.equal(t.S.button,btn)};
+// heads-up: button is small blind and acts first preflop, last after
+{const t=mk([1,1]);rig(t,[1000,1000],0);A.equal(t.S.sbSeat,0);act(t,0,'call');A.equal(t.S.phase,'bet');act(t,1,'check');act(t,1,'check');act(t,0,'check');A.equal(t.S.board.length,3)}
+// min raise + short all-in does not reopen
+{const t=mk([1,1,1]);rig(t,[1000,150,1000],0); // btn0 sb1 bb2
+ act(t,0,'raise',100);act(t,1,'raise',150);A.equal(t.S.bet,150);until(t,()=>t.S.turn===2);A.equal(t.legal(t.at(2)).min,240);act(t,2,'call');
+ A.equal(t.S.turn,0);A.equal(t.legal(t.at(0)).raise,false);act(t,0,'raise',400);A.equal(t.S.turn,0);act(t,0,'call');A.notEqual(t.S.phase,'bet')}
+// two short all-ins that add up to a full raise do reopen
+{const t=mk([1,1,1,1]);rig(t,[1000,160,210,1000],3);// btn3 sb0 bb1 utg2
+ t.at(2).chips=1000;t.at(1).chips=160-10;t.at(3).chips=210;act(t,2,'raise',100);act(t,3,'raise',210);A.equal(t.S.minRaise,110)}
+// side pots, refund, winners
+{const t=mk([1,1,1]);rig(t,[100,300,1000],0);t.at(0).cards=C('As Ah');t.at(1).cards=C('Ks Kh');t.at(2).cards=C('Qs Qh');
+ t.S.deck=C('2c 3d 4c 9h 8c Jd 7h 7c');// popped from the end
+ act(t,0,'raise',1000);act(t,1,'raise',1000);act(t,2,'raise',1000);A.equal(t.S.turn,2);act(t,2,'call');A.equal(t.S.turn,-1);until(t,()=>t.S.phase==='over');
+ A.deepEqual([0,1,2].map(i=>t.at(i).chips),[300,400,700])}
+// odd chip goes left of the button
+{const t=mk([1,1,1]);rig(t,[500,500,500],0);t.at(0).cards=C('2s 3h');t.at(1).cards=C('2h 3s');t.at(2).cards=C('2d 3c');
+ t.S.players.forEach(p=>{p.bet=0;p.total=0});t.at(0).total=5;t.at(1).total=5;t.at(2).total=5;t.at(1).folded=true;t.S.board=C('As Ks Qd Jd 9c');t.S.players.forEach(p=>p.chips=0);t.showdown();
+ A.deepEqual([0,1,2].map(i=>t.at(i).chips),[7,0,8])}
+// pot limit maximum preflop = 3.5 big blinds
+{const t=mk([1,1,1],{betting:'pl'});rig(t,[1000,1000,1000],0);until(t,()=>t.S.turn===0);A.equal(t.legal(t.at(0)).max,35)}
+// fixed limit sizes and cap
+{const t=mk([1,1,1],{betting:'fl'});rig(t,[1000,1000,1000],0);act(t,0,'raise',500);A.equal(t.S.bet,20);act(t,1,'raise');A.equal(t.S.turn,1);act(t,1,'raise',30);act(t,2,'raise',40);until(t,()=>t.S.turn===0);A.equal(t.legal(t.at(0)).raise,false)}
+// big blind gets the option; timer uses bank, then checks; other cards never leak
+{const t=mk([1,1,1]);rig(t,[1000,1000,1000],0);act(t,0,'call');act(t,1,'call');A.equal(t.S.turn,2);A(t.legal(t.at(2)).raise);
+ for(let v=0;v<3;v++)for(const p of t.seen['c'+v].players)A.equal(!!p.cards,p.seat===v);A(!JSON.stringify(t.seen).includes('token-'));
+ run(t,30100);A(t.S.inBank);run(t,29000);A.equal(t.S.turn,2);run(t,2500);A.notEqual(t.S.turn,2);A.equal(t.at(2).bank,0);A(!t.at(2).folded)}
+// stale or foreign actions are ignored
+{const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const id=t.S.turnId;t.handle('c1',{t:'act',a:'fold',turnId:id});t.handle('c0',{t:'act',a:'fold',turnId:id-1});t.handle('c0',{t:'act',a:'raise',to:'x',turnId:id});t.handle('c0',{t:'act',a:'raise',to:NaN,turnId:id});A.equal(t.S.turnId,id);t.handle('c1',{t:'kick',seat:0});A.equal(t.S.players.length,2)}
+// pause keeps the clock
+{const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const l=t.view('token-0000').left;t.handle('c0',{t:'pause'});run(t,99000);t.handle('c0',{t:'pause'});A(Math.abs(t.view('token-0000').left-l)<300)}
+// save/restore mid-hand
+{const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const u=new Table('T',()=>{},JSON.parse(JSON.stringify(t.S)),()=>T);u.handle('z',{t:'join',name:'P0',token:'token-0000'});u.handle('z',{t:'act',a:'call',turnId:u.S.turnId});A.equal(u.S.turn,1)}
+// chaos: random legal/illegal actions, leavers, dropouts, every betting mode; chips must balance on every tick
+let hands=0;for(let g=0;g<400;g++){
+ const n=2+g%8,cfg={betting:['nl','pl','fl'][g%3],ante:['none','each','bb'][(g/3|0)%3],rebuys:'none',levelMin:g%4?0:1,showAll:g%2===0,sb:[1,5,25][g%3],time:g%5?30:0};
+ const t=mk(Array(n).fill(1),cfg);t.go();t.S.players.forEach(p=>p.chips=20+Math.random()*1500|0);let total=t.S.players.reduce((s,p)=>s+p.chips,0)+t.potAll();let prevHand=0;
+ // chips were overwritten after blinds, so recount from here
+ for(let k=0;k<2500&&t.S.phase!=='gameover';k++){T+=700;const S=t.S;
+  if(S.phase==='bet'&&Math.random()<.95){const p=t.at(S.turn),L=t.legal(p),r=Math.random();A(p.chips>0&&!p.folded);if(L.raise)A(L.max>=L.min&&L.max<=p.chips+p.bet&&L.max>S.bet);
+   const c='c'+p.id.slice(-1);t.handle(c,{t:'act',turnId:S.turnId,a:r<.15?'fold':r<.6?(L.check?'check':'call'):'raise',to:r<.7?L.max:L.min+Math.random()*(L.max-L.min)})}
+  if(Math.random()<.004){const c='c'+(Math.random()*n|0);t.drop(c)} if(Math.random()<.004){const i=Math.random()*n|0;t.handle('c'+i,{t:'join',name:'x',token:'token-000'+i})}
+  const lv=t.S.players.filter(p=>!p.gone);if(Math.random()<.001&&lv.length>2){const p=lv[lv.length-1];if(p.id!==t.S.host){t.remove(p)}}
+  t.tick();
+  const sum=t.S.players.reduce((s,p)=>s+p.chips,0)+t.potAll()+Object.values(t.S.left).reduce((s,p)=>s+p.chips,0);
+  A.equal(sum,total,`game ${g} step ${k} ${t.S.phase}`);A(t.S.players.every(p=>p.chips>=0&&Number.isInteger(p.chips)));
+ } hands+=t.S.hand;}
+// bots play a table to the end
+{const t=mk([1]);for(let i=0;i<5;i++)t.handle('c0',{t:'bot'});t.S.cfg.rebuys='none';t.go();t.handle('c0',{t:'sit',v:true});let k=0;while(t.S.phase!=='gameover'&&k++<200000&&t.S.players.filter(p=>p.bot&&p.chips>0).length>1){T+=500;t.tick()}
+ A(t.S.hand>5);console.log('bots played',t.S.hand,'hands')}
+console.log('all engine tests passed,',hands,'random hands');

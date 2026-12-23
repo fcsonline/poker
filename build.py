@@ -1,0 +1,6 @@
+# Joins src/ into one index.html
+import pathlib
+d=pathlib.Path(__file__).parent; r=lambda n:(d/'src'/n).read_text()
+o=r('shell.html')
+for k,f in(('/*ENGINE*/','engine.js'),('/*PEOPLE*/','people.js'),('/*SCENE*/','scene.js'),('/*APP*/','app.js')): o=o.replace(k,r(f).strip())
+(d/'index.html').write_text(o); print(len(o))

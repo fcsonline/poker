@@ -1,0 +1,43 @@
+# Hold'em Night
+
+Texas Hold'em in a 3D room, played with friends in the browser. No accounts: pick a room ID, share the link and play.
+
+**Play:** https://fcsonline.github.io/poker/
+
+## How it works
+
+- `index.html` is the whole game. It is a static page, so any static host can serve it.
+- The person who creates a room runs the table in their browser. Friends connect to it directly over WebRTC.
+- [PeerJS](https://peerjs.com) provides the public service that lets browsers find each other by room ID, and a relay for networks that block direct connections.
+- The host's tab has to stay open while you play. The host can reload the page without losing the game.
+- The host's browser holds the deck, so play with people you trust, and not for real money.
+
+## Game
+
+No limit, pot limit or fixed limit, with side pots, antes, rising blinds, turn timer, time bank, buy-ins, late joining, chat and bots. The host changes the rules in the settings window.
+
+The dealer button always moves to the next active player, so someone can occasionally skip a blind after another player drops out.
+
+## Run it locally
+
+```bash
+python3 -m http.server 8000   # peer-to-peer, same as the public page
+node server.js                # optional: the server deals the cards (port 8080, no packages needed)
+```
+
+## Change it
+
+Edit the files in `src/`, then join them into `index.html`:
+
+```bash
+python3 build.py
+node test/engine.test.js      # rules tests
+```
+
+| File | Contents |
+|---|---|
+| `src/engine.js` | Rules, timers and bots |
+| `src/people.js` | The players |
+| `src/scene.js` | Room, table, cards and chips |
+| `src/app.js` | Screens, controls and networking |
+| `src/shell.html` | Page and styles |

@@ -1,0 +1,270 @@
+/* Screens, controls and networking. */
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const PEER_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+// To use your own PeerServer or TURN relay, put PeerJS options here, e.g. { host: 'peer.example.com', secure: true, config: { iceServers: [...] } }
+const PEER_OPTIONS = window.PEER_OPTIONS || {};
+
+const $ = s => document.querySelector(s), fmt = n => Math.round(n).toLocaleString('en-US');
+const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k === 'on' ? Object.entries(v).forEach(([n, f]) => e.addEventListener(n, f)) : k === 'class' ? e.className = v : k === 'css' ? Object.entries(v).forEach(([n, x]) => e.style.setProperty(n, x)) : k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(x => x != null && x !== false)); return e; };
+const btn = (label, click, cls = '', o = {}) => el('button', { type: 'button', class: cls, on: { click }, ...o }, ...[].concat(label));
+const ICONS = { gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', chat: 'M4 5h16v11H9l-5 4z', cards: 'M4 7l9-3 4 12-9 3zM17 6l4 1-3 12-4-1', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z', out: 'M10 4H5v16h5M14 8l5 4-5 4M19 12H9', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z' };
+const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[n]); s.append(p); return s; };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('holdem:' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('holdem:' + k) : localStorage.setItem('holdem:' + k, JSON.stringify(v)); } catch {} } };
+const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem:active')); } catch { return null; } }, set(v) { try { v ? sessionStorage.setItem('holdem:active', JSON.stringify(v)) : sessionStorage.removeItem('holdem:active'); } catch {} } };
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const prefs = { sound: true, four: false, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
+
+const cardEl = (c, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', SUIT_PATH[c & 3]); s.append(p);
+  return el('div', { class: 'card ' + cls, role: 'img', 'aria-label': RANK[c >> 2] + ' of ' + ['spades', 'hearts', 'diamonds', 'clubs'][c & 3], css: { '--k': SUIT_COLORS[prefs.four ? 1 : 0][c & 3] } }, el('b', {}, RANK[c >> 2]), s); };
+
+// ---------- sound (all generated, no files)
+const audio = { ctx: null,
+  wake() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } } this.ctx.resume?.(); },
+  noise(at, len, freq, vol, q = 1, out = this.ctx.destination) { const c = this.ctx, b = c.createBuffer(1, Math.max(1, c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol; s.connect(f).connect(g).connect(out); s.start(c.currentTime + at); },
+  tone(at, f, len, vol) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(c.destination); o.start(t); o.stop(t + len); },
+  play(k) { if (!this.ctx || !prefs.sound || this.ctx.state !== 'running') return; const n = (...a) => this.noise(...a);
+    if (k === 'chip') for (let i = 0; i < 4; i++) n(i * .045 + Math.random() * .02, .05, 4200 + Math.random() * 1800, .5, 6);
+    if (k === 'card') n(0, .11, 2400, .35, .7); if (k === 'deal') for (let i = 0; i < 6; i++) n(i * .12, .09, 2200 + i * 90, .22, .7);
+    if (k === 'check') { n(0, .06, 320, 1.4, 2); n(.13, .06, 320, 1.2, 2); } if (k === 'fold') n(0, .18, 1100, .3, .6);
+    if (k === 'turn') { this.tone(0, 660, .25, .16); this.tone(.12, 880, .35, .16); } if (k === 'low') this.tone(0, 520, .12, .12);
+    if (k === 'win') { [523, 659, 784, 1047].forEach((f, i) => this.tone(i * .09, f, .4, .12)); for (let i = 0; i < 9; i++) n(.35 + i * .05, .05, 4500, .4, 6); } } };
+addEventListener('pointerdown', () => audio.wake()); addEventListener('keydown', () => audio.wake());
+
+// ---------- networking: three ways to reach a table, one interface { send, close }
+const cleanRoom = s => String(s || '').toUpperCase().replace(/[^A-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+const script = src => new Promise((ok, no) => { const s = el('script', { src }); s.onload = ok; s.onerror = () => no(Error('Could not load the connection library. Check your internet connection.')); document.head.append(s); });
+const SERVER = !!window.HOLDEM_SERVER;
+let net = null, V = null, me = null, turnEnd = 0;
+
+// The table lives in this browser. `peer` lets friends in; without it this is offline practice.
+async function hostTable(room, online) {
+  let peer = null, dead = false; const links = new Map(), saveKey = 'table:' + room;
+  if (online) peer = await openPeer(room);
+  const old = online ? store.get(saveKey) : null, saved = old && Date.now() - old.at < 6 * 3600e3 ? old.S : null;
+  const out = (cid, m) => { if (cid === 'me') { const c = structuredClone(m); queueMicrotask(() => !dead && receive(c)); } else { const l = links.get(cid); if (l?.conn.open) try { l.conn.send(m); } catch {} } };
+  const table = new Holdem.Table(room, out, saved); table.keepHost = true;
+  if (saved && old.now) { const gap = Date.now() - old.now; for (const k of ['wake', 'deadline', 'turnAt', 'levelStart']) if (saved[k]) saved[k] += gap; }
+  table.onchange = () => { if (online && !dead) store.set(saveKey, { at: Date.now(), now: Date.now(), S: table.S }); }; // so the host can reload mid-hand
+  const drop = cid => { if (links.delete(cid)) table.drop(cid); };
+  const wire = p => {
+    p.on('connection', conn => { const cid = conn.connectionId + ':' + uid().slice(0, 6); links.set(cid, { conn, seen: Date.now() });
+      conn.on('data', m => { const l = links.get(cid); if (!l) return; l.seen = Date.now(); if (JSON.stringify(m).length < 4000) table.handle(cid, m); }); conn.on('close', () => drop(cid)); conn.on('error', () => drop(cid)); });
+    p.on('disconnected', () => setTimeout(() => { if (!dead && !p.destroyed) try { p.reconnect(); } catch {} }, 2000)); };
+  if (peer) wire(peer);
+  // A worker keeps time even while this tab is in the background.
+  const worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),200)'], { type: 'text/javascript' })));
+  worker.onmessage = () => { table.tick(); const now = Date.now(); for (const [cid, l] of links) if (now - l.seen > 16000) { l.conn.close(); drop(cid); } };
+  return { kind: online ? 'host' : 'solo', table, send: m => table.handle('me', m), close() { dead = true; worker.terminate(); if (online) store.set(saveKey, null); for (const l of links.values()) { try { l.conn.send({ t: 'err', fatal: true, m: 'The host closed the room.' }); } catch {} } setTimeout(() => peer?.destroy(), 400); } };
+}
+const peerId = room => 'holdem-night-' + room;
+async function openPeer(room, tries = 0) { // claims the room ID on the signalling service
+  if (!window.Peer) await script(PEER_URL);
+  return new Promise((ok, no) => { const p = new Peer(peerId(room), PEER_OPTIONS); let open = false; const t = setTimeout(() => { if (!open) { p.destroy(); no(Error('The connection service did not answer. Try again, or practice against bots for now.')); } }, 15000);
+    p.on('open', () => { if (!open) { open = true; clearTimeout(t); ok(p); } });
+    p.on('error', e => { if (open) return; clearTimeout(t); p.destroy(); if (e.type === 'unavailable-id') { if (tries < 8 && store.get('table:' + room)) { status('Taking your room back…'); setTimeout(() => openPeer(room, tries + 1).then(ok, no), 4000); } else no(Error(`Room ${room} is already open. Use “Join room”, or pick another ID.`)); } else no(Error('Could not reach the connection service. Check your internet connection.')); }); });
+}
+async function joinPeer(room, hello) {
+  if (!window.Peer) await script(PEER_URL);
+  let dead = false, conn = null, peer = null, seen = Date.now(), ever = false, fails = 0;
+  const connect = () => new Promise((ok, no) => { peer?.destroy(); peer = new Peer(PEER_OPTIONS); const mine = peer; const t = setTimeout(() => { mine.destroy(); no(Error('No connection to the host. Their network or yours may block direct connections.')); }, 15000);
+    mine.on('error', e => { clearTimeout(t); no(Error(e.type === 'peer-unavailable' ? `No open room called ${room}. Check the ID, or create it.` : 'Could not reach the room. Check your internet connection.')); });
+    mine.on('open', () => { const c = mine.connect(peerId(room), { reliable: true, serialization: 'json' }); c.on('open', () => { clearTimeout(t); conn = c; seen = Date.now(); c.send(hello()); ok(); }); c.on('data', m => { seen = Date.now(); if (!dead && conn === c) receive(m); }); }); });
+  await connect(); ever = true;
+  const again = async () => { if (dead || busy) return; busy = true; status('Connection lost. Reconnecting…'); try { await connect(); fails = 0; } catch { fails++; } busy = false; if (fails > 20 && !dead) leave('The room is gone. The host may have closed it.'); }; let busy = false;
+  const timer = setInterval(() => { if (busy) return; if (conn?.open) try { conn.send({ t: 'ping' }); } catch {} if (!conn?.open || Date.now() - seen > 12000) again(); }, 4000);
+  return { kind: 'peer', send: m => conn?.open && conn.send(m), close() { dead = true; clearInterval(timer); setTimeout(() => peer?.destroy(), 300); } };
+}
+async function joinServer(room, hello, create) { // used when the page is served by server.js
+  const cid = uid(); let es, dead = false, queue = Promise.resolve();
+  const post = m => queue = queue.then(() => fetch('api/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room, cid, m }) })).catch(() => {});
+  const r = await fetch('api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room, create, token: me.token }) }).then(x => x.json()).catch(() => ({ error: 'The server did not answer.' })); if (r.error) throw Error(r.error);
+  es = new EventSource(`api/stream?room=${encodeURIComponent(room)}&cid=${cid}`); es.onopen = () => post(hello()); es.onmessage = e => !dead && receive(JSON.parse(e.data)); es.onerror = () => { if (dead) return; status('Connection lost. Reconnecting…'); setTimeout(() => { if (!dead && es.readyState === 2) leave('The room is gone. Create it again to keep playing.'); }, 1500); }; // the delay ignores errors caused by a page reload
+  const timer = setInterval(() => post({ t: 'ping' }), 10000);
+  return { kind: 'server', send: post, close() { dead = true; clearInterval(timer); es.close(); } };
+}
+
+const hello = () => ({ t: 'join', name: me.name, token: me.token, look: me.look });
+async function enter(mode, room, name, resumed = false) { // mode: create | join | solo
+  if (net) return; home.busy(true); say('');
+  const tkey = `token:${room}:${name.toLowerCase()}`; let token = mode === 'solo' ? uid() : store.get(tkey); if (!token) store.set(tkey, token = uid());
+  let look = store.get('look'); if (look === null || look === undefined) store.set('look', look = Math.floor(Math.random() * 9)); me = { name, token, look, room, mode }; store.set('name', name);
+  try {
+    status(mode === 'join' ? 'Joining…' : mode === 'create' ? 'Opening the room…' : '');
+    net = mode === 'solo' ? await hostTable(room, false) : SERVER ? await joinServer(room, hello, mode === 'create') : mode === 'create' ? await hostTable(room, true) : await joinPeer(room, hello);
+    if (net.table) { net.send(hello()); if (mode === 'solo') { for (let i = 0; i < 4; i++) net.send({ t: 'bot' }); } }
+    if (mode !== 'solo') { session.set({ mode, room, name }); history.replaceState(null, '', '#' + room); }
+    status(''); if (mode === 'create' && !resumed) openSettings();
+  } catch (e) { net = null; status(''); say(e.message); }
+  home.busy(false);
+}
+function leave(msg = '') { if (net) { net.send({ t: 'leave' }); setTimeout((n => () => n.close())(net), net.kind === 'server' ? 300 : 60); } net = null; V = null; me = null; session.set(null); status(''); document.querySelectorAll('dialog[open]').forEach(d => d.close()); showHome(); say(msg); }
+function receive(m) {
+  if (!m) return;
+  if (m.t === 'err') { if (m.fatal) { net?.close(); net = null; leave(m.m); } else toast(m.m); }
+  else if (m.t === 'note') toast(m.m);
+  else if (m.t === 'view') { status(''); onView(m.v); }
+}
+addEventListener('beforeunload', e => { if (net?.kind === 'host' && V?.players.some(p => !p.bot && p.seat !== V.you && p.on)) e.preventDefault(); });
+
+// ---------- start screen
+const say = t => { $('#msg').textContent = t; };
+let toastT; function toast(t) { $('#toast').textContent = t; $('#toast').hidden = !t; clearTimeout(toastT); if (t) toastT = setTimeout(() => $('#toast').hidden = true, 4200); }
+function status(t) { if (t) { clearTimeout(toastT); $('#toast').textContent = t; $('#toast').hidden = false; status.on = true; } else if (status.on) { $('#toast').hidden = true; status.on = false; } }
+const home = { busy(b) { for (const id of ['create', 'join', 'practice']) $('#' + id).disabled = b; } };
+const randomRoom = () => { const w = ['RIVER', 'ACES', 'FLOP', 'LUCKY', 'BLUFF', 'KINGS', 'TURN', 'SPADE'], a = crypto.getRandomValues(new Uint32Array(2)); return w[a[0] % w.length] + '-' + (1000 + a[1] % 9000); };
+$('#name').value = store.get('name', ''); $('#room').value = cleanRoom(decodeURIComponent(location.hash.slice(1))); $('#dice').onclick = () => { $('#room').value = randomRoom(); };
+const go = mode => { const name = $('#name').value.trim().slice(0, 14), room = mode === 'solo' ? 'PRACTICE' : cleanRoom($('#room').value); if (mode !== 'solo' && !name) { say('Type your name first.'); return $('#name').focus(); } if (room.length < 3) { say('The room ID needs at least three letters or numbers.'); return $('#room').focus(); } $('#room').value = mode === 'solo' ? $('#room').value : room; enter(mode, room, name || 'You'); };
+$('#create').onclick = () => go('create'); $('#join').onclick = () => go('join'); $('#practice').onclick = () => go('solo'); $('#home').onsubmit = e => { e.preventDefault(); go('join'); };
+addEventListener('hashchange', () => { if (!net) $('#room').value = cleanRoom(decodeURIComponent(location.hash.slice(1))); });
+const DEMO = { room: '', you: -1, hand: 1, street: 3, phase: 'demo', board: [48, 45, 41, 38, 32], pot: 1840, button: 3, sb: 10, turn: 4, results: null, players: ['#ef5b5b', '#3f8efc', '#f6b93b', '#2fbf8f', '#a66cff', '#ff8a3d', '#ec6fb0'].map((color, i) => ({ seat: i, color, look: [3, 4, 5, 6, 7, 1, 2][i], chips: [1460, 820, 2310, 640, 1975, 1180, 930][i], bet: [0, 120, 0, 120, 0, 0, 0][i], n: 2, inHand: true, folded: i === 0 || i === 5, on: true, cards: null })) };
+function showHome() { $('#home').hidden = false; for (const s of ['#top', '#lobby', '#me', '#talk', '#banner']) $(s).hidden = true; $('#tags').replaceChildren(); tags.clear(); potTag = null; if (scene) { scene.orbit = true; scene.sync(DEMO, true); } }
+
+// ---------- every update from the table
+const tags = new Map(); let potTag = null, scene = null, plan = '', sizeTo = 0, lastTurn = -1, unread = 0, seenLog = 0, bannerT, lowBeep = 0;
+function onView(v) {
+  const prev = V, first = !prev; V = v; turnEnd = v.left ? performance.now() + v.left : 0;
+  if (first) { $('#home').hidden = true; $('#top').hidden = false; if (scene) { scene.orbit = false; } buildTools(); seenLog = v.log.at(-1)?.n || 0; }
+  if (prev && (prev.isHost !== v.isHost || prev.paused !== v.paused || prev.phase !== v.phase)) buildTools();
+  scene?.sync(v);
+  for (const e of v.ev) { if (e.k === 'hand') { audio.play('deal'); plan = ''; } if (e.k === 'board') { audio.play('card'); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') audio.play({ fold: 'fold', check: 'check' }[e.a] || 'chip'); if (e.k === 'win') setTimeout(() => audio.play(V?.results?.some(r => r.seat === V.you) ? 'win' : 'chip'), 400); if (e.k === 'chat') bubble(e.seat, e.m); if (e.k === 'bank' && e.seat === v.you) toast('Time is up. You are now using your time bank.'); }
+  if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; sizeTo = v.legal.min; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else audio.play('turn'); document.title = 'Your turn!'; } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
+  drawInfo(); drawLobby(); drawTags(); drawMe(prev); drawLog(); drawBanner(prev); if ($('#settings').open && !settingsDirty) drawSettings();
+}
+const act = (a, to) => { if (V?.legal) { net.send({ t: 'act', a, to, turnId: V.turnId }); V.legal = null; drawMe(); } };
+const mePlayer = () => V?.players.find(p => p.seat === V.you);
+const clockText = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const MODE = { nl: 'No limit', pl: 'Pot limit', fl: 'Fixed limit' };
+let levelEnd = 0;
+function drawInfo() { const c = V.cfg, playing = !['lobby', 'gameover'].includes(V.phase); levelEnd = V.levelLeft ? performance.now() + V.levelLeft : 0; $('#info').replaceChildren(...[el('b', {}, playing && V.hand ? `Blinds ${fmt(V.sb)}/${fmt(V.bb)}` : `Room ${V.room}`), el('span', {}, playing && V.hand ? `Hand ${V.hand}, room ${V.room}` : MODE[c.betting]), levelEnd ? el('span', { id: 'lvl' }) : null].filter(Boolean)); }
+function buildTools() { const t = (n, label, f) => btn(icon(n), f, '', { title: label, 'aria-label': label }); $('#tools').replaceChildren(...[V.isHost && !['lobby', 'gameover'].includes(V.phase) && t(V.paused ? 'play' : 'pause', V.paused ? 'Resume game' : 'Pause game', () => net.send({ t: 'pause' })), t('eye', 'Change camera', () => { scene.view = scene.view === 'seat' ? 'top' : 'seat'; Object.assign(scene.camAng, { yaw: 0, pitch: 0, zoom: 1 }); }), t('cards', 'Hand rankings', openRanks), t('chat', 'Chat and history', () => { $('#talk').hidden = !$('#talk').hidden; unread = 0; drawLog(); }), t('gear', 'Settings', openSettings), t('out', 'Leave table', askLeave)].filter(Boolean)); drawLog(); }
+let leaveT; function askLeave(e) { const b = e.currentTarget; if (b.dataset.sure) return leave(); b.dataset.sure = 1; b.replaceChildren(net?.kind === 'host' ? 'Close room?' : 'Leave?'); b.classList.add('no'); b.style.background = 'var(--no)'; clearTimeout(leaveT); leaveT = setTimeout(() => V && buildTools(), 3000); }
+
+const inviteUrl = () => location.href.split('#')[0] + '#' + V.room;
+async function copy(t) { try { await navigator.clipboard.writeText(t); } catch { const i = el('textarea', { value: t }); document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); } toast('Invite link copied'); }
+function inviteRow() { const local = !/^https?:$/.test(location.protocol); return local ? el('p', {}, 'This page is open as a local file. Put it online to get an invite link, or have friends open the same file and type the room ID.') : btn('Copy invite link', () => copy(inviteUrl()), 'sun'); }
+function drawLobby() {
+  const L = $('#lobby'), v = V; L.hidden = !['lobby', 'gameover', 'wait'].includes(v.phase); if (L.hidden) return;
+  const over = v.phase === 'gameover', champ = v.players.find(p => p.seat === v.champion), n = v.players.length, solo = net?.kind === 'solo', c = v.cfg;
+  const keep = document.activeElement?.dataset?.k;
+  L.replaceChildren(...[el('h2', {}, over ? (champ ? `${champ.name} wins the game` : 'Game over') : v.phase === 'wait' ? 'Waiting for players' : solo ? 'Practice table' : `Room ${v.room}`),
+    v.phase === 'wait' ? el('p', {}, 'The next hand starts when two players with chips are ready.') : el('p', {}, `${fmt(c.chips)} chips each, blinds ${fmt(c.sb)}/${fmt(c.sb * 2)}, ${MODE[c.betting].toLowerCase()}, ${c.time ? c.time + ' seconds per turn' : 'no turn timer'}.`),
+    !solo && !over && inviteRow(),
+    el('ul', { id: 'who' }, ...v.players.map(p => el('li', { css: { '--c': p.color } }, el('i'), el('span', {}, p.name), el('small', {}, [p.host && 'host', p.seat === v.you && 'you', p.bot && 'bot', !p.on && 'offline'].filter(Boolean).join(', ')), v.isHost && p.seat !== v.you ? btn('Remove', () => net.send({ t: 'kick', seat: p.seat })) : null))),
+    v.watchers ? el('p', {}, v.watchers === 1 ? '1 person is watching.' : `${v.watchers} people are watching.`) : null,
+    v.isHost && v.phase !== 'wait' ? el('div', { class: 'two' }, btn('Add bot', () => net.send({ t: 'bot' }), '', { 'data-k': 'bot', disabled: n >= c.maxPlayers }), btn('Settings', openSettings)) : null,
+    v.phase === 'wait' ? null : v.isHost ? btn(over ? 'Play again' : 'Start game', () => net.send({ t: 'start' }), 'go', { disabled: n < 2, 'data-k': 'start' }) : el('p', {}, 'The host starts the game.')].filter(Boolean));
+  if (keep) L.querySelector(`[data-k=${keep}]`)?.focus();
+}
+const kind = a => a === 'All in' ? 'allin' : a === 'Fold' || a === 'Muck' ? 'fold' : '';
+function label(p) { const won = V.results && p.won; if (won) return ['Wins ' + fmt(p.won), 'won']; if (!p.on) return ['Offline', 'fold']; if (p.sit && !p.inHand) return ['Sitting out', 'fold']; if (p.chips === 0 && !p.inHand && V.phase !== 'lobby') return ['Out of chips', 'fold']; return [p.act.replace(/\d+/, d => fmt(d)), kind(p.act)]; }
+function drawTags() {
+  const box = $('#tags'); for (const [k, t] of tags) if (!V.players.some(p => p.seat === k)) { t.root.remove(); t.bet.remove(); tags.delete(k); }
+  for (const p of V.players) { let t = tags.get(p.seat); if (!t) { const nm = el('div', { class: 'nm' }), ch = el('div', { class: 'ch' }), i = el('i'), time = el('div', { class: 'time' }, i), d = el('div', { class: 'do' }), hand = el('div', { class: 'mini' }); t = { hand, nm, ch, i, time, d, plate: el('div', { class: 'plate' }, nm, ch, time, d), bet: el('div', { class: 'bet' }) }; t.root = el('div', { class: 'tag' }, t.plate, hand); box.append(t.bet, t.root); tags.set(p.seat, t); }
+    const hs = JSON.stringify([p.cards, V.results?.map(r => r.cards), prefs.four]); if (t.hs !== hs) { t.hs = hs; const wins = V.results?.some(r => r.seat === p.seat && r.cards); t.hand.replaceChildren(...(p.seat !== V.you && p.cards || []).map(c => cardEl(c, wins && V.results.some(r => r.seat === p.seat && r.cards.includes(c)) ? 'hot' : ''))); } t.nm.textContent = p.name; t.ch.textContent = p.chips === 0 && p.inHand && !V.results ? 'All in' : fmt(p.chips); t.root.style.setProperty('--c', p.color); const [a, k] = label(p); t.d.textContent = a; t.d.hidden = !a || p.seat === V.you; t.d.className = 'do ' + k;
+    t.root.className = 'tag' + (V.turn === p.seat ? ' turn' : '') + (p.folded || !p.on || (V.hand && !p.inHand) ? ' off' : ''); t.root.hidden = p.seat === V.you; t.time.hidden = !(V.turn === p.seat && turnEnd); t.bet.hidden = !p.bet; t.bet.textContent = fmt(p.bet); }
+  if (!potTag) box.append(potTag = el('div', { class: 'pot' })); potTag.hidden = !V.potAll || ['lobby', 'over', 'gameover', 'wait'].includes(V.phase); const side = V.pots.length > 1 ? V.pots.map((x, i) => (i ? 'Side ' : 'Main ') + fmt(x)).join(', ') : V.pot && V.pot !== V.potAll ? `${fmt(V.pot)} in the middle` : ''; potTag.replaceChildren('Pot ' + fmt(V.potAll), side ? el('small', {}, side) : '');
+}
+function bubble(seat, m) { const t = tags.get(seat); if (!t || seat === V.you) return; t.root.querySelector('.say')?.remove(); const b = el('div', { class: 'say' }, m); t.root.append(b); setTimeout(() => b.remove(), 5000); }
+function drawMe() {
+  const p = mePlayer(), root = $('#me'); root.hidden = !p || V.phase === 'lobby' || V.phase === 'gameover';
+  const win = V.results?.find(r => r.seat === V.you && r.cards)?.cards || V.results?.find(r => r.cards)?.cards;
+  $('#strip').replaceChildren(...V.board.map(c => cardEl(c, win ? (win.includes(c) ? 'hot' : 'cold') : ''))); if (root.hidden) return;
+  const [a, k] = label(p); $('#mine').className = V.turn === p.seat ? 'turn' : ''; $('#mine').style.setProperty('--c', p.color);
+  $('#mine').replaceChildren(el('div', { class: 'nm' }, p.name), el('div', { class: 'ch' }, fmt(p.chips)), el('div', { class: 'sm' }, p.bet ? 'In this round: ' + fmt(p.bet) : V.cfg.time && V.cfg.bank ? `Time bank ${p.bank} s` : 'Your chips'), a ? el('div', { class: 'do ' + k }, a) : '', V.turn === p.seat && turnEnd ? el('div', { class: 'time', id: 'mytime' }, el('i')) : '');
+  const h = $('#hole'), sig = JSON.stringify([p.cards, win, prefs.four]); if (h.dataset.sig !== sig) { h.dataset.sig = sig; h.querySelector('.row').replaceChildren(...(p.cards || []).map(c => cardEl(c, win && p.shown && win.includes(c) && V.results.some(r => r.seat === p.seat) ? 'hot' : ''))); }
+  h.className = p.folded ? 'out' : ''; $('#rank').textContent = p.cards && !p.folded ? Holdem.best([...p.cards, ...V.board]).name : '';
+  drawActs(p);
+}
+let actSig = '';
+function drawActs(p) {
+  const A = $('#acts'), L = V.legal, big = (t, s, f, c, key) => btn([t, s ? el('small', {}, s) : ''], f, c, { title: key ? `Key: ${key}` : '' });
+  const sig = JSON.stringify([L, V.turnId, V.phase, V.canRebuy, p.sit, p.folded, p.inHand, p.shown, plan, V.paused, V.turn === V.you]); if (sig === actSig) return; actSig = sig;
+  if (V.paused) return A.replaceChildren(el('div', { class: 'wait' }, btn('Game paused', () => {}, '', { disabled: true })));
+  if (L) {
+    const row = [btn('Fold', () => act('fold'), 'no', { title: 'Key: F' })];
+    row.push(L.check ? big('Check', '', () => act('check'), 'go', 'C') : big(L.toCall >= p.chips ? 'Call all in' : 'Call', fmt(L.toCall), () => act('call'), 'go', 'C'));
+    const kids = []; if (L.raise) { const word = L.bet ? 'Bet' : 'Raise to', lab = el('small'), rb = btn([word, lab], () => act('raise', sizeTo), 'sun', { title: 'Key: R' }), stack = p.bet + p.chips;
+      const num = el('input', { type: 'number', min: L.min, max: L.max, id: 'amt', 'aria-label': 'Amount', inputMode: 'numeric' }), rng = el('input', { type: 'range', min: L.min, max: L.max, step: 1, 'aria-label': 'Amount' });
+      const set = (x, from) => { x = Math.round(x); if (from !== 'num') { x = Math.max(L.min, Math.min(L.max, x)); if (x !== L.min && x !== L.max) x = Math.max(L.min, Math.min(L.max, Math.round(x / V.sb) * V.sb)); } sizeTo = Math.max(L.min, Math.min(L.max, x || L.min)); if (from !== 'num') num.value = sizeTo; rng.value = sizeTo; lab.textContent = sizeTo === stack ? 'All in ' + fmt(sizeTo) : fmt(sizeTo); };
+      num.oninput = () => set(+num.value, 'num'); num.onblur = () => set(sizeTo); num.onkeydown = e => { if (e.key === 'Enter') act('raise', sizeTo); }; rng.oninput = () => set(+rng.value);
+      if (L.max > L.min) { const potTo = f => V.bet + f * (V.potAll + L.toCall); kids.push(el('div', { id: 'sizer' }, el('div', { class: 'q' }, btn('Min', () => set(L.min)), btn('½ pot', () => set(potTo(.5))), btn('¾ pot', () => set(potTo(.75))), btn('Pot', () => set(potTo(1))), btn(L.max === stack ? 'All in' : 'Max', () => set(L.max))), el('div', { class: 'l' }, btn('−', () => set(sizeTo - V.bb), '', { 'aria-label': 'Less' }), rng, btn('+', () => set(sizeTo + V.bb), '', { 'aria-label': 'More' }), num))); }
+      set(sizeTo || L.min); row.push(rb); }
+    kids.push(el('div', { class: 'btns' }, ...row)); return A.replaceChildren(...kids);
+  }
+  const w = [], pre = (id, t) => btn(t, () => { plan = plan === id ? '' : id; drawMe(); }, '', { 'aria-pressed': String(plan === id) });
+  if (V.canRebuy) w.push(btn(`Buy in again for ${fmt(V.cfg.chips)}`, () => net.send({ t: 'rebuy' }), 'go'));
+  if (V.phase === 'over' && p.inHand && !p.shown && p.cards) w.push(btn('Show my cards', () => net.send({ t: 'show' })));
+  if (p.sit) w.push(btn("I'm back", () => net.send({ t: 'sit', v: false }), 'sun')); else if (p.chips > 0 && (V.phase === 'over' || p.folded || !p.inHand)) w.push(btn('Sit out next hand', () => net.send({ t: 'sit', v: true })));
+  if (['bet', 'deal', 'gather'].includes(V.phase) && V.turn !== V.you && p.inHand && !p.folded && p.chips > 0) w.push(pre('fold', 'Check or fold'), pre('call', 'Call any'));
+  A.replaceChildren(el('div', { class: 'wait' }, ...w));
+}
+addEventListener('keydown', e => { if (!V?.legal || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(), L = V.legal; if (k === 'f') act('fold'); if (k === 'c') act(L.check ? 'check' : 'call'); if (k === 'r' && L.raise) { const i = $('#amt'); i && sizeTo === L.min && document.activeElement !== i ? (e.preventDefault(), i.focus(), i.select()) : act('raise', sizeTo); } });
+function drawLog() { const g = $('#log'), last = V.log.at(-1)?.n || 0, bottom = g.scrollHeight - g.scrollTop - g.clientHeight < 40; for (const l of V.log) if (l.n > seenLog && l.k === 'chat' && l.seat !== V.you && $('#talk').hidden) unread++; seenLog = Math.max(seenLog, last);
+  if (!$('#talk').hidden) { g.replaceChildren(...V.log.map(l => el('div', { class: l.k }, l.k === 'hand' || l.seat < 0 ? l.m : l.k === 'chat' ? el('b', {}, l.name + ': ') : l.name + ' ', l.k === 'hand' || l.seat < 0 ? null : l.k === 'act' ? l.m.toLowerCase() : l.m))); if (bottom || last) g.scrollTop = 1e6; }
+  const c = $('#tools [aria-label^=Chat]'); if (c) c.style.color = unread ? 'var(--sun)' : ''; }
+$('#talk form').onsubmit = e => { e.preventDefault(); const i = $('#chat'); if (i.value.trim()) net?.send({ t: 'chat', m: i.value }); i.value = ''; };
+$('#quick').append(...['Nice hand', 'Good luck', 'Wow', 'I knew it', 'Hurry up', 'Thank you'].map(t => btn(t, () => net?.send({ t: 'chat', m: t }))));
+function drawBanner(prev) { const b = $('#banner'); if (!V.results || V.phase !== 'over') { b.hidden = true; clearTimeout(bannerT); return; } if (prev?.results && prev.hand === V.hand) return;
+  const by = [...new Set(V.results.map(r => r.seat))], name = s => s === V.you ? 'You' : V.players.find(p => p.seat === s)?.name || 'Player', one = by.length === 1, p = V.players.find(q => q.seat === by[0]);
+  b.replaceChildren(el('b', {}, one ? `${name(by[0])} win${by[0] === V.you ? '' : 's'} ${fmt(p.won)}` : V.results.some(r => r.pot) ? 'Pots awarded' : 'Split pot'), ...(one ? [V.results[0].hand || 'Everyone else folded'] : V.results.map(r => el('div', {}, `${name(r.seat)}: ${fmt(r.amt)}${r.pot ? ', ' + r.pot.toLowerCase() : ''} (${r.hand})`)))); clearTimeout(bannerT); bannerT = setTimeout(() => b.hidden = false, 500); }
+
+// ---------- settings window
+const GROUPS = [
+  ['Starting chips', 'Everyone sits down with this', 'chips', [[500, '500'], [1000, '1,000'], [2000, '2,000'], [5000, '5,000'], [10000, '10,000']], 'Other'],
+  ['Blinds', 'Small and big blind', 'sb', [[5, '5/10'], [10, '10/20'], [25, '25/50'], [50, '50/100'], [100, '100/200']], 'Small blind'],
+  ['Ante', 'Extra chips in every pot', 'ante', [['none', 'None'], ['each', 'Everyone pays 10%'], ['bb', 'Big blind pays']]],
+  ['Blinds go up', 'Keeps the game moving', 'levelMin', [[0, 'Never'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min'], [30, '30 min']]],
+  ['Time per turn', 'Then check or fold', 'time', [[10, '10 s'], [20, '20 s'], [30, '30 s'], [60, '60 s'], [0, 'No limit']]],
+  ['Time bank', 'Extra time for the whole game', 'bank', [[0, 'None'], [30, '30 s'], [60, '60 s'], [120, '2 min']]],
+  ['Betting', 'How much you may raise', 'betting', [['nl', 'No limit'], ['pl', 'Pot limit'], ['fl', 'Fixed limit']]],
+  ['Buy in again', 'After losing all chips', 'rebuys', [['none', 'Not allowed'], ['one', 'Once'], ['unlimited', 'Any time']]],
+  ['Seats', 'Most players at the table', 'maxPlayers', [2, 4, 6, 8, 9].map(n => [n, String(n)])],
+  ['Joining late', 'New players mid-game', 'late', [[true, 'Allowed'], [false, 'Watch only']]],
+  ['Losing hands', 'At the showdown', 'showAll', [[false, 'May stay hidden'], [true, 'Always shown']]],
+  ['Pause between hands', 'Time to see the result', 'pause', [[4, '4 s'], [6, '6 s'], [10, '10 s'], [15, '15 s']]]];
+const PRESETS = [['Friendly', 'Deep stacks, buy in any time', { chips: 1000, sb: 5, ante: 'none', levelMin: 0, time: 30, bank: 30, betting: 'nl', rebuys: 'unlimited', late: true, pause: 6 }], ['Tournament', 'Rising blinds, last one wins', { chips: 5000, sb: 25, ante: 'bb', levelMin: 10, time: 30, bank: 60, betting: 'nl', rebuys: 'none', late: false, pause: 6 }], ['Turbo', 'Fast blinds, quick turns', { chips: 1500, sb: 25, ante: 'none', levelMin: 5, time: 20, bank: 30, betting: 'nl', rebuys: 'none', late: false, pause: 4 }]];
+let draft = null, tab = 'rules', settingsDirty = false;
+function openSettings() { draft = V ? { ...V.cfg } : null; settingsDirty = false; if (!V) return setTimeout(() => V && openSettings(), 200); tab = 'rules'; drawSettings(); if (!$('#settings').open) $('#settings').showModal(); }
+function drawSettings() {
+  const D = $('#settings'), host = V.isHost, scroll = D.querySelector('.db')?.scrollTop || 0; if (!settingsDirty) draft = { ...V.cfg };
+  const radio = (list, val, pick, extra) => el('div', { class: 'opts', role: 'radiogroup' }, ...list.map(([x, t]) => btn(t, () => pick(x), '', { role: 'radio', 'aria-checked': String(x === val) })), extra);
+  const change = o => { Object.assign(draft, o); settingsDirty = true; drawSettings(); };
+  const pref = (k, x) => { prefs[k] = x; store.set('prefs', prefs); if (k === 'felt') scene?.setFelt(x); if (k === 'quality') scene?.resize(); if (k === 'four') { scene?.recolor(); V && drawMe(); } drawSettings(); };
+  const row = (t, s, body) => el('div', { class: 'set' }, el('div', {}, t, el('small', {}, s)), body), onoff = k => radio([[true, 'On'], [false, 'Off']], prefs[k], x => pref(k, x));
+  const rules = el('div', { class: host ? '' : 'locked' }, el('div', { class: 'pre' }, ...PRESETS.map(([t, s, c]) => btn([t, el('small', {}, s)], () => change(c)))),
+    ...GROUPS.map(([t, s, k, list, other]) => { let extra = null; if (other) { const custom = !list.some(l => l[0] === draft[k]); extra = el('input', { type: 'number', id: 'c-' + k, min: 1, placeholder: other, 'aria-label': `${t}: ${other.toLowerCase()}`, class: custom ? 'on' : '', value: custom ? draft[k] : '', on: { change: e => { const x = Math.round(+e.target.value); if (x > 0) change({ [k]: x }); } } }); } return row(t, s, radio(list, draft[k], x => change({ [k]: x }), extra)); }));
+  const mine = el('div', {}, row('Sound', 'Chips, cards and your turn', onoff('sound')), row('Four colours', 'Blue diamonds, green clubs', onoff('four')),
+    row('Table felt', 'Only on your screen', el('div', { class: 'opts', role: 'radiogroup' }, ...[['#1a8f68', 'Green'], ['#2b66bd', 'Blue'], ['#b5364e', 'Red'], ['#7646ab', 'Purple'], ['#4d5562', 'Charcoal']].map(([c, n]) => el('button', { type: 'button', class: 'sw', role: 'radio', 'aria-checked': String(prefs.felt === c), 'aria-label': n, title: n, css: { '--s': c }, on: { click: () => pref('felt', c) } })))), row('Graphics', 'Lower is easier on phones', radio([['low', 'Light'], ['mid', 'Normal'], ['high', 'Sharp']], prefs.quality, x => pref('quality', x))),
+    row('Your player', 'Shown from the next time you join', el('div', { class: 'opts' }, btn('Change look', () => { store.set('look', ((store.get('look', 0) || 0) + 1) % 9); toast('You get a new look the next time you join.'); }))));
+  const T = (id, t) => btn(t, () => { tab = id; drawSettings(); }, '', { role: 'tab', 'aria-selected': String(tab === id) }), mid = !['lobby', 'gameover'].includes(V.phase);
+  D.setAttribute('aria-label', 'Settings');
+  D.replaceChildren(el('div', { class: 'dh' }, el('h2', {}, 'Settings'), btn('Close', () => D.close())), el('div', { class: 'db' }, el('div', { class: 'tabs', role: 'tablist' }, T('rules', 'Game rules'), T('mine', 'My screen')), tab === 'rules' ? rules : mine),
+    tab === 'rules' ? el('div', { class: 'df' }, el('span', {}, !host ? 'Only the host can change the rules.' : mid ? 'Changes start with the next hand. Starting chips apply to new players and buy-ins.' : 'You can change these later too.'), host ? btn('Save rules', () => { const rest = document.activeElement; rest?.blur?.(); net.send({ t: 'cfg', cfg: draft }); settingsDirty = false; D.close(); toast('Settings saved'); }, 'go') : null) : el('div', { class: 'df' }, el('span', {}, 'These only change your own screen.')));
+  D.querySelector('.db').scrollTop = scroll;
+}
+$('#settings').addEventListener('close', () => { settingsDirty = false; });
+function openRanks() { const C = s => s.split(' ').map(x => '23456789TJQKA'.indexOf(x[0]) * 4 + 'shdc'.indexOf(x[1])), D = $('#ranks'); D.setAttribute('aria-label', 'Hand rankings');
+  D.replaceChildren(el('div', { class: 'dh' }, el('h2', {}, 'Hand rankings'), btn('Close', () => D.close())), el('div', { class: 'db' }, ...[['Royal flush', 'Ten to ace in one suit', 'As Ks Qs Js Ts'], ['Straight flush', 'Five in a row in one suit', '9h 8h 7h 6h 5h'], ['Four of a kind', 'Four of the same rank', 'Qs Qh Qd Qc 4s'], ['Full house', 'Three of a kind and a pair', 'Ks Kh Kd 7c 7s'], ['Flush', 'Five of one suit', 'Ad Jd 8d 6d 2d'], ['Straight', 'Five in a row. The ace can be low', '8s 7h 6d 5c 4s'], ['Three of a kind', 'Three of the same rank', 'Js Jh Jd 9c 3s'], ['Two pair', 'Two different pairs', 'Ts Th 5d 5c Ks'], ['Pair', 'Two of the same rank', 'As Ah 9d 6c 2s'], ['High card', 'Nothing else, highest card counts', 'Ah Jd 8c 5s 3h']].map(([t, s, c]) => el('div', { class: 'hr' }, el('div', {}, el('b', {}, t), el('small', {}, s)), el('div', {}, ...C(c).map(x => cardEl(x)))))), el('div')); D.showModal(); }
+
+// ---------- 3D loop and camera control
+const place = (n, xy) => { if (n && xy) n.style.transform = `translate(${xy[0].toFixed(1)}px,${xy[1].toFixed(1)}px)`; };
+function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $('#lvl').textContent = 'Blinds go up in ' + clockText(Math.max(0, levelEnd - now)); if (!V || !scene) return; const W = innerWidth, half = W / innerHeight < 1 ? 48 : 66, top = 92;
+  const f = V.span ? Math.max(0, Math.min(1, (turnEnd - now) / V.span)) : 0, low = turnEnd && turnEnd - now < 6000;
+  for (const [k, t] of tags) { const xy = scene.headPos(k); if (xy) { place(t.root, [Math.max(half, Math.min(W - half, xy[0])), Math.max(top, xy[1])]); t.root.style.zIndex = 1 + Math.max(0, Math.round(xy[1] / 10)); } if (!t.bet.hidden) { const b = scene.betPos(k); if (b) t.bet.style.transform = `translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px) translateX(-50%)`; } if (V.turn === k && turnEnd && !V.paused) { t.i.style.transform = `scaleX(${f})`; t.time.className = 'time' + (low ? ' low' : V.inBank ? ' bank' : ''); } }
+  if (potTag && !potTag.hidden) { const p = scene.potPos(); potTag.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; }
+  const m = $('#mytime'); if (m && !V.paused) { m.firstChild.style.transform = `scaleX(${f})`; m.className = 'time' + (low ? ' low' : V.inBank ? ' bank' : ''); if (low && V.legal && now - lowBeep > 1000) { lowBeep = now; audio.play('low'); } } }
+async function boot() {
+  try { const THREE = await import(THREE_URL); await Promise.race([document.fonts?.load('800 40px Figtree'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); scene = createScene(THREE, $('#stage'), prefs); }
+  catch (e) { console.error(e); say('The 3D room could not load. Check your internet connection and that WebGL is on, then reload the page.'); home.busy(true); return; }
+  window.__scene = scene; let slow = 0, n = 0, prev = performance.now();
+  const frame = now => { if (!window.__hold) { scene.step(now); scene.render(); overlay(); } // drop quality once if this device struggles
+    if (prefs.quality === 'mid' && !document.hidden && n++ > 60 && n < 400) { slow += now - prev > 45 && now - prev < 1000 ? 1 : 0; if (slow > 120) { prefs.quality = 'low'; scene.resize(); } } prev = now; requestAnimationFrame(frame); };
+  addEventListener('resize', () => scene.resize());
+  const c = $('#stage'), pts = new Map(); let pinch = 0; const A = scene.camAng, lim = () => { A.yaw = Math.max(-.9, Math.min(.9, A.yaw)); A.pitch = Math.max(-.32, Math.min(.6, A.pitch)); A.zoom = Math.max(.6, Math.min(1.35, A.zoom)); };
+  c.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); pinch = 0; }; c.onpointerup = c.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
+  c.onpointermove = e => { const p = pts.get(e.pointerId); if (!p) return; if (pts.size === 1) { A.yaw -= (e.clientX - p[0]) * .004; A.pitch += (e.clientY - p[1]) * .003; } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) A.zoom *= pinch / d; pinch = d; } lim(); };
+  c.addEventListener('wheel', e => { e.preventDefault(); A.zoom *= 1 + Math.sign(e.deltaY) * .06; lim(); }, { passive: false }); c.ondblclick = () => Object.assign(A, { yaw: 0, pitch: 0, zoom: 1 });
+  if (V) scene.sync(V); else showHome(); requestAnimationFrame(frame);
+  const s = session.get(); if (s && !net) { $('#name').value = s.name; $('#room').value = s.room; enter(s.mode, s.room, s.name, true); } // reload keeps your seat
+}
+boot();
