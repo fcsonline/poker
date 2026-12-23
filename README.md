@@ -48,6 +48,7 @@ Edit the files in `src/`, then join them into `index.html`:
 ```bash
 python3 build.py
 node test/engine.test.js      # rules tests
+node test/hands.test.js       # compares every poker hand with a second checker
 ```
 
 | File | Contents |

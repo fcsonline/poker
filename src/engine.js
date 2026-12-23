@@ -428,7 +428,7 @@ var Holdem = (() => {
       const shown = p => p.shown || (S.open && p.inHand && !p.folded);
       return {
         room: S.room, you: me ? me.seat : -1, isHost: !!me && me.id === S.host, phase: S.phase, paused: S.paused, cfg: S.nextCfg || S.cfg, hand: S.hand,
-        button: S.button, sb: S.sb, bb: S.bb, street: S.street, board: S.board, pot: this.collected(), potAll: this.potAll(), bet: S.bet, turn: S.turn, turnId: S.turnId,
+        button: S.button, sbSeat: this.inHand || S.phase === 'over' ? S.sbSeat : -1, bbSeat: this.inHand || S.phase === 'over' ? S.bbSeat : -1, sb: S.sb, bb: S.bb, street: S.street, board: S.board, pot: this.collected(), potAll: this.potAll(), bet: S.bet, turn: S.turn, turnId: S.turnId,
         left: S.phase === 'bet' && S.deadline ? Math.max(0, (S.paused ? S.deadline - this.last : S.deadline - now)) : 0, span: S.span || 0, inBank: !!S.inBank, results: S.results, finalPot: S.finalPot || 0,
         levelLeft: S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
         champion: S.phase === 'gameover' ? S.champion : -1, watchers: [...this.conns.values()].filter(v => String(v).startsWith('watch:')).length,
