@@ -29,6 +29,7 @@ h1,h2{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;line-
 
 /* start screen */
 #home{position:absolute;left:clamp(16px,5vw,72px);top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);border-radius:24px;padding:28px;display:grid;gap:16px;box-shadow:0 24px 60px #00000099}
+#lang{justify-self:end;margin-bottom:-6px;height:44px;border:0;border-radius:12px;background:var(--raise);color:inherit;font:700 15px Figtree,system-ui,sans-serif;padding:0 10px;cursor:pointer}
 #home h1{font-size:clamp(40px,6vw,52px)}#home p{margin:0;color:var(--dim)}
 #home label{display:grid;gap:6px;font-weight:700}
 .join2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.idrow{display:grid;grid-template-columns:1fr auto;gap:8px}
@@ -64,7 +65,7 @@ h1,h2{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;line-
 #mine{justify-self:start;background:#1a2028ee;border-radius:16px;padding:10px 16px;min-width:180px;box-shadow:0 0 0 2px var(--c,#4a5867);position:relative}
 #mine.turn{box-shadow:0 0 0 3px var(--sun)}
 #mine .nm{font-weight:700}#mine .ch{font-size:28px;font-weight:800;color:var(--sun);line-height:1.1}#mine .sm{color:var(--dim);font-size:14px}
-#mine .do{position:absolute;right:12px;top:-14px;background:var(--ink);color:#1a2028;border-radius:9px;padding:1px 10px;font-weight:800;font-size:14px}
+#mine .do{white-space:nowrap;position:absolute;right:12px;top:-14px;background:var(--ink);color:#1a2028;border-radius:9px;padding:1px 10px;font-weight:800;font-size:14px}
 #hole{text-align:center;pointer-events:none!important}#hole .row{display:flex;gap:8px;justify-content:center}
 #hole.out .row{opacity:.4;filter:saturate(.3)}
 #rank{display:inline-block;background:#0b0e13d9;border-radius:10px;padding:2px 12px;font-weight:800;margin-bottom:8px}#rank:empty{display:none}
@@ -117,12 +118,12 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
  #acts{grid-area:3/1/auto/span 2;width:100%}#acts:has(.wait:empty){display:none}.btns button{min-height:54px}
  .tag{width:94px;margin:-44px 0 0 -47px}.tag .nm{font-size:13px}.tag .ch{font-size:15px}.tag .do{font-size:13px;padding:0 7px}.mini .card{--w:30px}.pot{font-size:17px}.bet{font-size:14px;padding:0 6px}
  #home,#lobby{left:50%;transform:translate(-50%,-50%)}#lobby{top:calc(50% + 28px);max-height:calc(100dvh - 90px)}.wait{justify-content:stretch}.wait button{flex:1;padding:0 8px}
- .set{grid-template-columns:1fr}#top{gap:6px;padding-inline:8px}#tools{gap:4px}#tools button{flex:none;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [aria-label="Change camera"]{display:none}#info{padding:5px 10px;white-space:nowrap;overflow:hidden}#info i{display:none}#info b{font-size:16px}#info span{font-size:13px}
+ .pre button{padding:8px 3px;font-size:15px}.set{grid-template-columns:1fr}#top{gap:6px;padding-inline:8px}#tools{gap:4px}#tools button{flex:none;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#info{padding:5px 10px;white-space:nowrap;overflow:hidden}#info i{display:none}#info b{font-size:16px}#info span{font-size:13px}
  #banner{top:44%;padding:8px 16px}#banner b{font-size:22px}}
 @media (max-height:520px) and (min-aspect-ratio:1/1){
  .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{padding:6px 12px;min-width:120px}#mine .ch{font-size:20px}#mine .sm{font-size:13px}.btns button{min-height:48px;font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
- #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#tools{gap:4px;flex-direction:column;align-items:flex-end}#tools button{width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [aria-label="Change camera"]{display:none}#me{z-index:3}#talk{top:8px;right:60px;height:calc(100dvh - 90px)}
- #home{padding:14px 20px;gap:8px}#home h1{font-size:28px}#home p{display:none}#home input{height:44px}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}}
+ #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#tools{gap:4px;flex-direction:column;align-items:flex-end}#tools button{width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#me{z-index:3}#talk{top:8px;right:60px;height:calc(100dvh - 90px)}
+ #home{padding:14px 20px;gap:8px}#home h1{font-size:28px}#lang{position:absolute;right:20px;top:14px;margin:0}#home p{display:none}#home input{height:44px}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}}
 </style>
 </head>
 <body>
@@ -130,19 +131,20 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 <div id="ui">
   <div id="tags"></div>
   <form id="home">
+    <select id="lang" aria-label="Language"></select>
     <h1>Hold'em Night</h1>
-    <p>Pick a room ID, send it to your friends and play. No account needed.</p>
-    <label for="name">Your name<input type="text" id="name" maxlength="14" autocomplete="nickname" placeholder="Name at the table"></label>
-    <label for="room">Room ID<span class="idrow"><input type="text" id="room" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="For example FRIDAY-7"><button type="button" id="dice">Random</button></span></label>
+    <p data-t>Pick a room ID, send it to your friends and play. No account needed.</p>
+    <label for="name"><span data-t>Your name</span><input type="text" id="name" maxlength="14" autocomplete="nickname" placeholder="Name at the table"></label>
+    <label for="room"><span data-t>Room ID</span><span class="idrow"><input type="text" id="room" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. FRIDAY-7"><button type="button" id="dice" data-t>Random</button></span></label>
     <div id="msg" role="alert"></div>
-    <div class="join2"><button type="button" class="go" id="create">Create room</button><button type="button" class="sun" id="join">Join room</button></div>
-    <button type="button" id="practice">Practice against bots</button>
-    <button type="button" id="install" hidden>Install app</button>
+    <div class="join2"><button type="button" class="go" id="create" data-t>Create room</button><button type="button" class="sun" id="join" data-t>Join room</button></div>
+    <button type="button" id="practice" data-t>Practice against bots</button>
+    <button type="button" id="install" data-t hidden>Install app</button>
   </form>
   <div id="top" hidden><div id="info"></div><div id="tools"></div></div>
   <section id="lobby" hidden></section>
   <div id="me" hidden><div id="mine"></div><div id="hole"><div id="strip"></div><div id="rank"></div><div class="row"></div></div><div id="acts"></div></div>
-  <section id="talk" hidden aria-label="Chat and history"><div id="log" aria-live="polite"></div><div id="quick"></div><form><input type="text" id="chat" maxlength="160" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button class="sun">Send</button></form></section>
+  <section id="talk" hidden aria-label="Chat and history"><div id="log" aria-live="polite"></div><div id="quick"></div><form><input type="text" id="chat" maxlength="160" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button class="sun" data-t>Send</button></form></section>
   <div id="banner" role="status" hidden></div><div id="toast" role="status" hidden></div>
 </div>
 <dialog id="settings"></dialog>
@@ -151,6 +153,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 /*ENGINE*/
 </script>
 <script>
+/*I18N*/
 /*PEOPLE*/
 /*SCENE*/
 </script>

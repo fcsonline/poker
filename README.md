@@ -29,6 +29,10 @@ node server.js                # optional: the server deals the cards (port 8080,
 
 On Android, open the page in Chrome and choose **Install app**. On an iPhone, use **Share → Add to Home Screen**. Practice against bots also works offline after the first visit.
 
+## Languages
+
+English, French, Spanish, Italian and Catalan. Each player picks their own on the start screen or in Settings; the first visit follows the browser. Texts are in `src/i18n.js`, one row per text.
+
 ## Change it
 
 Edit the files in `src/`, then join them into `index.html`:
@@ -43,6 +47,7 @@ node test/engine.test.js      # rules tests
 | `src/engine.js` | Rules, timers and bots |
 | `src/people.js` | The players |
 | `src/scene.js` | Room, table, cards and chips |
+| `src/i18n.js` | Translations |
 | `src/app.js` | Screens, controls and networking |
 | `src/shell.html` | Page and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | App install and offline support |
