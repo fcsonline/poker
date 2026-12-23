@@ -14,7 +14,7 @@ Texas Hold'em in a 3D room, played with friends in the browser. No accounts: pic
 
 ## Game
 
-No limit, pot limit or fixed limit, with side pots, antes, rising blinds, turn timer, time bank, buy-ins, late joining, chat, a history of previous hands and bots. The host changes the rules in the settings window.
+You can plan how long the game should last, and the blinds rise to match. No limit, pot limit or fixed limit, with side pots, antes, rising blinds, turn timer, time bank, buy-ins, late joining, chat, a history of previous hands and bots. The host changes the rules in the settings window.
 
 The dealer button always moves to the next active player, so someone can occasionally skip a blind after another player drops out.
 
@@ -49,6 +49,7 @@ Edit the files in `src/`, then join them into `index.html`:
 python3 build.py
 node test/engine.test.js      # rules tests
 node test/hands.test.js       # compares every poker hand with a second checker
+node test/length.test.js      # plays whole games and checks the planned length (about a minute)
 ```
 
 | File | Contents |

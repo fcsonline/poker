@@ -3,11 +3,11 @@
 var Holdem = (() => {
   const NAMES = ['Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Jack','Queen','King','Ace'];
   const plural = r => NAMES[r] + (r === 4 ? 'es' : 's');
-  const LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 200, 300, 400];
+  const LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200, 4800, 6400];
   const COLORS = ['#ef5b5b','#3f8efc','#f6b93b','#2fbf8f','#a66cff','#ff8a3d','#ec6fb0','#4cc9e0','#9bc53d'];
   const BOT_NAMES = ['Nora','Pau','Iris','Hugo','Vera','Teo','Lola','Max','Greta','Oto'];
   const SEATS = 9;
-  const DEFAULTS = { chips: 1000, sb: 5, ante: 'none', levelMin: 0, time: 30, bank: 30, betting: 'nl',
+  const DEFAULTS = { chips: 1000, sb: 5, ante: 'none', levelMin: 0, total: 0, time: 30, bank: 30, betting: 'nl',
     rebuys: 'unlimited', maxPlayers: 9, late: true, showAll: false, pause: 6 };
 
   function rnd(n) { // unbiased, cryptographic
@@ -75,6 +75,7 @@ var Holdem = (() => {
     o.chips = Math.max(o.chips, o.sb * 4);
     if ('ante' in c) o.ante = pick(c.ante, ['none', 'each', 'bb'], o.ante);
     if ('levelMin' in c) o.levelMin = int(c.levelMin, 0, 120, o.levelMin);
+    if ('total' in c) o.total = +c.total ? int(c.total, 10, 720, o.total) : 0;   // planned length of the whole game in minutes; 0 = no end
     if ('time' in c) o.time = +c.time ? int(c.time, 5, 300, o.time) : 0;
     if ('bank' in c) o.bank = int(c.bank, 0, 300, o.bank);
     if ('betting' in c) o.betting = pick(c.betting, ['nl', 'pl', 'fl'], o.betting);
@@ -86,6 +87,12 @@ var Holdem = (() => {
     return o;
   }
   const text = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+
+  // How many blind levels a game with a planned length needs. Games end about when the blinds are so big that
+  // only END_BB big blinds are left on the table (checked by playing whole games: test/length.test.js).
+  const END_BB = 16;
+  const levelsNeeded = (allChips, sb) => { const i = LEVELS.findIndex(l => l * sb * 2 * END_BB >= allChips); return Math.max(1, i < 0 ? LEVELS.length - 1 : i); };
+  const minutesPerLevel = (cfg, players) => cfg.total ? cfg.total / (levelsNeeded(cfg.chips * Math.max(2, players), cfg.sb) + .5) : cfg.levelMin;
 
   class Table {
     constructor(room, out, saved, now = Date.now) {
@@ -149,7 +156,7 @@ var Holdem = (() => {
       } else {
         const running = S.phase !== 'lobby';
         const seated = S.players.filter(x => !x.gone).length;
-        const why = seated >= S.cfg.maxPlayers || S.players.length >= SEATS ? 'The table is full, so you are watching.' : running && !S.cfg.late ? 'This game is closed to new players, so you are watching.' : '';
+        const why = seated >= S.cfg.maxPlayers || S.players.length >= SEATS ? 'The table is full, so you are watching.' : running && (!S.cfg.late || (this.halfway() && !S.left[token])) ? 'This game is closed to new players, so you are watching.' : '';
         if (why) { this.conns.set(cid, 'watch:' + token); this.out(cid, { t: 'note', m: why }); return this.push(); }
         p = this.seat({ id: token, name, on: true, look: Math.abs(m.look | 0) % 9, ...S.left[token] }); // coming back keeps the same chips
         delete S.left[token];
@@ -199,8 +206,9 @@ var Holdem = (() => {
     useCfg(c) {
       const S = this.S;
       if (S.phase === 'lobby') for (const p of S.players) { p.chips = c.chips; p.bank = c.bank; }
-      if (c.levelMin !== S.cfg.levelMin || c.sb !== S.cfg.sb) S.levelStart = this.now();
-      S.cfg = c; S.nextCfg = null;
+      if (c.levelMin !== S.cfg.levelMin || c.sb !== S.cfg.sb || !!c.total !== !!S.cfg.total) S.levelStart = this.now();
+      const plan = c.total !== S.cfg.total || c.sb !== S.cfg.sb; if (c.total && !S.cfg.total) S.gameStart = this.now(); // set during a game, the time counts from now
+      S.cfg = c; S.nextCfg = null; if (plan && S.phase !== 'lobby') { S.autoLevel = 0; this.planLevel(); }
     }
     start(cid) {
       const S = this.S;
@@ -208,12 +216,15 @@ var Holdem = (() => {
       if (S.nextCfg) { S.cfg = S.nextCfg; S.nextCfg = null; }
       S.left = {};
       for (const p of S.players) Object.assign(p, { chips: S.cfg.chips, bank: S.cfg.bank, buys: 0, sit: false, misses: 0 });
-      S.levelStart = this.now(); S.button = S.players[rnd(S.players.length)].seat; S.hand = 0; S.paused = false;
+      S.levelStart = S.gameStart = this.now(); S.autoLevel = 0; this.planLevel(); S.button = S.players[rnd(S.players.length)].seat; S.hand = 0; S.paused = false;
       this.newHand();
     }
-    canRebuy(p) { const r = this.S.cfg.rebuys; return p.chips === 0 && !p.gone && !(p.inHand && this.inHand) && !['lobby', 'gameover'].includes(this.S.phase) && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
+    canRebuy(p) { const r = this.S.cfg.rebuys; return p.chips === 0 && !this.halfway() && !p.gone && !(p.inHand && this.inHand) && !['lobby', 'gameover'].includes(this.S.phase) && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
     rebuy(p) { p.chips = this.S.cfg.chips; p.buys++; p.inHand = this.S.phase === 'over' ? p.inHand : false; this.say('info', p.seat, 'bought in again'); }
-    levelNow() { const S = this.S; return S.cfg.levelMin ? Math.min(LEVELS.length - 1, Math.floor((this.now() - S.levelStart) / (S.cfg.levelMin * 60000))) : 0; }
+    // With a planned length, each level lasts the time left divided by the levels left. It adapts when chips are added.
+    planLevel() { const S = this.S; if (!S.cfg.total) return; const now = this.now(), all = S.players.reduce((s, p) => s + p.chips + p.total, 0) + (S.dead || 0), left = S.gameStart + S.cfg.total * 60000 - now, need = levelsNeeded(all, S.cfg.sb) - S.autoLevel + .5; S.autoAt = now + Math.max(60000, left / Math.max(1, need)); }
+    halfway() { const S = this.S; return !!S.cfg.total && this.now() > S.gameStart + S.cfg.total * 30000; } // no more buy-ins or new players after this
+    levelNow() { const S = this.S; return S.cfg.total ? S.autoLevel : S.cfg.levelMin ? Math.min(LEVELS.length - 1, Math.floor((this.now() - S.levelStart) / (S.cfg.levelMin * 60000))) : 0; }
 
     newHand() {
       const S = this.S, now = this.now();
@@ -230,6 +241,7 @@ var Holdem = (() => {
       }
       const play = this.order(S.button).filter(p => p.chips > 0 && !p.sit && (p.on || p.bot));
       if (play.length < 2) { S.phase = 'wait'; S.wake = now + 1000; return; }
+      if (S.cfg.total && now >= S.autoAt && S.autoLevel < LEVELS.length - 1) { S.autoLevel++; this.planLevel(); }
       S.hand++; S.level = this.levelNow();
       S.sb = Math.max(1, Math.round(S.cfg.sb * LEVELS[S.level])); S.bb = S.sb * 2;
       const btn = play[0]; S.button = btn.seat;
@@ -248,7 +260,7 @@ var Holdem = (() => {
       this.say('hand', -1, `Hand ${S.hand}, blinds ${S.sb}/${S.bb}`); this.emit('hand');
       S.phase = 'deal'; S.first = bbP.seat; S.wake = now + 700 + play.length * 180;
     }
-    canRebuyLater(p) { const r = this.S.cfg.rebuys; return !p.bot && p.on && p.chips === 0 && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
+    canRebuyLater(p) { const r = this.S.cfg.rebuys; return !p.bot && p.on && p.chips === 0 && !this.halfway() && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
 
     needs(p) {
       const S = this.S;
@@ -382,7 +394,7 @@ var Holdem = (() => {
     // Call a few times a second.
     tick() {
       const S = this.S, now = this.now(), dt = now - this.last; this.last = now;
-      if (S.paused) { S.wake += dt; S.deadline += S.deadline ? dt : 0; S.turnAt += dt; S.levelStart += dt; return; }
+      if (S.paused) { S.wake += dt; S.deadline += S.deadline ? dt : 0; S.turnAt += dt; S.levelStart += dt; S.gameStart += dt; S.autoAt += dt; return; }
       const h = S.players.find(p => p.id === S.host);
       if ((!h && S.players.some(p => !p.bot && p.on)) || (h && !this.keepHost && !h.on && now - h.offAt > 20000 && S.players.some(p => !p.bot && p.on))) { this.passHost(); this.push(); }
       if (S.phase === 'bet') {
@@ -430,7 +442,8 @@ var Holdem = (() => {
         room: S.room, you: me ? me.seat : -1, isHost: !!me && me.id === S.host, phase: S.phase, paused: S.paused, cfg: S.nextCfg || S.cfg, hand: S.hand,
         button: S.button, sbSeat: this.inHand || S.phase === 'over' ? S.sbSeat : -1, bbSeat: this.inHand || S.phase === 'over' ? S.bbSeat : -1, sb: S.sb, bb: S.bb, street: S.street, board: S.board, pot: this.collected(), potAll: this.potAll(), bet: S.bet, turn: S.turn, turnId: S.turnId,
         left: S.phase === 'bet' && S.deadline ? Math.max(0, (S.paused ? S.deadline - this.last : S.deadline - now)) : 0, span: S.span || 0, inBank: !!S.inBank, results: S.results, finalPot: S.finalPot || 0,
-        levelLeft: S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
+        gameLeft: S.cfg.total && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.gameStart + S.cfg.total * 60000 - now) : 0,
+        levelLeft: S.cfg.total ? (!['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.autoAt - now) : 0) : S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
         champion: S.phase === 'gameover' ? S.champion : -1, watchers: [...this.conns.values()].filter(v => String(v).startsWith('watch:')).length,
         pots: this.inHand && S.street > 0 ? this.pots(p => p.total - p.bet).map(p => p.amt) : [], log: S.log.slice(-30), ev: this.ev,
         legal: me && S.phase === 'bet' && S.turn === me.seat ? this.legal(me) : null, canRebuy: !!me && this.canRebuy(me),
@@ -444,5 +457,5 @@ var Holdem = (() => {
       this.ev = []; this.onchange?.();
     }
   }
-  return { Table, best, cleanCfg, DEFAULTS, COLORS };
+  return { Table, best, cleanCfg, minutesPerLevel, DEFAULTS, COLORS };
 })();

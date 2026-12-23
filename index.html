@@ -14,6 +14,7 @@
 :root{--ink:#f6f3ec;--dim:#b4c0cc;--panel:#1a2028;--raise:#2d3743;--line:#4a5867;--sun:#ffc64a;--go:#35c795;--no:#ff6a5e;--dark:#11151b;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#0d1117;color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
 button,input{font:inherit;color:inherit}
 button{border:0;border-radius:12px;background:var(--raise);min-height:44px;padding:0 16px;font-weight:700;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button:hover{filter:brightness(1.12)}button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:default}
@@ -73,19 +74,19 @@ h1,h2{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;line-
 .card b{position:absolute;left:8%;top:5%;font-size:calc(var(--w)*.52);letter-spacing:-.05em}.card svg{position:absolute;right:7%;bottom:6%;width:58%;fill:currentColor}
 .card.hot{box-shadow:0 0 0 4px var(--sun),0 6px 18px #0007}.card.cold{filter:brightness(.6)}
 #dock{display:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#acts{justify-self:end;width:min(420px,100%);display:grid;gap:8px}
-.btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.btns button{min-height:58px;font-size:18px;padding:0 6px;line-height:1.1}.btns small{display:block;line-height:1;font-size:14px;font-weight:700}
+#acts{--h:58px;justify-self:end;width:min(420px,100%);display:grid;gap:8px;align-content:end;min-height:var(--h)}.btns,.wait{height:var(--h)}.btns button,.wait button{height:100%;min-height:0!important}
+.btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.btns button{font-size:18px;padding:0 6px;line-height:1.1}.btns small{display:block;line-height:1;font-size:14px;font-weight:700}
 #sizer{background:#1a2028ee;border-radius:16px;padding:10px 12px;display:grid;gap:8px}
 #sizer .q{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#sizer .q button{padding:0 2px;font-size:14px;min-height:40px}
 #sizer .l{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 96px;gap:8px;align-items:center}#sizer .l button{padding:0;font-size:22px}#sizer input[type=number]{height:44px;padding:0 8px;text-align:center}
 input[type=range]{width:100%;accent-color:var(--sun);height:36px;margin:0}
-.wait{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wait button[aria-pressed=true]{background:var(--sun);color:#3a2204}.wait button:not(.go):not(.sun):not([aria-pressed=true]){background:#1a2028ee}
+.wait{display:flex;gap:8px;justify-content:flex-end}.wait button{line-height:1.15}.wait button[aria-pressed=true]{background:var(--sun);color:#3a2204}.wait button:not(.go):not(.sun):not([aria-pressed=true]){background:#1a2028ee}
 #tools .live{background:var(--go)!important;color:#062a1d}#tools .mutedmic{background:var(--no)!important;color:#3d0905}
 .mic .ico{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px;stroke-width:2.4;color:var(--go)}.mic path[d$="16 16"]{color:var(--no);stroke:var(--no)}
 .tag .plate.talks,#mine.talks{outline:4px solid var(--go);outline-offset:2px}
 .poss{display:flex;gap:4px}.poss:empty{display:none}.pos{border-radius:7px;padding:1px 7px;font-weight:800;font-size:13px;line-height:1.35;white-space:nowrap;color:#10151b;background:#fff8ea}.pos.sb,.do.sb{background:#7cc4ff!important;color:#10151b!important}.pos.bb,.do.bb{background:#ff8fc7!important;color:#10151b!important}
 .tag .poss{position:absolute;right:-9px;bottom:-9px;gap:2px;z-index:1}.tag .pos{padding:0 6px;box-shadow:0 0 0 2px #1a2028}#mine .poss{margin:2px 0}
-#rank{pointer-events:auto;cursor:pointer}
+#rank{pointer-events:auto;cursor:pointer;white-space:nowrap}
 #street{position:absolute;left:0;top:0;z-index:2;pointer-events:none!important;font:400 30px/1 "Lilita One",Figtree,sans-serif;color:#fff;text-shadow:0 2px 10px #000c;animation:street 1.5s both}@keyframes street{0%{opacity:0;scale:.6}18%{opacity:1;scale:1.08}28%,70%{opacity:1;scale:1}100%{opacity:0;scale:1}}
 .tag .do.new,#mine .do.new{animation:said .45s cubic-bezier(.3,1.7,.5,1)}@keyframes said{0%{scale:.3;opacity:0}}
 .do.go{background:var(--go)!important;color:#062a1d!important}.do.sun{background:#ff9f43!important;color:#3a1c04!important}
@@ -123,21 +124,22 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 .pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:6px 0 10px}.pre button{padding:9px 6px;line-height:1.25}.pre small{display:block;font-weight:500;color:var(--dim);font-size:13px}
 .hr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:2px solid var(--raise)}.hr div:last-child{display:flex;gap:3px}.hr .card{--w:34px;box-shadow:none}.hr small{display:block;color:var(--dim)}
 
-@media (max-width:1080px) and (min-aspect-ratio:1/1){#mine{min-width:140px}.card{--w:72px}#acts{width:min(370px,100%)}}
+@media (max-width:1080px) and (min-aspect-ratio:1/1){#me{--cw:72px!important}#mine{min-width:140px}.card{--w:72px}#acts{width:min(370px,100%)}}
 #info i{font-style:normal}.opts button,.q button,#quick button{min-height:44px!important}
 @media (pointer:coarse){#who button,.opts input{min-height:44px}.opts .sw{height:44px}}
 @media (max-aspect-ratio:1/1){
- #me{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding-inline:10px}
- #hole{display:contents}#hole .row{grid-area:2/2;gap:6px;align-self:end}#dock{display:flex;grid-area:2/1;align-self:end;gap:8px;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}#rank{grid-area:1/2;margin:0;align-self:center;justify-self:end;font-size:15px;max-width:58vw}
+ #me{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:42px calc(clamp(52px,16vw,72px)*1.4) 54px;gap:8px 10px;padding-inline:10px}
+ #hole{display:contents}#hole .row{justify-self:end;grid-area:2/2;gap:6px;align-self:end}#dock{display:flex;grid-area:2/1;align-self:end;gap:8px;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}#rank{grid-area:1/2;margin:0;align-self:center;justify-self:end;font-size:15px;max-width:58vw}
  .card{--w:clamp(52px,16vw,72px)}
  #mine{grid-area:1/1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 12px 8px;border-radius:12px;justify-self:start;max-width:100%}#mine .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}#mine .ch{font-size:20px}#mine .sm{display:none}#mine .do{top:-16px;right:auto;left:10px;font-size:13px}#mine .time{position:absolute;left:10px;right:10px;bottom:3px;height:4px;margin:0}
- #acts{grid-area:3/1/auto/span 2;width:100%}#acts:has(.wait:empty){display:none}.btns button{min-height:54px}
+ #acts{grid-area:3/1/auto/span 2;width:100%}#acts{--h:54px}#sizer{position:absolute;left:10px;right:10px;bottom:100%;box-shadow:0 8px 30px #0009;z-index:3}
  .tag{width:94px;margin:-44px 0 0 -47px}.tag .nm{font-size:13px}.tag .ch{font-size:15px}.tag .do{font-size:13px;padding:0 7px}.mini .card{--w:30px}.pot{font-size:17px}.bet{font-size:14px;padding:0 6px}
  #home,#lobby{left:50%;transform:translate(-50%,-50%)}#lobby{top:calc(50% + 28px);max-height:calc(100dvh - 90px)}.wait{justify-content:stretch}.wait button{flex:1;padding:0 8px}
  .pre button{padding:8px 3px;font-size:15px}.set{grid-template-columns:1fr}#top{gap:6px;padding-inline:8px}#tools{gap:4px}#tools button{flex:none;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#info{padding:5px 10px;white-space:nowrap;overflow:hidden}#info i{display:none}#info b{font-size:16px}#info span{font-size:13px}
  #banner{top:44%;padding:8px 16px}#banner b{font-size:22px}}
-@media (max-height:520px) and (min-aspect-ratio:1/1){
- .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{padding:6px 12px;min-width:120px}#mine .ch{font-size:20px}#mine .sm{font-size:13px}.btns button{min-height:48px;font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
+@media (min-aspect-ratio:1/1){#me{--cw:88px}#hole{width:calc(var(--cw)*2 + 8px);min-width:0;contain:none}#rank{position:relative;left:50%;transform:translateX(-50%)}}
+@media (max-height:520px) and (min-aspect-ratio:1/1){#me{--cw:52px!important}
+ .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{padding:6px 12px;min-width:120px}#mine .ch{font-size:20px}#mine .sm{font-size:13px}#acts{--h:48px}.btns button{font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
  #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#tools{gap:4px;flex-direction:column;align-items:flex-end}#tools button{width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye],#tools [data-i=hands]{display:none}.wait{flex-wrap:nowrap;gap:6px}.wait button{padding:0 9px;font-size:14px;line-height:1.15}#me{z-index:3}#talk{top:8px;right:60px;height:calc(100dvh - 90px)}
  #home{padding:14px 20px;gap:8px}#home h1{font-size:28px}#lang{position:absolute;right:20px;top:14px;margin:0}#home p{display:none}#home input{height:44px}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}}
 @media (max-width:430px) and (max-aspect-ratio:1/1){body:not(.docked) #tools [data-i=cards]{display:none}}
@@ -172,11 +174,11 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 var Holdem = (() => {
   const NAMES = ['Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Jack','Queen','King','Ace'];
   const plural = r => NAMES[r] + (r === 4 ? 'es' : 's');
-  const LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 200, 300, 400];
+  const LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200, 4800, 6400];
   const COLORS = ['#ef5b5b','#3f8efc','#f6b93b','#2fbf8f','#a66cff','#ff8a3d','#ec6fb0','#4cc9e0','#9bc53d'];
   const BOT_NAMES = ['Nora','Pau','Iris','Hugo','Vera','Teo','Lola','Max','Greta','Oto'];
   const SEATS = 9;
-  const DEFAULTS = { chips: 1000, sb: 5, ante: 'none', levelMin: 0, time: 30, bank: 30, betting: 'nl',
+  const DEFAULTS = { chips: 1000, sb: 5, ante: 'none', levelMin: 0, total: 0, time: 30, bank: 30, betting: 'nl',
     rebuys: 'unlimited', maxPlayers: 9, late: true, showAll: false, pause: 6 };
 
   function rnd(n) { // unbiased, cryptographic
@@ -244,6 +246,7 @@ var Holdem = (() => {
     o.chips = Math.max(o.chips, o.sb * 4);
     if ('ante' in c) o.ante = pick(c.ante, ['none', 'each', 'bb'], o.ante);
     if ('levelMin' in c) o.levelMin = int(c.levelMin, 0, 120, o.levelMin);
+    if ('total' in c) o.total = +c.total ? int(c.total, 10, 720, o.total) : 0;   // planned length of the whole game in minutes; 0 = no end
     if ('time' in c) o.time = +c.time ? int(c.time, 5, 300, o.time) : 0;
     if ('bank' in c) o.bank = int(c.bank, 0, 300, o.bank);
     if ('betting' in c) o.betting = pick(c.betting, ['nl', 'pl', 'fl'], o.betting);
@@ -255,6 +258,12 @@ var Holdem = (() => {
     return o;
   }
   const text = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+
+  // How many blind levels a game with a planned length needs. Games end about when the blinds are so big that
+  // only END_BB big blinds are left on the table (checked by playing whole games: test/length.test.js).
+  const END_BB = 16;
+  const levelsNeeded = (allChips, sb) => { const i = LEVELS.findIndex(l => l * sb * 2 * END_BB >= allChips); return Math.max(1, i < 0 ? LEVELS.length - 1 : i); };
+  const minutesPerLevel = (cfg, players) => cfg.total ? cfg.total / (levelsNeeded(cfg.chips * Math.max(2, players), cfg.sb) + .5) : cfg.levelMin;
 
   class Table {
     constructor(room, out, saved, now = Date.now) {
@@ -318,7 +327,7 @@ var Holdem = (() => {
       } else {
         const running = S.phase !== 'lobby';
         const seated = S.players.filter(x => !x.gone).length;
-        const why = seated >= S.cfg.maxPlayers || S.players.length >= SEATS ? 'The table is full, so you are watching.' : running && !S.cfg.late ? 'This game is closed to new players, so you are watching.' : '';
+        const why = seated >= S.cfg.maxPlayers || S.players.length >= SEATS ? 'The table is full, so you are watching.' : running && (!S.cfg.late || (this.halfway() && !S.left[token])) ? 'This game is closed to new players, so you are watching.' : '';
         if (why) { this.conns.set(cid, 'watch:' + token); this.out(cid, { t: 'note', m: why }); return this.push(); }
         p = this.seat({ id: token, name, on: true, look: Math.abs(m.look | 0) % 9, ...S.left[token] }); // coming back keeps the same chips
         delete S.left[token];
@@ -368,8 +377,9 @@ var Holdem = (() => {
     useCfg(c) {
       const S = this.S;
       if (S.phase === 'lobby') for (const p of S.players) { p.chips = c.chips; p.bank = c.bank; }
-      if (c.levelMin !== S.cfg.levelMin || c.sb !== S.cfg.sb) S.levelStart = this.now();
-      S.cfg = c; S.nextCfg = null;
+      if (c.levelMin !== S.cfg.levelMin || c.sb !== S.cfg.sb || !!c.total !== !!S.cfg.total) S.levelStart = this.now();
+      const plan = c.total !== S.cfg.total || c.sb !== S.cfg.sb; if (c.total && !S.cfg.total) S.gameStart = this.now(); // set during a game, the time counts from now
+      S.cfg = c; S.nextCfg = null; if (plan && S.phase !== 'lobby') { S.autoLevel = 0; this.planLevel(); }
     }
     start(cid) {
       const S = this.S;
@@ -377,12 +387,15 @@ var Holdem = (() => {
       if (S.nextCfg) { S.cfg = S.nextCfg; S.nextCfg = null; }
       S.left = {};
       for (const p of S.players) Object.assign(p, { chips: S.cfg.chips, bank: S.cfg.bank, buys: 0, sit: false, misses: 0 });
-      S.levelStart = this.now(); S.button = S.players[rnd(S.players.length)].seat; S.hand = 0; S.paused = false;
+      S.levelStart = S.gameStart = this.now(); S.autoLevel = 0; this.planLevel(); S.button = S.players[rnd(S.players.length)].seat; S.hand = 0; S.paused = false;
       this.newHand();
     }
-    canRebuy(p) { const r = this.S.cfg.rebuys; return p.chips === 0 && !p.gone && !(p.inHand && this.inHand) && !['lobby', 'gameover'].includes(this.S.phase) && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
+    canRebuy(p) { const r = this.S.cfg.rebuys; return p.chips === 0 && !this.halfway() && !p.gone && !(p.inHand && this.inHand) && !['lobby', 'gameover'].includes(this.S.phase) && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
     rebuy(p) { p.chips = this.S.cfg.chips; p.buys++; p.inHand = this.S.phase === 'over' ? p.inHand : false; this.say('info', p.seat, 'bought in again'); }
-    levelNow() { const S = this.S; return S.cfg.levelMin ? Math.min(LEVELS.length - 1, Math.floor((this.now() - S.levelStart) / (S.cfg.levelMin * 60000))) : 0; }
+    // With a planned length, each level lasts the time left divided by the levels left. It adapts when chips are added.
+    planLevel() { const S = this.S; if (!S.cfg.total) return; const now = this.now(), all = S.players.reduce((s, p) => s + p.chips + p.total, 0) + (S.dead || 0), left = S.gameStart + S.cfg.total * 60000 - now, need = levelsNeeded(all, S.cfg.sb) - S.autoLevel + .5; S.autoAt = now + Math.max(60000, left / Math.max(1, need)); }
+    halfway() { const S = this.S; return !!S.cfg.total && this.now() > S.gameStart + S.cfg.total * 30000; } // no more buy-ins or new players after this
+    levelNow() { const S = this.S; return S.cfg.total ? S.autoLevel : S.cfg.levelMin ? Math.min(LEVELS.length - 1, Math.floor((this.now() - S.levelStart) / (S.cfg.levelMin * 60000))) : 0; }
 
     newHand() {
       const S = this.S, now = this.now();
@@ -399,6 +412,7 @@ var Holdem = (() => {
       }
       const play = this.order(S.button).filter(p => p.chips > 0 && !p.sit && (p.on || p.bot));
       if (play.length < 2) { S.phase = 'wait'; S.wake = now + 1000; return; }
+      if (S.cfg.total && now >= S.autoAt && S.autoLevel < LEVELS.length - 1) { S.autoLevel++; this.planLevel(); }
       S.hand++; S.level = this.levelNow();
       S.sb = Math.max(1, Math.round(S.cfg.sb * LEVELS[S.level])); S.bb = S.sb * 2;
       const btn = play[0]; S.button = btn.seat;
@@ -417,7 +431,7 @@ var Holdem = (() => {
       this.say('hand', -1, `Hand ${S.hand}, blinds ${S.sb}/${S.bb}`); this.emit('hand');
       S.phase = 'deal'; S.first = bbP.seat; S.wake = now + 700 + play.length * 180;
     }
-    canRebuyLater(p) { const r = this.S.cfg.rebuys; return !p.bot && p.on && p.chips === 0 && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
+    canRebuyLater(p) { const r = this.S.cfg.rebuys; return !p.bot && p.on && p.chips === 0 && !this.halfway() && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
 
     needs(p) {
       const S = this.S;
@@ -551,7 +565,7 @@ var Holdem = (() => {
     // Call a few times a second.
     tick() {
       const S = this.S, now = this.now(), dt = now - this.last; this.last = now;
-      if (S.paused) { S.wake += dt; S.deadline += S.deadline ? dt : 0; S.turnAt += dt; S.levelStart += dt; return; }
+      if (S.paused) { S.wake += dt; S.deadline += S.deadline ? dt : 0; S.turnAt += dt; S.levelStart += dt; S.gameStart += dt; S.autoAt += dt; return; }
       const h = S.players.find(p => p.id === S.host);
       if ((!h && S.players.some(p => !p.bot && p.on)) || (h && !this.keepHost && !h.on && now - h.offAt > 20000 && S.players.some(p => !p.bot && p.on))) { this.passHost(); this.push(); }
       if (S.phase === 'bet') {
@@ -599,7 +613,8 @@ var Holdem = (() => {
         room: S.room, you: me ? me.seat : -1, isHost: !!me && me.id === S.host, phase: S.phase, paused: S.paused, cfg: S.nextCfg || S.cfg, hand: S.hand,
         button: S.button, sbSeat: this.inHand || S.phase === 'over' ? S.sbSeat : -1, bbSeat: this.inHand || S.phase === 'over' ? S.bbSeat : -1, sb: S.sb, bb: S.bb, street: S.street, board: S.board, pot: this.collected(), potAll: this.potAll(), bet: S.bet, turn: S.turn, turnId: S.turnId,
         left: S.phase === 'bet' && S.deadline ? Math.max(0, (S.paused ? S.deadline - this.last : S.deadline - now)) : 0, span: S.span || 0, inBank: !!S.inBank, results: S.results, finalPot: S.finalPot || 0,
-        levelLeft: S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
+        gameLeft: S.cfg.total && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.gameStart + S.cfg.total * 60000 - now) : 0,
+        levelLeft: S.cfg.total ? (!['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.autoAt - now) : 0) : S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
         champion: S.phase === 'gameover' ? S.champion : -1, watchers: [...this.conns.values()].filter(v => String(v).startsWith('watch:')).length,
         pots: this.inHand && S.street > 0 ? this.pots(p => p.total - p.bet).map(p => p.amt) : [], log: S.log.slice(-30), ev: this.ev,
         legal: me && S.phase === 'bet' && S.turn === me.seat ? this.legal(me) : null, canRebuy: !!me && this.canRebuy(me),
@@ -613,7 +628,7 @@ var Holdem = (() => {
       this.ev = []; this.onchange?.();
     }
   }
-  return { Table, best, cleanCfg, DEFAULTS, COLORS };
+  return { Table, best, cleanCfg, minutesPerLevel, DEFAULTS, COLORS };
 })();
 </script>
 <script>
@@ -712,7 +727,7 @@ const TEXTS = [
   ['Friendly', 'Entre amis', 'Amistosa', 'Tra amici', 'Amistosa'], ['Deep stacks, buy in any time', 'Beaucoup de jetons, rachats libres', 'Muchas fichas, recompra libre', 'Tante fiches, ricompra libera', 'Moltes fitxes, recompra lliure'], ['Tournament', 'Tournoi', 'Torneo', 'Torneo', 'Torneig'], ['Rising blinds, last one wins', 'Blinds croissantes, le dernier gagne', 'Ciegas crecientes, gana el último', 'Bui crescenti, vince l\'ultimo', 'Cegues creixents, guanya l\'últim'], ['Turbo', 'Turbo', 'Turbo', 'Turbo', 'Turbo'], ['Fast blinds, quick turns', 'Blinds et tours rapides', 'Ciegas y turnos rápidos', 'Bui e turni veloci', 'Cegues i torns ràpids'],
   ['Starting chips', 'Jetons de départ', 'Fichas iniciales', 'Fiches iniziali', 'Fitxes inicials'], ['Everyone sits down with this', 'Chacun commence avec ça', 'Cada uno empieza con esto', 'Ognuno inizia con queste', 'Tothom comença amb això'], ['Blinds', 'Blinds', 'Ciegas', 'Bui', 'Cegues'], ['Small and big blind', 'Petite et grosse blind', 'Pequeña y grande', 'Piccolo e grande buio', 'Petita i gran'],
   ['Ante', 'Ante', 'Ante', 'Ante', 'Ante'], ['Extra chips in every pot', 'Jetons en plus dans chaque pot', 'Fichas extra en cada bote', 'Fiches extra in ogni piatto', 'Fitxes extra a cada pot'], ['None', 'Non', 'No', 'No', 'No'], ['Everyone pays 10%', 'Tous paient 10 %', 'Todos pagan un 10 %', 'Tutti pagano il 10%', 'Tothom paga un 10 %'], ['Big blind pays', 'La grosse blind paie', 'Paga la ciega grande', 'Paga il grande buio', 'Paga la cega gran'],
-  ['Blinds go up', 'Hausse des blinds', 'Subida de ciegas', 'Aumento dei bui', 'Pujada de cegues'], ['Keeps the game moving', 'Fait avancer la partie', 'Para que avance la partida', 'Fa avanzare la partita', 'Fa avançar la partida'], ['Never', 'Jamais', 'Nunca', 'Mai', 'Mai'], ['Time per turn', 'Temps par tour', 'Tiempo por turno', 'Tempo per turno', 'Temps per torn'], ['Then check or fold', 'Puis parole ou se coucher', 'Después, pasar o retirarse', 'Poi check o passa', 'Després, passar o retirar-se'], ['No timer', 'Sans limite', 'Sin límite', 'Senza limite', 'Sense límit'], ['Time bank', 'Réserve de temps', 'Tiempo extra', 'Riserva di tempo', 'Temps extra'], ['Extra time for the whole game', 'Temps en plus pour toute la partie', 'Para toda la partida', 'Per tutta la partita', 'Per a tota la partida'],
+  ['Blinds go up', 'Hausse des blinds', 'Subida de ciegas', 'Aumento dei bui', 'Pujada de cegues'], ['Keeps the game moving', 'Fait avancer la partie', 'Para que avance la partida', 'Fa avanzare la partita', 'Fa avançar la partida'], ['Game length', 'Durée de la partie', 'Duración de la partida', 'Durata della partita', 'Durada de la partida'], ['Blinds rise so it ends around then', 'Les blinds montent pour finir à peu près à temps', 'Las ciegas suben para acabar más o menos a tiempo', 'I bui salgono per finire più o meno in tempo', 'Les cegues pugen per acabar més o menys a temps'], ['Unlimited', 'Illimitée', 'Sin límite', 'Illimitata', 'Sense límit'], ['About {0} left.', 'Il reste environ {0}.', 'Queda aprox. {0}.', 'Resta circa {0}.', 'Queda aprox. {0}.'], ['Buying in and joining late close halfway.', 'Rachats et arrivées s\'arrêtent à la moitié.', 'La recompra y las entradas se cierran a la mitad.', 'Ricompre e ingressi si chiudono a metà.', 'La recompra i les entrades es tanquen a la meitat.'], ['Set by the game length', 'Selon la durée de la partie', 'Según la duración de la partida', 'In base alla durata', 'Segons la durada de la partida'], ['About every {0} min', 'Toutes les {0} min environ', 'Cada {0} min aprox.', 'Ogni {0} min circa', 'Cada {0} min aprox.'], ['It should last about {0}.', 'Durée prévue : environ {0}.', 'Durará aproximadamente {0}.', 'Durerà circa {0}.', 'Durarà aproximadament {0}.'], ['Never', 'Jamais', 'Nunca', 'Mai', 'Mai'], ['Time per turn', 'Temps par tour', 'Tiempo por turno', 'Tempo per turno', 'Temps per torn'], ['Then check or fold', 'Puis parole ou se coucher', 'Después, pasar o retirarse', 'Poi check o passa', 'Després, passar o retirar-se'], ['No timer', 'Sans limite', 'Sin límite', 'Senza limite', 'Sense límit'], ['Time bank', 'Réserve de temps', 'Tiempo extra', 'Riserva di tempo', 'Temps extra'], ['Extra time for the whole game', 'Temps en plus pour toute la partie', 'Para toda la partida', 'Per tutta la partita', 'Per a tota la partida'],
   ['Betting', 'Mises', 'Apuestas', 'Puntate', 'Apostes'], ['How much you may raise', 'Combien on peut relancer', 'Cuánto se puede subir', 'Quanto si può rilanciare', 'Quant es pot pujar'], ['No limit', 'No limit', 'Sin límite', 'No limit', 'Sense límit'], ['Pot limit', 'Pot limit', 'Límite del bote', 'Pot limit', 'Límit del pot'], ['Fixed limit', 'Limite fixe', 'Límite fijo', 'Limite fisso', 'Límit fix'],
   ['Buy in again', 'Rachats', 'Recompra', 'Ricompra', 'Recompra'], ['After losing all chips', 'Après avoir perdu tous ses jetons', 'Al perder todas las fichas', 'Dopo aver perso tutte le fiches', 'En perdre totes les fitxes'], ['Not allowed', 'Interdit', 'No permitida', 'Non permessa', 'No permesa'], ['Once', 'Une fois', 'Una vez', 'Una volta', 'Una vegada'], ['Any time', 'Toujours', 'Siempre', 'Sempre', 'Sempre'], ['Seats', 'Places', 'Asientos', 'Posti', 'Seients'], ['Most players at the table', 'Nombre maximum de joueurs', 'Máximo de jugadores', 'Numero massimo di giocatori', 'Màxim de jugadors'],
   ['Joining late', 'Arrivée en cours', 'Entrar a mitad', 'Ingresso in corso', 'Entrar a mitges'], ['New players mid-game', 'Nouveaux joueurs pendant la partie', 'Jugadores nuevos con la partida empezada', 'Nuovi giocatori a partita iniziata', 'Jugadors nous amb la partida començada'], ['Allowed', 'Autorisée', 'Permitido', 'Permesso', 'Permès'], ['Watch only', 'Spectateur seulement', 'Solo mirar', 'Solo guardare', 'Només mirar'], ['Losing hands', 'Mains perdantes', 'Manos perdedoras', 'Mani perdenti', 'Mans perdedores'], ['At the showdown', 'À l\'abattage', 'Al enseñar las cartas', 'Allo showdown', 'En ensenyar les cartes'], ['May stay hidden', 'Peuvent rester cachées', 'Pueden ocultarse', 'Possono restare coperte', 'Es poden amagar'], ['Always shown', 'Toujours montrées', 'Siempre visibles', 'Sempre mostrate', 'Sempre visibles'], ['Pause between hands', 'Pause entre les mains', 'Pausa entre manos', 'Pausa tra le mani', 'Pausa entre mans'], ['Time to see the result', 'Le temps de voir le résultat', 'Para ver el resultado', 'Per vedere il risultato', 'Per veure el resultat'],
@@ -1327,7 +1342,7 @@ async function hostTable(room, online) {
   const old = online ? store.get(saveKey) : null, saved = old && Date.now() - old.at < 6 * 3600e3 ? old.S : null;
   const out = (cid, m) => { if (cid === 'me') { const c = structuredClone(m); queueMicrotask(() => !dead && receive(c)); } else { const l = links.get(cid); if (l?.conn.open) try { l.conn.send(m); } catch {} } };
   const table = new Holdem.Table(room, out, saved); table.keepHost = true;
-  if (saved && old.now) { const gap = Date.now() - old.now; for (const k of ['wake', 'deadline', 'turnAt', 'levelStart']) if (saved[k]) saved[k] += gap; }
+  if (saved && old.now) { const gap = Date.now() - old.now; for (const k of ['wake', 'deadline', 'turnAt', 'levelStart', 'gameStart', 'autoAt']) if (saved[k]) saved[k] += gap; }
   table.onchange = () => { if (online && !dead) store.set(saveKey, { at: Date.now(), now: Date.now(), S: table.S }); }; // so the host can reload mid-hand
   const drop = cid => { if (links.delete(cid)) table.drop(cid); };
   const wire = p => {
@@ -1448,7 +1463,7 @@ function drawLobby() {
   const over = v.phase === 'gameover', champ = v.players.find(p => p.seat === v.champion), n = v.players.length, solo = net?.kind === 'solo', c = v.cfg;
   const keep = document.activeElement?.dataset?.k;
   L.replaceChildren(...[el('h2', {}, over ? (champ ? raw(tr('{0} wins the game', champ.name)) : 'Game over') : v.phase === 'wait' ? 'Waiting for players' : solo ? 'Practice table' : raw(tr('Room {0}', v.room))),
-    v.phase === 'wait' ? el('p', {}, 'The next hand starts when two players with chips are ready.') : el('p', {}, tr('{0} chips each, blinds {1}/{2}, {3}, {4}.', fmt(c.chips), fmt(c.sb), fmt(c.sb * 2), tr(MODE[c.betting]).toLowerCase(), c.time ? tr('{0} seconds per turn', c.time) : tr('no turn timer'))),
+    v.phase === 'wait' ? el('p', {}, 'The next hand starts when two players with chips are ready.') : el('p', {}, tr('{0} chips each, blinds {1}/{2}, {3}, {4}.', fmt(c.chips), fmt(c.sb), fmt(c.sb * 2), tr(MODE[c.betting]).toLowerCase(), c.time ? tr('{0} seconds per turn', c.time) : tr('no turn timer')) + (c.total ? ' ' + tr('It should last about {0}.', hours(c.total)) : '')),
     !solo && !over && inviteRow(),
     touch && net?.kind === 'host' && !over && el('p', {}, 'The game runs on your phone, so keep this page open while you play. A computer is the better host if you have one.'),
     el('ul', { id: 'who' }, ...v.players.map(p => el('li', { css: { '--c': p.color } }, el('i'), el('span', {}, raw(p.name)), el('small', {}, [p.host && 'host', p.seat === v.you && 'you', p.bot && 'bot', !p.on && 'offline'].filter(Boolean).map(x => tr(x)).join(', ')), v.isHost && p.seat !== v.you ? btn('Remove', () => net.send({ t: 'kick', seat: p.seat })) : null))),
@@ -1555,6 +1570,7 @@ const GROUPS = [
   ['Starting chips', 'Everyone sits down with this', 'chips', [[500, '500'], [1000, '1,000'], [2000, '2,000'], [5000, '5,000'], [10000, '10,000']], 'Other'],
   ['Blinds', 'Small and big blind', 'sb', [[5, '5/10'], [10, '10/20'], [25, '25/50'], [50, '50/100'], [100, '100/200']], 'Other'],
   ['Ante', 'Extra chips in every pot', 'ante', [['none', 'None'], ['each', 'Everyone pays 10%'], ['bb', 'Big blind pays']]],
+  ['Game length', 'Blinds rise so it ends around then', 'total', [[0, 'Unlimited'], [30, '30 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h'], [180, '3 h'], [240, '4 h']]],
   ['Blinds go up', 'Keeps the game moving', 'levelMin', [[0, 'Never'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min'], [30, '30 min']]],
   ['Time per turn', 'Then check or fold', 'time', [[10, '10 s'], [20, '20 s'], [30, '30 s'], [60, '60 s'], [0, 'No timer']]],
   ['Time bank', 'Extra time for the whole game', 'bank', [[0, 'None'], [30, '30 s'], [60, '60 s'], [120, '2 min']]],
@@ -1564,17 +1580,22 @@ const GROUPS = [
   ['Joining late', 'New players mid-game', 'late', [[true, 'Allowed'], [false, 'Watch only']]],
   ['Losing hands', 'At the showdown', 'showAll', [[false, 'May stay hidden'], [true, 'Always shown']]],
   ['Pause between hands', 'Time to see the result', 'pause', [[4, '4 s'], [6, '6 s'], [10, '10 s'], [15, '15 s']]]];
-const PRESETS = [['Friendly', 'Deep stacks, buy in any time', { chips: 1000, sb: 5, ante: 'none', levelMin: 0, time: 30, bank: 30, betting: 'nl', rebuys: 'unlimited', late: true, pause: 6 }], ['Tournament', 'Rising blinds, last one wins', { chips: 5000, sb: 25, ante: 'bb', levelMin: 10, time: 30, bank: 60, betting: 'nl', rebuys: 'none', late: false, pause: 6 }], ['Turbo', 'Fast blinds, quick turns', { chips: 1500, sb: 25, ante: 'none', levelMin: 5, time: 20, bank: 30, betting: 'nl', rebuys: 'none', late: false, pause: 4 }]];
+const PRESETS = [['Friendly', 'Deep stacks, buy in any time', { chips: 1000, sb: 5, ante: 'none', levelMin: 0, total: 0, time: 30, bank: 30, betting: 'nl', rebuys: 'unlimited', late: true, pause: 6 }], ['Tournament', 'Rising blinds, last one wins', { chips: 5000, sb: 25, ante: 'bb', levelMin: 10, total: 0, time: 30, bank: 60, betting: 'nl', rebuys: 'none', late: false, pause: 6 }], ['Turbo', 'Fast blinds, quick turns', { chips: 1500, sb: 25, ante: 'none', levelMin: 5, total: 0, time: 20, bank: 30, betting: 'nl', rebuys: 'none', late: false, pause: 4 }]];
+const hours = m => { m = Math.max(1, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : '') : m + ' min'; };
 let draft = null, tab = 'rules', settingsDirty = false;
 function openSettings() { draft = V ? { ...V.cfg } : null; settingsDirty = false; if (!V) return setTimeout(() => V && openSettings(), 200); tab = 'rules'; drawSettings(); if (!$('#settings').open) $('#settings').showModal(); }
 function drawSettings() {
   const D = $('#settings'), host = V.isHost, scroll = D.querySelector('.db')?.scrollTop || 0; if (!settingsDirty) draft = { ...V.cfg };
-  const radio = (list, val, pick, extra) => el('div', { class: 'opts', role: 'radiogroup' }, ...list.map(([x, t]) => btn(/^\d+(,\d+)?$/.test(t) ? fmt(+t.replace(',', '')) : t, () => pick(x), '', { role: 'radio', 'aria-checked': String(x === val) })), extra);
+  const radio = (list, val, pick, extra) => el('div', { class: 'opts', role: 'radiogroup' }, ...list.map(([x, t]) => btn(typeof t === 'string' && /^\d+(,\d+)?$/.test(t) ? fmt(+t.replace(',', '')) : t, () => pick(x), '', { role: 'radio', 'aria-checked': String(x === val) })), extra);
   const change = o => { Object.assign(draft, o); settingsDirty = true; drawSettings(); };
   const pref = (k, x) => { prefs[k] = x; store.set('prefs', prefs); if (k === 'felt') scene?.setFelt(x); if (k === 'quality') scene?.resize(); if (k === 'four') { scene?.recolor(); V && drawMe(); } drawSettings(); };
   const row = (t, s, body) => el('div', { class: 'set' }, el('div', {}, t, el('small', {}, s)), body), onoff = k => radio([[true, 'On'], [false, 'Off']], prefs[k], x => pref(k, x));
   const rules = el('div', { class: host ? '' : 'locked' }, el('div', { class: 'pre' }, ...PRESETS.map(([t, s, c]) => btn([t, el('small', {}, s)], () => change(c)))),
-    ...GROUPS.map(([t, s, k, list, other]) => { let extra = null; if (other) { const custom = !list.some(l => l[0] === draft[k]); extra = el('input', { type: 'number', id: 'c-' + k, min: 1, placeholder: other, 'aria-label': tr(t) + ': ' + tr(other).toLowerCase(), class: custom ? 'on' : '', value: custom ? draft[k] : '', on: { change: e => { const x = Math.round(+e.target.value); if (x > 0) change({ [k]: x }); } } }); } return row(t, s, radio(list, draft[k], x => change({ [k]: x }), extra)); }));
+    ...GROUPS.map(([t, s, k, list, other]) => { let extra = null;
+      if (k === 'total' && draft.total) s = raw(tr('Blinds rise so it ends around then') + '. ' + (V.gameLeft && draft.total === V.cfg.total ? tr('About {0} left.', hours(V.gameLeft / 60000)) + ' ' : '') + tr('Buying in and joining late close halfway.'));
+      if (k === 'levelMin' && draft.total) { // worked out from the game length; choosing a time by hand turns the length off
+        const each = Holdem.minutesPerLevel(draft, V.players.length), about = each < 3 ? Math.round(each * 2) / 2 : Math.round(each); return row(t, raw(tr('Set by the game length')), radio([['auto', raw(tr('About every {0} min', I18N.numbers.format(about)))], ...list], 'auto', x => x !== 'auto' && change({ levelMin: x, total: 0 }))); }
+ if (other) { const custom = !list.some(l => l[0] === draft[k]); extra = el('input', { type: 'number', id: 'c-' + k, min: 1, placeholder: other, 'aria-label': tr(t) + ': ' + tr(other).toLowerCase(), class: custom ? 'on' : '', value: custom ? draft[k] : '', on: { change: e => { const x = Math.round(+e.target.value); if (x > 0) change({ [k]: x }); } } }); } return row(t, s, radio(list, draft[k], x => change({ [k]: x }), extra)); }));
   const mine = el('div', {}, row('Language', 'Only on your screen', el('div', { class: 'opts', role: 'radiogroup' }, ...Object.entries(LANGS).map(([k, n]) => btn(raw(n), () => { chooseLang(k); drawSettings(); }, '', { role: 'radio', 'aria-checked': String(k === I18N.lang), lang: k })))), row('Sound', 'Chips, cards and your turn', radio([[0, 'Off'], [.45, 'Quiet'], [1, 'Loud']], prefs.sound, x => { pref('sound', x); audio.wake(); audio.bet(.8, 0); })), net?.kind !== 'solo' && mePlayer() ? row('Voice chat', 'Talk with the players at the table', el('div', { class: 'opts' }, btn(voice.on ? 'Leave' : 'Join', async () => { voice.on ? voice.stop() : await pressMic(); micLook(); drawSettings(); }, voice.on ? '' : 'go'), ...V.players.filter(p => p.voice && p.seat !== V.you && voice.on).map(p => btn(raw((voice.quiet.has(p.seat) ? '🔇 ' : '🔊 ') + p.name), () => { voice.silence(p.seat, !voice.quiet.has(p.seat)); drawSettings(); }, '', { title: tr('Mute only for you'), 'aria-pressed': String(voice.quiet.has(p.seat)) })))) : null, row('Four colours', 'Blue diamonds, green clubs', onoff('four')),
     row('Table felt', 'Only on your screen', el('div', { class: 'opts', role: 'radiogroup' }, ...[['#1a8f68', 'Green'], ['#2b66bd', 'Blue'], ['#b5364e', 'Red'], ['#7646ab', 'Purple'], ['#4d5562', 'Charcoal']].map(([c, n]) => el('button', { type: 'button', class: 'sw', role: 'radio', 'aria-checked': String(prefs.felt === c), 'aria-label': n, title: n, css: { '--s': c }, on: { click: () => pref('felt', c) } })))), row('Graphics', 'Lower is easier on phones', radio([['low', 'Light'], ['mid', 'Normal'], ['high', 'Sharp']], prefs.quality, x => pref('quality', x))),
     row('Your player', 'Shown from the next time you join', el('div', { class: 'opts' }, btn('Change look', () => { store.set('look', ((store.get('look', 0) || 0) + 1) % 9); toast('You get a new look the next time you join.'); }))));
