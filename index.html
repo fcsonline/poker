@@ -1349,7 +1349,7 @@ async function joinPeer(room, hello) {
   const connect = () => new Promise((ok, no) => { peer?.destroy(); peer = new Peer(PEER_OPTIONS); const mine = peer; const t = setTimeout(() => { mine.destroy(); no(Error('No connection to the host. Their network or yours may block direct connections.')); }, 15000);
     mine.on('error', e => { clearTimeout(t); no(Error(e.type === 'peer-unavailable' ? `No open room called ${room}. Check the ID, or create it.` : 'Could not reach the room. Check your internet connection.')); });
     mine.on('open', () => { const c = mine.connect(peerId(room), { reliable: true, serialization: 'json' }); c.on('open', () => { clearTimeout(t); conn = c; seen = Date.now(); c.send(hello()); ok(); }); c.on('data', m => { seen = Date.now(); if (!dead && conn === c) receive(m); }); }); });
-  await connect(); ever = true;
+  try { await connect(); } catch (e) { if (e.message.startsWith('No open room')) throw e; await connect(); } ever = true; // a first attempt can fail by chance, so try twice
   const again = async () => { if (dead || busy) return; busy = true; status('Connection lost. Reconnecting…'); try { await connect(); fails = 0; } catch { fails++; } busy = false; if (fails > 20 && !dead) leave('The room is gone. The host may have closed it.'); }; let busy = false;
   const timer = setInterval(() => { if (busy) return; if (conn?.open) try { conn.send({ t: 'ping' }); } catch {} if (!conn?.open || Date.now() - seen > 12000) again(); }, 4000);
   return { kind: 'peer', wake() { if (!conn?.open || Date.now() - seen > 6000) again(); }, send: m => conn?.open && conn.send(m), close() { dead = true; clearInterval(timer); setTimeout(() => peer?.destroy(), 300); } };
