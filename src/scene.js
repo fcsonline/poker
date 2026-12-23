@@ -22,7 +22,10 @@ function createScene(THREE, canvas, prefs) {
   const mesh = (g, m, x = 0, y = 0, z = 0, parent = scene, cast = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const cyl = (a, b, h, s = 24) => new THREE.CylinderGeometry(a, b, h, s);
-  const paint = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  // Pictures painted in code. They live in normal memory (willReadFrequently), because phones can empty canvases kept in
+  // graphics memory while the page is in the background; and all of them are painted again whenever the graphics come back.
+  const painted = new Map(), paint = (w, h, fn) => { const c = document.createElement('canvas'), draw = () => { c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); }; draw(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; painted.set(t, draw); t.addEventListener('dispose', () => painted.delete(t)); return t; };
+  canvas.addEventListener('webglcontextrestored', () => { for (const [t, draw] of painted) { draw(); t.needsUpdate = true; } resize(); });
   const tween = (d, fn, done, delay = 0) => anims.push({ s: clock + delay, d: calm ? Math.min(d, .01) : d, fn, done });
   const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -168,7 +171,7 @@ function createScene(THREE, canvas, prefs) {
   function relayout(v) {
     const n = v.players.length, me = v.players.findIndex(p => p.seat === v.you), base = me < 0 ? .5 : 0, start = me < 0 ? 0 : me; layout = {};
     v.players.forEach((p, i) => { layout[p.seat] = ((i - start + n) % n + base) / Math.max(n, 1) * TAU; });
-    if (tall && n <= 7) for (const s in layout) { const t = layout[s]; if (Math.abs(Math.cos(t)) < .4) { const near = Math.cos(t) > .05 ? 1.159 : 1.983; layout[s] = Math.sin(t) > 0 ? near : TAU - near; } } // nobody right beside the shared cards
+    if (tall && n <= 7) for (const s in layout) { const t = layout[s]; const c = Math.cos(t); if (c > -.4 && c < .52) { const near = c > .05 ? 1 : 1.983; layout[s] = Math.sin(t) > 0 ? near : TAU - near; } } // nobody right beside the shared cards
     const beside = Object.values(layout).some(t => Math.abs(Math.cos(t)) * RZ * .815 < 1.5), k = beside ? .9 : 1.22; if (tall && k !== boardK) { boardK = k; placeSlots(); board.forEach((c, i) => moveCard(c, boardPos(i), UP(), .3, 0, 0, 1.04 * size())); }
   }
   // Each player's place on the felt: a pale mat with an edge in the player's colour. It lights up on their turn.

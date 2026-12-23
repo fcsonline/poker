@@ -128,7 +128,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 @media (pointer:coarse){#who button,.opts input{min-height:44px}.opts .sw{height:44px}}
 @media (max-aspect-ratio:1/1){
  #me{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding-inline:10px}
- #hole{display:contents}#hole .row{grid-area:2/2;gap:6px;align-self:end}#dock{display:flex;grid-area:2/1;align-self:end;gap:8px;pointer-events:auto}#dock button{flex:0 1 92px;height:calc(clamp(52px,16vw,72px)*1.4);max-height:84px;padding:0 4px;display:grid;place-content:center;justify-items:center;gap:4px;font-size:13px;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}#rank{grid-area:1/2;margin:0;align-self:center;justify-self:end;font-size:15px;max-width:58vw}
+ #hole{display:contents}#hole .row{grid-area:2/2;gap:6px;align-self:end}#dock{display:flex;grid-area:2/1;align-self:end;gap:8px;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}#rank{grid-area:1/2;margin:0;align-self:center;justify-self:end;font-size:15px;max-width:58vw}
  .card{--w:clamp(52px,16vw,72px)}
  #mine{grid-area:1/1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 12px 8px;border-radius:12px;justify-self:start;max-width:100%}#mine .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}#mine .ch{font-size:20px}#mine .sm{display:none}#mine .do{top:-16px;right:auto;left:10px;font-size:13px}#mine .time{position:absolute;left:10px;right:10px;bottom:3px;height:4px;margin:0}
  #acts{grid-area:3/1/auto/span 2;width:100%}#acts:has(.wait:empty){display:none}.btns button{min-height:54px}

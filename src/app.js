@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s), fmt = n => I18N.numbers.format(Math.ro
 // Fixed texts are translated here, so the code below can stay in English.
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (let [k, v] of Object.entries(o)) { if (['title', 'aria-label', 'placeholder'].includes(k)) v = tr(v); k === 'on' ? Object.entries(v).forEach(([n, f]) => e.addEventListener(n, f)) : k === 'class' ? e.className = v : k === 'css' ? Object.entries(v).forEach(([n, x]) => e.style.setProperty(n, x)) : k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v); } e.append(...kids.filter(x => x != null && x !== false).map(x => typeof x === 'string' ? tr(x) : x)); return e; };
 const btn = (label, click, cls = '', o = {}) => el('button', { type: 'button', class: cls, on: { click }, ...o }, ...[].concat(label));
-const ICONS = { gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', chat: 'M4 5h16v11H9l-5 4z', hands: 'M4 12a8 8 0 108-8 8 8 0 00-6.5 3.4L4 9M4 4v5h5M12 8v4.5l3 1.8', cards: 'M4 7l9-3 4 12-9 3zM17 6l4 1-3 12-4-1', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z', out: 'M10 4H5v16h5M14 8l5 4-5 4M19 12H9', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', mic: 'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4', micoff: 'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16' };
+const ICONS = { gear: 'M10.1 5.2L10.5 2.4L13.5 2.4L13.9 5.2L15.5 5.8L17.7 4.1L19.9 6.3L18.2 8.5L18.8 10.1L21.6 10.5L21.6 13.5L18.8 13.9L18.2 15.5L19.9 17.7L17.7 19.9L15.5 18.2L13.9 18.8L13.5 21.6L10.5 21.6L10.1 18.8L8.5 18.2L6.3 19.9L4.1 17.7L5.8 15.5L5.2 13.9L2.4 13.5L2.4 10.5L5.2 10.1L5.8 8.5L4.1 6.3L6.3 4.1L8.5 5.8zM12 8.9a3.1 3.1 0 100 6.2 3.1 3.1 0 000-6.2z', chat: 'M4 5h16v11H9l-5 4z', hands: 'M4 12a8 8 0 108-8 8 8 0 00-6.5 3.4L4 9M4 4v5h5M12 8v4.5l3 1.8', cards: 'M4 7l9-3 4 12-9 3zM17 6l4 1-3 12-4-1', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z', out: 'M10 4H5v16h5M14 8l5 4-5 4M19 12H9', pause: 'M8 5v14M16 5v14', play: 'M7 4l12 8-12 8z', mic: 'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4', micoff: 'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16' };
 const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[n]); s.append(p); return s; };
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('holdem:' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('holdem:' + k) : localStorage.setItem('holdem:' + k, JSON.stringify(v)); } catch {} } };
 const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem:active')); } catch { return null; } }, set(v) { try { v ? sessionStorage.setItem('holdem:active', JSON.stringify(v)) : sessionStorage.removeItem('holdem:active'); } catch {} } };
@@ -106,7 +106,7 @@ function receive(m) {
   else if (m.t === 'note') toast(m.m);
   else if (m.t === 'view') { status(''); onView(m.v); }
 }
-addEventListener('beforeunload', e => { if (net?.kind === 'host' && V?.players.some(p => !p.bot && p.seat !== V.you && p.on)) e.preventDefault(); });
+let reloading = false; addEventListener('beforeunload', e => { if (!reloading && net?.kind === 'host' && V?.players.some(p => !p.bot && p.seat !== V.you && p.on)) e.preventDefault(); });
 
 // ---------- start screen
 const say = t => { $('#msg').textContent = trMessage(t); };
@@ -260,7 +260,7 @@ function drawLog() {
   else { g.replaceChildren(...(hands.length ? hands.map(handRow) : [el('div', { class: 'info' }, 'The hands you play will appear here.')])); g.scrollTop = moved ? 0 : top; }
 }
 $('#talktabs').append(...[['chat', 'Chat'], ['hands', 'Previous hands']].map(([k, t]) => el('button', { type: 'button', role: 'tab', 'data-tab': k, 'data-t': t, on: { click: () => { if (talkTab !== k) openTalk(k); } } }, t)), btn('✕', () => { $('#talk').hidden = true; drawLog(); }, 'x', { 'aria-label': 'Close' }));
-$('#dock').append(...[['chat', 'Chat'], ['hands', 'Previous hands']].map(([k, t]) => el('button', { type: 'button', 'data-i': k, on: { click: () => openTalk(k) } }, icon(k), el('span', { 'data-t': k === 'hands' ? 'Hands' : t }, k === 'hands' ? 'Hands' : t))));
+$('#dock').append(...[['chat', 'Chat'], ['hands', 'Previous hands']].map(([k, t]) => el('button', { type: 'button', 'data-i': k, on: { click: () => openTalk(k) } }, icon(k), el('span', { class: 'sr', 'data-t': k === 'hands' ? 'Hands' : t }, k === 'hands' ? 'Hands' : t))));
 $('#talk form').onsubmit = e => { e.preventDefault(); const i = $('#chat'); if (i.value.trim()) net?.send({ t: 'chat', m: i.value }); i.value = ''; };
 translatePage(); $('#rank').onclick = openRanks;
 function drawBanner(prev) { const b = $('#banner'); if (!V.results || V.phase !== 'over') { b.hidden = true; clearTimeout(bannerT); return; } if (prev?.results && prev.hand === V.hand) return;
@@ -307,7 +307,7 @@ function openRanks() { const C = s => s.split(' ').map(x => '23456789TJQKA'.inde
 
 // ---------- 3D loop and camera control
 const place = (n, xy) => { if (n && xy) n.style.transform = `translate(${xy[0].toFixed(1)}px,${xy[1].toFixed(1)}px)`; };
-function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $('#lvl').textContent = tr(compact() ? 'Up in {0}' : 'Blinds go up in {0}', clockText(Math.max(0, levelEnd - now))); if (!V || !scene) return; const W = innerWidth, half = compact() ? 50 : 66, top = compact() ? (W > innerHeight ? 70 : 88) : 92;
+function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $('#lvl').textContent = tr(compact() ? 'Up in {0}' : 'Blinds go up in {0}', clockText(Math.max(0, levelEnd - now))); if (!V || !scene) return; const W = innerWidth, half = compact() ? 57 : 66, top = compact() ? (W > innerHeight ? 70 : 88) : 92;
   const f = V.span ? Math.max(0, Math.min(1, (turnEnd - now) / V.span)) : 0, low = turnEnd && turnEnd - now < 6000;
   for (const [k, t] of tags) { const l = voice.on ? voice.level(k) : 0; t.plate.classList.toggle('talks', l > .07); scene.talk(k, l); } $('#mine').classList.toggle('talks', voice.on && voice.level('me') > .07);
   tickCounts(now); scene.turnLeft = V.turn >= 0 && turnEnd ? f : 1; const cap = $('#street'); if (cap) { const q = scene.potPos(); place(cap, [q[0] - cap.offsetWidth / 2, q[1] + 48]); }
@@ -315,6 +315,8 @@ function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $
   for (const [k, t] of tags) { const xy = scene.headPos(k); if (xy) { t.p = [Math.max(half, Math.min(right, xy[0])), Math.max(top, xy[1])]; spots.push(t); t.root.style.zIndex = 1 + Math.max(0, Math.round(xy[1] / 10)); } if (!t.bet.hidden) { const b = scene.betPos(k); if (b) t.bet.style.transform = `translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px) translateX(-50%)`; } if (V.turn === k && turnEnd && !V.paused) { t.i.style.transform = `scaleX(${f})`; t.time.className = 'time' + (low ? ' low' : V.inBank ? ' bank' : ''); } }
   // keep name tags apart: the one further from the middle moves outwards, or down when it is at the edge
   for (let n = 0; n < 3; n++) for (const a of spots) for (const b of spots) { if (a === b || Math.abs(a.p[0] - W / 2) < Math.abs(b.p[0] - W / 2)) continue; const dx = a.p[0] - b.p[0], dy = a.p[1] - b.p[1], x = tw - Math.abs(dx); if (x <= 0 || Math.abs(dy) >= 68) continue; const to = Math.max(half, Math.min(right, a.p[0] + (dx < 0 ? -x : x))); if (Math.abs(to - b.p[0]) >= tw - 1) a.p[0] = to; else if (dy >= 0) a.p[1] = b.p[1] + 68; }
+  // and never over the shared cards
+  const bb = V.board.length && scene.view === 'seat' ? scene.boardBox() : null; if (bb) for (const t of spots) { const hh = compact() ? 44 : 46, up = t.d.hidden ? 0 : 22, wide = (tw - 3) / 2; if (t.p[0] + wide > bb[0] && t.p[0] - wide < bb[2] && t.p[1] + 8 > bb[1] && t.p[1] - hh - up < bb[3]) t.p[1] = t.p[1] - hh / 2 > (bb[1] + bb[3]) / 2 ? bb[3] + hh + up + 3 : bb[1] - 10; }
   for (const t of spots) place(t.root, t.p);
   if (potTag && !potTag.hidden) { const p = scene.potPos(); potTag.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,5px)`; } // just below the shared cards
   const bn = $('#banner'); if (!bn.hidden) bn.style.top = Math.min(scene.potPos()[1] + 8, innerHeight - bn.offsetHeight - 8) + 'px';
@@ -325,6 +327,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ke
 async function boot() {
   try { const THREE = await import(THREE_URL); await Promise.race([document.fonts?.load('800 40px Figtree'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); scene = createScene(THREE, $('#stage'), prefs); }
   catch (e) { console.error(e); say('The 3D room could not load. Check your internet connection and that WebGL is on, then reload the page.'); home.busy(true); return; }
+  // Phones may take the graphics memory away while the page is in the background. Usually it comes back by itself and the
+  // scene repaints; if not, reload: everyone keeps their seat, and the host keeps the game. Practice games would be lost, so ask there.
+  let gone = 0; const stage = $('#stage'); stage.addEventListener('webglcontextlost', () => { gone = Date.now(); }); stage.addEventListener('webglcontextrestored', () => { gone = 0; });
+  setInterval(() => { if (!gone || document.hidden) { if (gone) gone = Date.now(); return; } if (Date.now() - gone < 4000) return; gone = Date.now(); const last = +(sessionStorage.getItem('holdem:reload') || 0); if (net?.kind === 'solo' || Date.now() - last < 60000) return toast('The picture was lost. Reload the page to get it back.'); try { sessionStorage.setItem('holdem:reload', Date.now()); } catch {} reloading = true; location.reload(); }, 1000);
   window.__scene = scene; keepAwake(); let slow = 0, n = 0, drawn = 0, prev = performance.now();
   const frame = now => { if (touch && !scene.busy && now - drawn < 30) return requestAnimationFrame(frame); drawn = now; // half the frames when nothing moves: saves battery
     if (!window.__hold) { scene.step(now); scene.render(); overlay(); } // drop quality once if this device struggles
