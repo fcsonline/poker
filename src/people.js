@@ -38,7 +38,8 @@ function createPeople(THREE, scene, mat, paint) {
     const n = g.attributes.normal; for (let r = 0; r <= 84; r++) { const a = r * 105, b = a + 104; V.set(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, V.x, V.y, V.z); n.setXYZ(b, V.x, V.y, V.z); } return g; }
   const mixc = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
   // Face paint. (x, y) is the direction on the front of the head.
-  function faceTexture(L) { return paint(2048, 1024, (g, w, h) => {
+  const R = matchMedia('(pointer: coarse)').matches ? .5 : 1; // smaller textures on phones
+  function faceTexture(L) { return paint(2048 * R, 1024 * R, g => { const w = 2048, h = 1024; g.scale(R, R);
     const at = (x, y) => { const s = Math.sqrt(Math.max(1e-6, 1 - y * y)); return [Math.acos(clamp(-x / s, -1, 1)) / TAU * w, Math.acos(y) / Math.PI * h]; };
     g.fillStyle = L.skin; g.fillRect(0, 0, w, h);
     const glow = (x, y, r, c, a) => { const [px, py] = at(x, y), q = g.createRadialGradient(px, py, 0, px, py, r); q.addColorStop(0, c); q.addColorStop(1, 'transparent'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(px - r, py - r, r * 2, r * 2); g.globalAlpha = 1; };
