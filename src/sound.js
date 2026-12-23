@@ -1,0 +1,27 @@
+/* Plays the recordings in sounds.js. Takes change every time, with small pitch differences, and come from the player's side of the table. */
+function createSound(volume) { // volume(): 0 (off) to 1
+  let ctx = null, out, room, buffers = null; const last = {}, rand = (a, b) => a + Math.random() * (b - a);
+  async function wake() {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; }
+      const squash = ctx.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 4; squash.connect(ctx.destination); out = ctx.createGain(); out.connect(squash);
+      // a hint of the room, so everything sounds like it happens in the same place
+      const n = Math.floor(ctx.sampleRate * .42), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let low = 0; for (let i = 0; i < n; i++) { low += (Math.random() * 2 - 1 - low) * .35; d[i] = low * Math.exp(-i / (n * .17)); } } room = ctx.createGain(); room.gain.value = .3; const v = ctx.createConvolver(); v.buffer = ir; room.connect(v); v.connect(squash);
+      buffers = {}; for (const [k, takes] of Object.entries(SOUNDS)) buffers[k] = await Promise.all(takes.map(b => new Promise((ok, no) => { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); ctx.decodeAudioData(a.buffer, ok, no); }))).catch(() => []); }
+    if (ctx.state !== 'running') ctx.resume?.();
+  }
+  function play(k, { at = 0, vol = 1, pan = 0, rate = 1, vary = .05 } = {}) {
+    const loud = volume(), takes = buffers?.[k]; if (!loud || !takes?.length || ctx.state !== 'running') return; let i = Math.floor(Math.random() * takes.length); if (takes.length > 1 && i === last[k]) i = (i + 1) % takes.length; last[k] = i;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.(); s.buffer = takes[i]; s.playbackRate.value = rate * rand(1 - vary, 1 + vary); g.gain.value = vol * loud * (vary ? rand(.85, 1.1) : 1); s.connect(g); if (p) { p.pan.value = Math.max(-.7, Math.min(.7, pan)); g.connect(p); }
+    (p || g).connect(out); (p || g).connect(room); s.start(ctx.currentTime + at);
+  }
+  const chips = (n, o = {}) => { for (let i = 0; i < n; i++) play('chip', { ...o, at: (o.at || 0) + i * rand(.035, .06), vol: (o.vol || 1) * rand(.6, 1), vary: .09 }); };
+  return { wake, play, get ctx() { return ctx; },
+    deal(n) { for (let i = 0; i < n; i++) play('slide', { at: .1 + i * .09, vol: .8, pan: rand(-.4, .4) }); },
+    board(n, at) { for (let i = 0; i < n; i++) { play('slide', { at: at + i * .16, vol: .55 }); play('place', { at: at + .3 + i * .16, vol: .9, pan: (i - 1) * .15 }); } },
+    check(pan) { play('knock', { at: .2, pan }); play('knock', { at: .54, pan, vol: .85 }); },
+    fold(pan) { play('shove', { at: .18, pan, vol: .9 }); },
+    bet(size, pan) { if (size > .5) play('stack', { at: .16, pan }); chips(2 + Math.round(Math.min(1, size) * 5), { at: .26, pan }); }, // size: compared with the pot
+    allin(pan) { play('rake', { at: .1, pan, vol: 1.1 }); play('stack', { at: .3, pan }); chips(10, { at: .26, pan }); },
+    gather() { play('rake', { at: .1, vol: .55 }); chips(3, { at: .42, vol: .6 }); },
+    win(pan, mine) { play('rake', { at: .45, pan, vol: 1.1 }); chips(8, { at: .85, pan }); if (mine) play('win', { at: .55, vary: 0 }); } };
+}

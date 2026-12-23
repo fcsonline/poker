@@ -280,7 +280,7 @@ function createScene(THREE, canvas, prefs) {
       P.spine.rotation.set(P.lean + push + breath * .008, P.yaw * .12, 0); P.neck.rotation.set(P.nod * .4 - P.lean * .5, P.yaw * .34 + shake * .4, 0); P.headBone.rotation.set(P.nod * .6 - P.lean * .4 - push * .5 + breath * .006, P.yaw * .5 + shake, 0);
       const ey = Math.max(-.4, Math.min(.4, (yaw - P.yaw) * .8 + yaw * .06)) + (calm ? 0 : Math.sin(c * .9 + P.phase * 3) * .03); for (const e of P.eyeBones) e.rotation.set(Math.max(-.1, (nod - P.nod) * .5), ey, 0);
       for (const A of P.arms) humans.reach(P, A);
-      const m = P.mesh.morphTargetInfluences, bl = (c * 1.02 + P.phase * 3) % 4.1; m[0] = !p.on ? 1 : bl < .16 ? 1 - Math.abs(bl / .08 - 1) : out ? .16 : 0; P.smile += ((joy ? 1 : down || out ? 0 : .22) - P.smile) * k1; P.sad += ((down ? .9 : 0) - P.sad) * k1; m[1] = P.smile; m[2] = P.sad;
+      const m = P.mesh.morphTargetInfluences, bl = (c * 1.02 + P.phase * 3) % 4.1; m[0] = !p.on ? 1 : bl < .16 ? 1 - Math.abs(bl / .08 - 1) : out ? .16 : 0; P.smile += ((joy ? 1 : down || out ? 0 : .22) - P.smile) * k1; P.sad += ((down ? .9 : 0) - P.sad) * k1; m[1] = P.smile; m[2] = P.sad; if (m.length > 3) { P.mouth = (P.mouth || 0) + ((P.talk || 0) - (P.mouth || 0)) * Math.min(1, dt * 18); m[3] = Math.min(1, P.mouth * (1.1 + .5 * Math.sin(c * 21 + P.phase))); }
     }
     for (let i = 0; i < bits.length; i++) { const b = bits[i], a = c - b.at; if (a > 1.7) { scene.remove(b.m); b.m.geometry.dispose(); bits.splice(i--, 1); continue; } b.list.forEach((q, n) => { E.set(a * q.r, a * q.r * 1.3, q.r); M.makeRotationFromEuler(E); M.setPosition(q.p.x + q.v.x * a, Math.max(TOP + .02, q.p.y + q.v.y * a - 3.6 * a * a), q.p.z + q.v.z * a); b.m.setMatrixAt(n, M); }); b.m.instanceMatrix.needsUpdate = true; b.m.material.opacity = Math.min(1, (1.7 - a) * 2); }
     aim(dt);
@@ -288,7 +288,7 @@ function createScene(THREE, canvas, prefs) {
   const render = () => renderer.render(scene, camera);
   const project = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; };
   setFelt(prefs.felt); resize(); aim(99);
-  return { act: show, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
+  return { act: show, talk(seat, level) { const P = seats.get(seat)?.person; if (P) P.talk = level; }, side(seat) { const P = seats.get(seat)?.person; return P ? Math.max(-1, Math.min(1, P.g.position.x / 6)) * .7 : 0; }, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
     headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, P.headY, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, .86),
     recolor() { board.forEach((c, i) => setFace(c, cur.board[i])); for (const p of cur?.players || []) if (p.cards) seats.get(p.seat)?.cards.forEach((c, i) => setFace(c, p.cards[i])); },
     set view(m) { viewMode = m; }, get view() { return viewMode; }, set orbit(b) { orbit = b; } };

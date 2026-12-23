@@ -18,6 +18,10 @@ No limit, pot limit or fixed limit, with side pots, antes, rising blinds, turn t
 
 The dealer button always moves to the next active player, so someone can occasionally skip a blind after another player drops out.
 
+## Voice chat
+
+Press the microphone at the top to talk with the table, and press it again to mute. Players connect directly to each other, so nothing is recorded or passes through a game server; a public relay carries the sound only when a network blocks direct links. It needs HTTPS (or localhost).
+
 ## Run it locally
 
 ```bash
@@ -35,7 +39,7 @@ English, French, Spanish, Italian and Catalan. Each player picks their own on th
 
 ## Credits
 
-The people are made with [MakeHuman](http://www.makehumancommunity.org) bodies, clothes, hair and skins, which its community publishes under CC0. The 3D engine is [three.js](https://threejs.org).
+The people are made with [MakeHuman](http://www.makehumancommunity.org) bodies, clothes, hair and skins, which its community publishes under CC0. The card and chip sounds are from [Kenney's Casino Audio](https://kenney.nl/assets/casino-audio), also CC0. The 3D engine is [three.js](https://threejs.org).
 
 ## Change it
 
@@ -54,6 +58,8 @@ node test/engine.test.js      # rules tests
 | `tools/make_people.py` | Builds `people/` (only needed to change them) |
 | `src/scene.js` | Room, table, cards and chips |
 | `src/i18n.js` | Translations |
+| `src/voice.js` | Voice chat |
+| `src/sound.js`, `src/sounds.js` | Sound player and recordings (built by `tools/make_sounds.py`) |
 | `src/app.js` | Screens, controls and networking |
 | `src/shell.html` | Page and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | App install and offline support |

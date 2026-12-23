@@ -16,7 +16,7 @@ function open(id) {
 setInterval(() => { for (const r of rooms.values()) try { r.table.tick(); } catch (e) { console.error(e); } }, 200);
 setInterval(() => { for (const [id, r] of rooms) { for (const s of r.streams.values()) s.write(': keep-alive\n\n'); if (r.streams.size) r.used = Date.now(); else if (Date.now() - r.used > 30 * 60e3) rooms.delete(id); } }, 10000);
 
-const body = req => new Promise((ok, no) => { let s = ''; req.on('data', d => { s += d; if (s.length > 5000) { no(Error('too big')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s) || {}); } catch (e) { no(e); } }); req.on('error', no); });
+const body = req => new Promise((ok, no) => { let s = ''; req.on('data', d => { s += d; if (s.length > 20000) { no(Error('too big')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s) || {}); } catch (e) { no(e); } }); req.on('error', no); });
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), json = (o, c = 200) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
   try {

@@ -126,7 +126,7 @@ def build(k, c):
         v += w * (1 - abs(hv)) * target(f'macrodetails/universal-{s}-{a}-{mus}-averageweight')
         if hv: v += w * abs(hv) * target(f'macrodetails/universal-{s}-{a}-{mus}-' + ('maxweight' if hv > 0 else 'minweight'))
     for n, w in c['face'].items(): v += w * target(n)
-    moves = {'blink': [('eye-left-closure', 1), ('eye-right-closure', 1)], 'smile': [('mouth-corner-puller', .9), ('mouth-parling', .25), ('eye-left-slit', .3), ('eye-right-slit', .3)], 'sad': [('mouth-depression', .7), ('eyebrows-left-inner-up', .6), ('eyebrows-right-inner-up', .6)]}
+    moves = {'blink': [('eye-left-closure', 1), ('eye-right-closure', 1)], 'smile': [('mouth-corner-puller', .9), ('mouth-parling', .25), ('eye-left-slit', .3), ('eye-right-slit', .3)], 'sad': [('mouth-depression', .7), ('eyebrows-left-inner-up', .6), ('eyebrows-right-inner-up', .6)], 'talk': [('mouth-open', .5), ('mouth-part-later', .2)]}
     moves = {m: v + sum(w * target('expression/units/caucasian/' + n) for n, w in l) for m, l in moves.items()}
     pose = sit(v, .02 if s == 'male' else -.16); hide = np.zeros(NV, bool)
     items = [('clothes', c['cloth']), ('clothes', c['shoes'])] + ([('clothes', c['hat'])] if c.get('hat') else [])

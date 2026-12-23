@@ -93,7 +93,7 @@ var Holdem = (() => {
       this.S = saved || { room, cfg: { ...DEFAULTS }, nextCfg: null, phase: 'lobby', hand: 0, players: [], board: [], deck: [],
         button: -1, host: null, turn: -1, turnId: 0, street: 0, bet: 0, minRaise: 0, raises: 0, dead: 0, aggr: -1, results: null, paused: false,
         wake: 0, deadline: 0, levelStart: 0, sb: 0, bb: 0, level: 0, log: [], left: {}, banned: [] };
-      if (saved) for (const p of this.S.players) if (!p.bot) { p.on = false; p.offAt = now(); }
+      if (saved) for (const p of this.S.players) if (!p.bot) { p.on = false; p.voice = null; p.offAt = now(); }
       this.last = now();
     }
     // ---------- lookups
@@ -121,6 +121,8 @@ var Holdem = (() => {
       switch (m.t) {
         case 'act': if (S.phase === 'bet' && !S.paused && S.turn === p.seat && m.turnId === S.turnId) { p.misses = 0; this.act(p, m.a, m.to); } break;
         case 'chat': { const s = text(m.m, 160); if (s) { this.say('chat', p.seat, s); this.emit('chat', { seat: p.seat, m: s }); } break; }
+        case 'voice': p.voice = m.on && text(m.id, 24) ? { id: text(m.id, 24), muted: !!m.muted } : null; break;
+        case 'rtc': { const q = this.at(m.to); if (p.voice && q?.voice && q !== p && JSON.stringify(m.d ?? null).length < 16000) for (const [c, id] of this.conns) if (id === q.id) this.out(c, { t: 'rtc', from: p.seat, id: p.voice.id, d: m.d }); return; }
         case 'rebuy': if (this.canRebuy(p)) this.rebuy(p); break;
         case 'sit': p.sit = !!m.v; p.misses = 0; break;
         case 'show': if (S.phase === 'over' && p.inHand && p.cards.length) p.shown = true; break;
@@ -178,11 +180,11 @@ var Holdem = (() => {
     drop(cid) {
       const id = this.conns.get(cid); this.conns.delete(cid);
       const p = this.S.players.find(x => x.id === id);
-      if (p) { p.on = false; p.offAt = this.now(); this.push(); }
+      if (p) { p.on = false; p.voice = null; p.offAt = this.now(); this.push(); }
     }
     remove(p) {
       const S = this.S; this.say('info', p.seat, 'left');
-      p.gone = true; p.on = false;
+      p.gone = true; p.on = false; p.voice = null;
       if (S.host === p.id) this.passHost();
       const playing = p.inHand && this.inHand;
       if (!playing) { if (!(p.inHand && S.phase === 'over')) this.purge(); return; }
@@ -433,7 +435,7 @@ var Holdem = (() => {
         pots: this.inHand && S.street > 0 ? this.pots(p => p.total - p.bet).map(p => p.amt) : [], log: S.log.slice(-30), ev: this.ev,
         legal: me && S.phase === 'bet' && S.turn === me.seat ? this.legal(me) : null, canRebuy: !!me && this.canRebuy(me),
         players: S.players.filter(p => !p.gone || p.inHand).map(p => ({ seat: p.seat, name: p.name, color: p.color, look: p.look, chips: p.chips, bet: p.bet, inHand: p.inHand, folded: p.folded, act: p.act,
-          on: p.on, bot: p.bot, sit: p.sit, bank: p.bank, buys: p.buys, won: p.won || 0, host: p.id === S.host, n: p.cards.length,
+          on: p.on, bot: p.bot, sit: p.sit, bank: p.bank, buys: p.buys, won: p.won || 0, host: p.id === S.host, voice: p.voice || null, n: p.cards.length,
           cards: p.cards.length && (p === me || shown(p)) ? p.cards : null, shown: shown(p) }))
       };
     }

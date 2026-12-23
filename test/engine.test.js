@@ -52,6 +52,8 @@ const rig=(t,stacks,btn,cfg)=>{t.go();t.S.players.forEach((p,i)=>p.chips=stacks[
  run(t,30100);A(t.S.inBank);run(t,29000);A.equal(t.S.turn,2);run(t,2500);A.notEqual(t.S.turn,2);A.equal(t.at(2).bank,0);A(!t.at(2).folded)}
 // stale or foreign actions are ignored
 {const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const id=t.S.turnId;t.handle('c1',{t:'act',a:'fold',turnId:id});t.handle('c0',{t:'act',a:'fold',turnId:id-1});t.handle('c0',{t:'act',a:'raise',to:'x',turnId:id});t.handle('c0',{t:'act',a:'raise',to:NaN,turnId:id});A.equal(t.S.turnId,id);t.handle('c1',{t:'kick',seat:0});A.equal(t.S.players.length,2)}
+// voice messages only pass between two people in the voice chat, and never to others
+{const got=[];const t=new Table('V',(c,m)=>{if(m.t==='rtc')got.push([c,m])},null,()=>T);for(const c of 'abc')t.handle(c,{t:'join',name:c,token:'token-voice'+c});t.handle('a',{t:'rtc',to:1,d:{x:1}});A.equal(got.length,0);t.handle('a',{t:'voice',on:true,id:'aaa'});t.handle('b',{t:'voice',on:true,id:'bbb'});t.handle('a',{t:'rtc',to:1,d:{x:1}});A.deepEqual(got,[['b',{t:'rtc',from:0,id:'aaa',d:{x:1}}]]);t.handle('a',{t:'rtc',to:2,d:{x:1}});t.handle('a',{t:'rtc',to:1,d:'x'.repeat(20000)});A.equal(got.length,1);A.equal(t.view('token-voicec').players[0].voice.id,'aaa');t.drop('a');A.equal(t.at(0).voice,null)}
 // pause keeps the clock
 {const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const l=t.view('token-0000').left;t.handle('c0',{t:'pause'});run(t,99000);t.handle('c0',{t:'pause'});A(Math.abs(t.view('token-0000').left-l)<300)}
 // save/restore mid-hand
