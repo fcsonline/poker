@@ -72,7 +72,7 @@ h1,h2{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;line-
 .card{--w:88px;width:var(--w);height:calc(var(--w)*1.4);border-radius:calc(var(--w)*.1);background:#fffdf8;position:relative;box-shadow:0 6px 18px #0007;color:var(--k);font-weight:800;flex:none;line-height:1}
 .card b{position:absolute;left:8%;top:5%;font-size:calc(var(--w)*.52);letter-spacing:-.05em}.card svg{position:absolute;right:7%;bottom:6%;width:58%;fill:currentColor}
 .card.hot{box-shadow:0 0 0 4px var(--sun),0 6px 18px #0007}.card.cold{filter:brightness(.6)}
-#strip{display:none;gap:5px;justify-content:center;margin-bottom:8px}#strip .card{--w:46px}
+#dock{display:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #acts{justify-self:end;width:min(420px,100%);display:grid;gap:8px}
 .btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.btns button{min-height:58px;font-size:18px;padding:0 6px;line-height:1.1}.btns small{display:block;line-height:1;font-size:14px;font-weight:700}
 #sizer{background:#1a2028ee;border-radius:16px;padding:10px 12px;display:grid;gap:8px}
@@ -104,7 +104,10 @@ input[type=range]{width:100%;accent-color:var(--sun);height:36px;margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* chat and history */
-#talk{position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));width:min(310px,calc(100vw - 24px));height:min(360px,46dvh);background:#1a2028f5;border-radius:16px;display:grid;grid-template-rows:1fr auto auto;overflow:hidden;z-index:4}
+#talk{position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));width:min(340px,calc(100vw - 24px));height:min(420px,50dvh);background:#1a2028f5;border-radius:16px;display:grid;grid-template-rows:auto 1fr auto auto;overflow:hidden;z-index:5}
+#talktabs{display:flex;gap:4px;padding:8px 8px 4px}#talktabs button{min-height:44px;padding:0 12px;font-size:15px;background:none;white-space:nowrap}#talktabs [aria-selected=true]{background:var(--ink);color:#1a2028}#talktabs .x{margin-left:auto;width:44px;padding:0}
+[data-i=chat]{position:relative}[data-i=chat]:not([data-new=""])[data-new]::after{content:attr(data-new);position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--no);color:#3d0905;font:800 13px/20px Figtree,sans-serif;text-align:center}
+#log details{border-bottom:2px solid var(--raise);padding-bottom:4px}#log summary{display:grid;grid-template-columns:1fr auto;gap:0 10px;min-height:48px;align-content:center;cursor:pointer;list-style:none}#log summary::-webkit-details-marker{display:none}#log summary span{grid-column:1/-1;color:var(--dim)}#log .up{color:var(--go)}#log .down{color:var(--no)}#log .cardrow,#log .who{display:flex;gap:4px;align-items:center;margin:4px 0}#log .cardrow:empty{display:none}#log .cardrow .card{--w:36px;box-shadow:none}#log .who .card{--w:27px;box-shadow:none}#log .who{gap:3px}#log .who .card:nth-of-type(1){margin-left:auto}
 #log{overflow:auto;padding:10px 14px;font-size:14px;display:grid;gap:3px;align-content:start;overflow-wrap:anywhere}#log .hand{color:var(--sun);font-weight:700;margin-top:6px}#log .info{color:var(--dim)}#log .chat{background:var(--raise);border-radius:9px;padding:3px 9px}
 #quick{display:flex;gap:5px;padding:0 10px 8px;overflow-x:auto}#quick button{flex:none;min-height:36px;font-size:14px;padding:0 10px}#talk form{padding:0 10px 10px;display:grid;grid-template-columns:1fr auto;gap:6px}#talk input{height:44px;font-size:16px}
 
@@ -125,8 +128,8 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 @media (pointer:coarse){#who button,.opts input{min-height:44px}.opts .sw{height:44px}}
 @media (max-aspect-ratio:1/1){
  #me{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding-inline:10px}
- #hole{display:contents}#hole .row{grid-area:2/2;gap:6px;align-self:end}#strip{display:flex;grid-area:2/1;margin:0;justify-content:start;align-self:end;gap:4px}#rank{grid-area:1/2;margin:0;align-self:center;justify-self:end;font-size:15px;max-width:58vw}
- .card{--w:clamp(52px,16vw,72px)}#strip .card{--w:clamp(37px,11.2vw,56px)}
+ #hole{display:contents}#hole .row{grid-area:2/2;gap:6px;align-self:end}#dock{display:flex;grid-area:2/1;align-self:end;gap:8px;pointer-events:auto}#dock button{flex:0 1 92px;height:calc(clamp(52px,16vw,72px)*1.4);max-height:84px;padding:0 4px;display:grid;place-content:center;justify-items:center;gap:4px;font-size:13px;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}#rank{grid-area:1/2;margin:0;align-self:center;justify-self:end;font-size:15px;max-width:58vw}
+ .card{--w:clamp(52px,16vw,72px)}
  #mine{grid-area:1/1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 12px 8px;border-radius:12px;justify-self:start;max-width:100%}#mine .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}#mine .ch{font-size:20px}#mine .sm{display:none}#mine .do{top:-16px;right:auto;left:10px;font-size:13px}#mine .time{position:absolute;left:10px;right:10px;bottom:3px;height:4px;margin:0}
  #acts{grid-area:3/1/auto/span 2;width:100%}#acts:has(.wait:empty){display:none}.btns button{min-height:54px}
  .tag{width:94px;margin:-44px 0 0 -47px}.tag .nm{font-size:13px}.tag .ch{font-size:15px}.tag .do{font-size:13px;padding:0 7px}.mini .card{--w:30px}.pot{font-size:17px}.bet{font-size:14px;padding:0 6px}
@@ -135,9 +138,9 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
  #banner{top:44%;padding:8px 16px}#banner b{font-size:22px}}
 @media (max-height:520px) and (min-aspect-ratio:1/1){
  .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{padding:6px 12px;min-width:120px}#mine .ch{font-size:20px}#mine .sm{font-size:13px}.btns button{min-height:48px;font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
- #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#tools{gap:4px;flex-direction:column;align-items:flex-end}#tools button{width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#me{z-index:3}#talk{top:8px;right:60px;height:calc(100dvh - 90px)}
+ #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#tools{gap:4px;flex-direction:column;align-items:flex-end}#tools button{width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye],#tools [data-i=hands]{display:none}.wait{flex-wrap:nowrap;gap:6px}.wait button{padding:0 9px;font-size:14px;line-height:1.15}#me{z-index:3}#talk{top:8px;right:60px;height:calc(100dvh - 90px)}
  #home{padding:14px 20px;gap:8px}#home h1{font-size:28px}#lang{position:absolute;right:20px;top:14px;margin:0}#home p{display:none}#home input{height:44px}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}}
-@media (max-width:430px) and (max-aspect-ratio:1/1){#tools [data-i=cards]{display:none}}
+@media (max-width:430px) and (max-aspect-ratio:1/1){body:not(.docked) #tools [data-i=cards]{display:none}}
 </style>
 </head>
 <body>
@@ -157,8 +160,8 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
   </form>
   <div id="top" hidden><div id="info"></div><div id="tools"></div></div>
   <section id="lobby" hidden></section>
-  <div id="me" hidden><div id="mine"></div><div id="hole"><div id="strip"></div><div id="rank"></div><div class="row"></div></div><div id="acts"></div></div>
-  <section id="talk" hidden aria-label="Chat and history"><div id="log" aria-live="polite"></div><div id="quick"></div><form><input type="text" id="chat" maxlength="160" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button class="sun" data-t>Send</button></form></section>
+  <div id="me" hidden><div id="mine"></div><div id="hole"><div id="dock"></div><div id="boardtext" class="sr" aria-live="polite"></div><div id="rank"></div><div class="row"></div></div><div id="acts"></div></div>
+  <section id="talk" hidden aria-label="Chat"><div id="talktabs" role="tablist"></div><div id="log" aria-live="polite"></div><div id="quick"></div><form><input type="text" id="chat" maxlength="160" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button class="sun" data-t>Send</button></form></section>
   <div id="banner" role="status" hidden></div><div id="toast" role="status" hidden></div>
 </div>
 <dialog id="settings"></dialog>

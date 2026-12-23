@@ -14,7 +14,7 @@ Texas Hold'em in a 3D room, played with friends in the browser. No accounts: pic
 
 ## Game
 
-No limit, pot limit or fixed limit, with side pots, antes, rising blinds, turn timer, time bank, buy-ins, late joining, chat and bots. The host changes the rules in the settings window.
+No limit, pot limit or fixed limit, with side pots, antes, rising blinds, turn timer, time bank, buy-ins, late joining, chat, a history of previous hands and bots. The host changes the rules in the settings window.
 
 The dealer button always moves to the next active player, so someone can occasionally skip a blind after another player drops out.
 
