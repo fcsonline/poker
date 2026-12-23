@@ -25,6 +25,10 @@ python3 -m http.server 8000   # peer-to-peer, same as the public page
 node server.js                # optional: the server deals the cards (port 8080, no packages needed)
 ```
 
+## Install it
+
+On Android, open the page in Chrome and choose **Install app**. On an iPhone, use **Share → Add to Home Screen**. Practice against bots also works offline after the first visit.
+
 ## Change it
 
 Edit the files in `src/`, then join them into `index.html`:
@@ -41,3 +45,4 @@ node test/engine.test.js      # rules tests
 | `src/scene.js` | Room, table, cards and chips |
 | `src/app.js` | Screens, controls and networking |
 | `src/shell.html` | Page and styles |
+| `manifest.webmanifest`, `icons/`, `sw.js` | App install and offline support |

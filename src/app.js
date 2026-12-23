@@ -120,6 +120,12 @@ addEventListener('hashchange', () => { if (!net) $('#room').value = cleanRoom(de
 const DEMO = { room: '', you: -1, hand: 1, street: 3, phase: 'demo', board: [48, 45, 41, 38, 32], pot: 1840, button: 3, sb: 10, turn: 4, results: null, players: ['#ef5b5b', '#3f8efc', '#f6b93b', '#2fbf8f', '#a66cff', '#ff8a3d', '#ec6fb0'].map((color, i) => ({ seat: i, color, look: [3, 4, 5, 6, 7, 1, 2][i], chips: [1460, 820, 2310, 640, 1975, 1180, 930][i], bet: [0, 120, 0, 120, 0, 0, 0][i], n: 2, inHand: true, folded: i === 0 || i === 5, on: true, cards: null })) };
 function showHome() { $('#home').hidden = false; for (const s of ['#top', '#lobby', '#me', '#talk', '#banner']) $(s).hidden = true; $('#tags').replaceChildren(); tags.clear(); potTag = null; if (scene) { scene.orbit = true; scene.sync(DEMO, true); } }
 
+// ---------- install as an app
+if (/^https?:$/.test(location.protocol)) navigator.serviceWorker?.register('sw.js').catch(() => {});
+let installer = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('#install').hidden = false; });
+addEventListener('appinstalled', () => { $('#install').hidden = true; });
+$('#install').onclick = async () => { const i = installer; installer = null; $('#install').hidden = true; await i?.prompt(); };
+
 // ---------- every update from the table
 const tags = new Map(); let potTag = null, scene = null, plan = '', sizeTo = 0, lastTurn = -1, unread = 0, seenLog = 0, bannerT, lowBeep = 0;
 function onView(v) {
