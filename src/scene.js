@@ -10,7 +10,7 @@ const SUIT_COLORS = [['#1d1a26','#d9263e','#d9263e','#1d1a26'], ['#1d1a26','#d92
 function createScene(THREE, canvas, prefs) {
   let RX = 4.7, RZ = 2.75, tall = false; // on tall screens the table stands upright: the two swap
   const TOP = 1.5, TAU = Math.PI * 2;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' }) || undefined });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d1117'); scene.fog = new THREE.Fog('#0d1117', 20, 46);
@@ -28,10 +28,10 @@ function createScene(THREE, canvas, prefs) {
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ---------- light
-  scene.add(new THREE.HemisphereLight('#cfdcf0', '#232833', .95));
+  scene.add(new THREE.HemisphereLight('#d6e0f2', '#6d6f68', 1.15));
   const lamp = new THREE.SpotLight('#fff0d6', 165, 24, .72, .5, 1.7); lamp.position.set(0, 8.2, 0); lamp.target.position.set(0, 0, 0);
   lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.0006; lamp.shadow.normalBias = .03; lamp.shadow.camera.near = 2; lamp.shadow.camera.far = 12; scene.add(lamp, lamp.target);
-  const fill = new THREE.DirectionalLight('#fff1e4', 1.1); fill.position.set(2, 6, 9); scene.add(fill);
+  const fill = new THREE.DirectionalLight('#fff1e4', 1.55); fill.position.set(2, 6, 9); scene.add(fill);
   const fire = new THREE.PointLight('#ff8a45', 9, 7, 1.8); fire.position.set(-8.4, 1.3, -4.2); scene.add(fire);
   const barGlow = new THREE.PointLight('#9fb6d8', 8, 9, 1.7); barGlow.position.set(8.2, 3.4, -4.4); scene.add(barGlow);
 
@@ -139,7 +139,19 @@ function createScene(THREE, canvas, prefs) {
   function flyChips(amount, from, to, done, delay = 0, d = .5) { if (amount <= 0) return done?.(); const g = buildPile(amount); g.position.copy(from); g.visible = false; scene.add(g); tween(d, t => { g.visible = true; const e = ease(t); g.position.lerpVectors(from, to, e); g.position.y += Math.sin(e * Math.PI) * .45; }, () => { freePile(g); done?.(); }, delay); }
 
   // ---------- players
-  const makePerson = createPeople(THREE, scene, mat, paint);
+  // Every player starts as an empty chair; the person sits down once their files are here. Without them (page opened
+  // as a file, very old browser) the simple built-in figures from people.js are used.
+  const humans = createHumans(THREE); let simple = null;
+  const leather = mat('#4d4038', { roughness: .5 }), legMat = mat('#1f1a18', { roughness: .4 }), softBox = (w, h, d, r) => { const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r; s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5); s.absarc(x, -y, r, Math.PI * 1.5, TAU); const g = new THREE.ExtrudeGeometry(s, { depth: d - .08, bevelThickness: .04, bevelSize: .035, bevelSegments: 4, curveSegments: 8 }); g.translate(0, 0, -(d - .08) / 2); return g; };
+  const seatGeo = softBox(1.02, .9, .18, .14), backGeo = softBox(1.02, 1.05, .15, .2), legGeo = cyl(.035, .025, .74, 10);
+  function makePerson(color, look) {
+    const g = new THREE.Group(), body = new THREE.Group(), chair = new THREE.Group(); g.add(chair, body); scene.add(g); body.visible = false;
+    const seat = mesh(seatGeo, leather, 0, .84, -.12, chair); seat.rotation.x = Math.PI / 2; mesh(backGeo, leather, 0, 1.42, -.66, chair).rotation.x = -.09; for (const x of [-.44, .44]) for (const z of [-.5, .26]) mesh(legGeo, legMat, x, .37, z, chair, false);
+    const P = { g, body, chair, phase: Math.random() * 9, target: V3(0, 0, 0), sway: V3(0, 0, 0), lean: 0, cheer: 0, sadUntil: 0, yaw: 0, nod: .1, headY: 3.05, do: null, smile: .2, sad: 0 };
+    humans.dress(P, color, look).then(() => { if (P.gone) return; body.visible = true; tween(.45, t => body.scale.setScalar(.86 + .14 * ease(t))); }).catch(() => { if (P.gone) return; simple ||= createPeople(THREE, scene, mat, paint); P.old = simple(color, look); g.remove(chair, body); P.old.g.position.set(0, 0, 0); g.add(P.old.g); P.headY = 2.84; });
+    return P;
+  }
+  const removePerson = P => { if (P) { P.gone = true; scene.remove(P.g); } };
 
   // ---------- where things go
   let reshape = false; const size = () => tall ? .86 : 1; // cards are a little smaller on the upright table
@@ -156,8 +168,8 @@ function createScene(THREE, canvas, prefs) {
   }
   // Each player's place on the felt: a pale mat with an edge in the player's colour. It lights up on their turn.
   const PW = 2.12, PH = .98, padShape = (o = 0) => { const s = new THREE.Shape(), x = PW / 2 - o, y = PH / 2 - o, r = .24 - o; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; };
-  const padGeo = new THREE.ShapeGeometry(padShape(), 8), edgeGeo = (() => { const s = padShape(); s.holes.push(new THREE.Path(padShape(.045).getPoints(8).reverse())); return new THREE.ShapeGeometry(s, 8); })();
-  function makePad() { const g = new THREE.Group(), lay = (geo, y, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, ...o })); m.rotation.x = -Math.PI / 2; m.position.y = y; g.add(m); return m; }; g.userData = { fill: lay(padGeo, .004, { color: '#fff', opacity: .13 }), edge: lay(edgeGeo, .008, { color: '#fff' }) }; scene.add(g); return g; }
+  const padGeo = new THREE.ShapeGeometry(padShape(), 8), edgeGeo = (() => { const s = padShape(); s.holes.push(new THREE.Path(padShape(.07).getPoints(8).reverse())); return new THREE.ShapeGeometry(s, 8); })();
+  function makePad() { const g = new THREE.Group(), lay = (geo, y, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, ...o })); m.rotation.x = -Math.PI / 2; m.position.y = y; g.add(m); return m; }; g.userData = { fill: lay(padGeo, .004, { color: '#fff', opacity: .13 }), edge: lay(edgeGeo, .008, { color: '#fff' }), left: { value: 1 } }; const u = g.userData; u.edge.material.onBeforeCompile = s => { s.uniforms.left = u.left; s.vertexShader = 'varying vec2 vAt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xy;'); s.fragmentShader = 'uniform float left; varying vec2 vAt;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat turn = atan(vAt.x, vAt.y) / 6.2831853; if (turn < 0.) turn += 1.; if (turn > left) diffuseColor = vec4(0., 0., 0., .45);'); }; scene.add(g); return g; }
   function setPile(s, key, amount) { if (s[key]?.userData.amount === amount) return; freePile(s[key]); s[key] = buildPile(amount); const t = layout[s.seat]; s[key].position.copy(key === 'stack' ? stackPos(t, s.me) : betPos(t)); scene.add(s[key]); }
   const stackPos = (t, me) => me ? mix(t, .775, tall ? -.35 : -1.4) : mix(t, .81, .62), betPos = t => { const p = spot(t, tall ? .6 : .56); if (tall && Math.abs(p.z + .12) < .98) p.z = -.12 + (p.z < -.12 ? -.98 : .98); return p; }, // keep bets off the shared cards
     cardPos = (t, i) => mix(t, .83, -.28 + i * .2).setY(TOP + .02 + i * .012);
@@ -166,14 +178,14 @@ function createScene(THREE, canvas, prefs) {
   function sync(v, demo) {
     const old = cur; cur = v; unit = [25, 5, 1].find(u => (v.sb || v.cfg?.sb || 5) % u === 0) || 1; relayout(v);
     const sameHand = old && old.hand === v.hand && old.room === v.room, reseat = reshape || !old || old.you !== v.you || old.players.map(p => p.seat).join() !== v.players.map(p => p.seat).join();
-    for (const [k, s] of seats) if (!v.players.some(p => p.seat === k)) { s.person && scene.remove(s.person.g); scene.remove(s.pad); freePile(s.stack); freePile(s.betP); s.cards.forEach(trash); seats.delete(k); }
+    for (const [k, s] of seats) if (!v.players.some(p => p.seat === k)) { removePerson(s.person); scene.remove(s.pad); freePile(s.stack); freePile(s.betP); s.cards.forEach(trash); seats.delete(k); }
     const streetMoved = sameHand && v.street !== old.street, dealing = !sameHand && v.players.some(p => p.n);
     let gathered = 0;
     v.players.forEach((p, idx) => {
       const t = layout[p.seat], me = p.seat === v.you, was = sameHand ? old.players.find(q => q.seat === p.seat) : null; let s = seats.get(p.seat);
       if (!s) seats.set(p.seat, s = { seat: p.seat, cards: [], key: '' });
       s.pad ||= makePad(); s.pad.position.copy(me ? mix(0, .775, tall ? 0 : -1.0) : mix(t, .815, .17)); s.pad.rotation.y = Math.atan2(-side(t).z, side(t).x); s.color = p.color; s.pad.visible = !(me && demo);
-      s.me = me; const key = me ? '' : p.color + p.look; if (s.key !== key) { if (s.person) scene.remove(s.person.g); s.person = me ? null : makePerson(p.color, p.look); s.key = key; s.fresh = true; }
+      s.me = me; const key = me ? '' : p.color + p.look; if (s.key !== key) { removePerson(s.person); s.person = me ? null : makePerson(p.color, p.look); s.key = key; s.fresh = true; }
       if (s.person) { s.person.target.set(-Math.sin(t) * (RX + .94), 0, Math.cos(t) * (RZ + .94)); if (s.fresh) { s.person.g.position.copy(s.person.target); s.fresh = false; } }
       if (reseat) { freePile(s.stack); freePile(s.betP); s.stack = s.betP = null; }
       // cards on the table
@@ -187,7 +199,7 @@ function createScene(THREE, canvas, prefs) {
       else if (bw && p.bet < bw) { // street over, or the bet went back
         const togo = streetMoved || v.results; setPile(s, 'betP', 0); if (togo) { gathered = 1; flyChips(bw, betPos(t), POT, () => setPot(cur.results ? 0 : cur.pot), 0, .5); } setPile(s, 'stack', p.chips - (v.results ? p.won : 0)); }
       else { setPile(s, 'betP', p.bet); if (!(v.results && was && !old.results)) setPile(s, 'stack', p.chips); }
-      if (v.results && !(sameHand && old.results) && p.won) { setPile(s, 'stack', p.chips - p.won); const d = gathered || v.players.some(q => (old?.players.find(o => o.seat === q.seat)?.bet || 0) > 0) ? .65 : .35; tween(.01, () => {}, () => setPot(0), d); flyChips(p.won, POT, stackPos(t, me), () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'stack', n.chips); }, d, .7); if (s.person) s.person.cheer = clock + d + 3; }
+      if (v.results && !(sameHand && old.results) && p.won) { setPile(s, 'stack', p.chips - p.won); const d = gathered || v.players.some(q => (old?.players.find(o => o.seat === q.seat)?.bet || 0) > 0) ? .65 : .35; tween(.01, () => {}, () => setPot(0), d); flyChips(p.won, POT, stackPos(t, me), () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'stack', n.chips); }, d, .7); celebrate(p.seat, d); }
     });
     if (!gathered && !v.results) setPot(v.pot);
     if (!sameHand && !v.results) setPot(v.pot);
@@ -209,14 +221,14 @@ function createScene(THREE, canvas, prefs) {
   }
 
   // ---------- camera
-  let viewMode = 'seat', orbit = false, w = 1, h = 1; const look = V3(0, 1.2, 0), eye = V3(0, 6, 10);
+  let turnLeft = 1, focus = 1; let viewMode = 'seat', orbit = false, w = 1, h = 1; const look = V3(0, 1.2, 0), eye = V3(0, 6, 10);
   function resize() { w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight; const q = prefs.quality === 'low' ? 1 : prefs.quality === 'high' ? 2 : 1.5; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q)); renderer.setSize(w, h, false); camera.aspect = w / h; lamp.castShadow = prefs.quality !== 'low'; fitKey = ''; setTall(w <= h); }
   // Finds the closest camera distance at which the table and the players fit in the free part of the screen.
   const CENTER = V3(0, TOP, 0), shift = { x: 0, y: 0 }, probe = new THREE.PerspectiveCamera(), safe = { top: 0, bottom: 0, left: 0, right: 0 }; let fitKey = '', fitted;
   function fit(pitch) {
     const key = [w, h, pitch, tall, ...Object.values(safe)].join(); if (key === fitKey) return fitted; fitKey = key;
     probe.fov = camera.fov; probe.aspect = w / h; probe.updateProjectionMatrix(); const pts = [], P = V3(0, 0, 0);
-    for (let i = 0; i < 24; i++) { const t = i / 24 * TAU; pts.push([-Math.sin(t) * (RX + .55), TOP, Math.cos(t) * (RZ + .55)]); if (Math.cos(t) < .5) pts.push([-Math.sin(t) * (RX + (tall ? .8 : 1.15)), 2.65, Math.cos(t) * (RZ + .94)]); }
+    for (let i = 0; i < 24; i++) { const t = i / 24 * TAU; pts.push([-Math.sin(t) * (RX + .55), TOP, Math.cos(t) * (RZ + .55)]); if (Math.cos(t) < .5) pts.push([-Math.sin(t) * (RX + (tall ? .8 : 1.15)), 2.95, Math.cos(t) * (RZ + .94)]); }
     let lo = 4, hi = 70, box; const at = d => { probe.position.set(0, TOP + Math.sin(pitch) * d, Math.cos(pitch) * d); probe.lookAt(CENTER); probe.updateMatrixWorld(); const b = [1e9, 1e9, -1e9, -1e9]; for (const q of pts) { P.set(...q).project(probe); const x = (P.x + 1) / 2 * w, y = (1 - P.y) / 2 * h; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
     const W = w - safe.left - safe.right, Hh = h - safe.top - safe.bottom; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; box = at(m); if (box[2] - box[0] <= W && box[3] - box[1] <= Hh) hi = m; else lo = m; }
     box = at(hi); return fitted = { d: hi, x: safe.left + W / 2 - (box[0] + box[2]) / 2, y: safe.top + Hh / 2 - (box[1] + box[3]) / 2 };
@@ -224,31 +236,60 @@ function createScene(THREE, canvas, prefs) {
   function aim(dt) {
     let e, l = CENTER, f = { d: 1, x: 0, y: 0 };
     if (orbit) { const t = clock * .05, a = w / h; e = V3(Math.sin(t) * 7.6, 4.7, Math.cos(t) * 3.2 + 6.8); l = V3(a > 1.2 ? -2.4 : 0, 1.6, a > 1.2 ? 0 : .6); }
-    else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const d = f.d * camAng.zoom; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
+    else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const close = cur && !tall && (cur.results?.some(r => r.cards) || cur.players?.some(p => p.shown && p.inHand && p.seat !== cur.you)) ? .965 : 1; focus += (close - focus) * (calm ? 1 : Math.min(1, dt * 1.6)); const d = f.d * camAng.zoom * focus; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
     const k = calm ? 1 : 1 - Math.exp(-dt * 3.2); eye.lerp(e, k); look.lerp(l, k); shift.x += (f.x - shift.x) * k; shift.y += (f.y - shift.y) * k;
     ceil.visible = shade.visible = eye.y < H - .5; camera.setViewOffset(w, h, -shift.x, -shift.y, w, h);
     camera.position.copy(eye); camera.lookAt(look);
   }
+
+  // ---------- gestures: what a player just did, readable at a glance
+  let star = -1, starUntil = 0; const E = new THREE.Euler(), bits = [], bump = (a, from, to) => a <= from || a >= to ? 0 : Math.sin((a - from) / (to - from) * Math.PI), hold = (a, up, down) => a < up ? ease(a / up) : a < down ? 1 : 1 - ease((a - down) / (1 - down)), LEN = { check: .9, call: 1, raise: 1.05, allin: 1.5, fold: .95, win: 2.6 };
+  function gesture(P, k, a) { // moves the hands; returns how far the body leans in
+    const [L, R] = P.arms, h = hold(a, .3, .55), tilt = (A, x, z = 0) => A.turn.setFromEuler(E.set(x, 0, z));
+    if (k === 'check') { const n = bump(a, .06, .38) + bump(a, .44, .76); R.offset.set(0, .17 * n, .05); tilt(R, -.45 * n); return .03; }
+    if (k === 'call' || k === 'raise') { R.offset.set(.1 * h, .05 * bump(a, 0, .5), .5 * h); tilt(R, -.12 * h); return .13 * h; }
+    if (k === 'allin') { L.offset.set(.04 * h, .04 * h, .55 * h); R.offset.set(-.04 * h, .04 * h, .55 * h); return .24 * h; }
+    if (k === 'fold') { const f = hold(a, .32, .42); R.offset.set(.16 * f, .16 * bump(a, 0, .7), .42 * f); tilt(R, -.5 * bump(a, .15, .7), .5 * f); return .06 * f; }
+    if (k === 'win') { const o = hold(a, .22, .4), lift = bump(a, .5, 1); L.offset.set(.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); R.offset.set(-.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); tilt(L, -.7 * lift); tilt(R, -.7 * lift); return .16 * o - .06 * lift; }
+    return 0; }
+  const show = (seat, k) => { const P = seats.get(seat)?.person; if (P && !calm) P.do = { k, at: clock, d: LEN[k] || 1 }; };
+  function celebrate(seat, delay) { tween(.01, () => {}, () => { star = seat; starUntil = clock + 3.2; const s = seats.get(seat), P = s?.person; if (P) { P.cheer = clock + 3.4; show(seat, 'win'); } for (const [k, o] of seats) if (k !== seat && o.person && cur.players.some(p => p.seat === k && p.inHand && !p.folded && !p.won)) o.person.sadUntil = clock + 2.4;
+      if (calm || !s || prefs.quality === 'low') return; const at = stackPos(layout[seat], s.me), m = new THREE.InstancedMesh(new THREE.PlaneGeometry(.075, .05), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, toneMapped: false }), 46), list = []; for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, r = .3 + Math.random() * .9; list.push({ p: at.clone(), v: V3(Math.cos(a) * r, 2.2 + Math.random() * 1.5, Math.sin(a) * r), r: 3 + Math.random() * 7 }); m.setColorAt(i, new THREE.Color(['#ffd257', '#ffffff', s.color, '#ffb03a'][i % 4])); } m.frustumCulled = false; scene.add(m); bits.push({ m, list, at: clock }); }, delay); }
+  function oldPerson(P, c, dt, { act, out, joy, yaw, p }) { // the simple figures
+    P.lean += ((act ? .13 : out ? -.17 : 0) - P.lean) * Math.min(1, dt * 4); P.body.rotation.x = P.lean; const b = calm ? 0 : Math.sin(c * 1.7 + P.phase); P.body.position.y = b * .012 + (joy ? Math.abs(Math.sin(c * 7)) * .12 : 0); P.arms.forEach(a => { a.rotation.x += ((joy ? -1.15 : 0) - a.rotation.x) * Math.min(1, dt * 7); });
+    const blink = (c + P.phase * 3) % 4.3 < .12 || !p.on; P.lids.forEach(l => l.rotation.x = blink ? .5 : out ? -.12 : -.34); P.head.rotation.y += (Math.max(-.9, Math.min(.9, yaw)) - P.head.rotation.y) * Math.min(1, dt * 3); P.head.rotation.x += ((act ? .22 : .1) + b * .02 - P.head.rotation.x) * Math.min(1, dt * 3); }
 
   let last = performance.now(); const tmp = V3(0, 0, 0), qa = new THREE.Quaternion();
   function step(now) {
     const dt = Math.max(0, Math.min(5, (now - last) / 1000)); last = Math.max(last, now); clock += dt; const c = clock;
     for (let i = 0; i < anims.length; i++) { const a = anims[i]; if (c < a.s) continue; const t = Math.min(1, (c - a.s) / a.d); if (!a.begun) { a.begun = true; a.fn(0); } a.fn(t); if (t >= 1) { anims.splice(i--, 1); a.done?.(); } }
     if (!calm) { fire.intensity = 8 + Math.sin(c * 11) * 1.4 + Math.sin(c * 23.7); flames.forEach((f, i) => { f.scale.y = .8 + Math.sin(c * (7 + i) + i * 2) * .3; f.position.y = .3 + .45 * f.scale.y; }); }
-    for (const [k, s] of seats) { const P = s.person, p = cur.players.find(q => q.seat === k); if (!p) continue; { const { fill, edge } = s.pad.userData, on = cur.turn === k, off = p.folded || (cur.hand > 0 && !p.inHand); fill.material.color.set(on ? '#ffd257' : '#ffffff'); fill.material.opacity = on ? .34 + (calm ? 0 : .1 * Math.sin(c * 4)) : off ? .04 : .13; edge.material.color.set(on ? '#ffd257' : s.color); edge.material.opacity = off ? .3 : 1; } if (!P) continue;
-      P.g.position.lerp(P.target, 1 - Math.exp(-dt * 5)); P.g.rotation.y = tall ? Math.atan2(-P.g.position.x * 1.5, -P.g.position.z + .0001) : Math.atan2(-P.g.position.x, -P.g.position.z * 1.5 + .0001); const out = p.folded || p.sit || !p.on || (cur.hand > 0 && !p.inHand), act = cur.turn === k, joy = clock < P.cheer;
-      P.lean += ((act ? .13 : out ? -.17 : 0) - P.lean) * Math.min(1, dt * 4); P.body.rotation.x = P.lean; const b = calm ? 0 : Math.sin(c * 1.7 + P.phase); P.body.position.y = b * .012 + (joy ? Math.abs(Math.sin(c * 7)) * .12 : 0); P.arms.forEach((a, i) => { const to = joy ? -1.15 : 0; a.rotation.x += (to - a.rotation.x) * Math.min(1, dt * 7); });
-      const blink = (c + P.phase * 3) % 4.3 < .12 || !p.on; P.lids.forEach(l => l.rotation.x = blink ? .5 : out ? -.12 : -.34);
-      // look at whoever is acting, otherwise at the board
-      let yaw = 0; const T = seats.get(cur.turn); if (T && cur.turn !== k) { const at = T.me ? tmp.set(0, 0, 8) : T.person.g.position; yaw = Math.atan2(at.x - P.g.position.x, at.z - P.g.position.z) - P.g.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); }
-      P.head.rotation.y += (Math.max(-.9, Math.min(.9, yaw)) - P.head.rotation.y) * Math.min(1, dt * 3); P.head.rotation.x += ((act ? .22 : .1) + b * .02 - P.head.rotation.x) * Math.min(1, dt * 3); }
+    for (const [k, s] of seats) { const P = s.person, p = cur.players.find(q => q.seat === k); if (!p) continue; { const { fill, edge, left } = s.pad.userData, on = cur.turn === k, won = c < starUntil && star === k, off = p.folded || (cur.hand > 0 && !p.inHand); left.value = on ? turnLeft : 1; const hurry = on && turnLeft < .25; fill.material.color.set(hurry ? '#ff6a5e' : on || won ? '#ffd257' : '#ffffff'); fill.material.opacity = on || won ? .34 + (calm ? 0 : .1 * Math.sin(c * 4)) : off ? .04 : .13; edge.material.color.set(hurry ? '#ff6a5e' : on || won ? '#ffd257' : s.color); edge.material.opacity = off ? .3 : 1; } if (!P) continue;
+      P.g.position.lerp(P.target, 1 - Math.exp(-dt * 5)); P.g.rotation.y = tall ? Math.atan2(-P.g.position.x * 1.5, -P.g.position.z + .0001) : Math.atan2(-P.g.position.x, -P.g.position.z * 1.5 + .0001);
+      const away = p.sit || !p.on, out = p.folded || away || (cur.hand > 0 && !p.inHand), act = cur.turn === k, joy = c < P.cheer, down = c < P.sadUntil;
+      if (act && !P.was) P.peek = c + .15; P.was = act;                                  // look at the cards first
+      // where to look: own cards, the winner, whoever is acting, the shared cards
+      let yaw = 0, nod = .16; const peek = P.peek && c > P.peek && c < P.peek + 1.1, who = c < starUntil ? star : cur.turn, T = seats.get(who);
+      if (!p.on) nod = .5; else if (peek) nod = .42; else if (T && who !== k) { const at = T.me ? tmp.set(0, 0, tall ? 7 : 5.5) : T.person.g.position; yaw = Math.atan2(at.x - P.g.position.x, at.z - P.g.position.z) - P.g.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); nod = T.me ? -.02 : .04; } else if (act) { yaw = calm ? 0 : Math.sin(c * .55 + P.phase) * .2; nod = .2; }
+      yaw = Math.max(-1.05, Math.min(1.05, yaw)); if (down) nod = .34;
+      if (P.old) { oldPerson(P.old, c, dt, { act, out, joy, yaw, p }); continue; } if (!P.ready) continue;
+      const k1 = Math.min(1, dt * 3.4), breath = calm ? 0 : Math.sin(c * 1.5 + P.phase); P.yaw += (yaw - P.yaw) * k1; P.nod += (nod - P.nod) * k1; P.lean += ((act ? .1 : out ? -.13 : 0) - P.lean) * Math.min(1, dt * 3);
+      const shake = down && !calm ? Math.sin((P.sadUntil - c) * 7) * .13 * Math.min(1, P.sadUntil - c) : 0;
+      let push = 0; for (const A of P.arms) { A.offset.set(0, 0, 0); A.turn.identity(); }
+      if (P.do) { const a = (c - P.do.at) / P.do.d; if (a >= 1) P.do = null; else push = gesture(P, P.do.k, Math.max(0, a)); }
+      P.spine.rotation.set(P.lean + push + breath * .008, P.yaw * .12, 0); P.neck.rotation.set(P.nod * .4 - P.lean * .5, P.yaw * .34 + shake * .4, 0); P.headBone.rotation.set(P.nod * .6 - P.lean * .4 - push * .5 + breath * .006, P.yaw * .5 + shake, 0);
+      const ey = Math.max(-.4, Math.min(.4, (yaw - P.yaw) * .8 + yaw * .06)) + (calm ? 0 : Math.sin(c * .9 + P.phase * 3) * .03); for (const e of P.eyeBones) e.rotation.set(Math.max(-.1, (nod - P.nod) * .5), ey, 0);
+      for (const A of P.arms) humans.reach(P, A);
+      const m = P.mesh.morphTargetInfluences, bl = (c * 1.02 + P.phase * 3) % 4.1; m[0] = !p.on ? 1 : bl < .16 ? 1 - Math.abs(bl / .08 - 1) : out ? .16 : 0; P.smile += ((joy ? 1 : down || out ? 0 : .22) - P.smile) * k1; P.sad += ((down ? .9 : 0) - P.sad) * k1; m[1] = P.smile; m[2] = P.sad;
+    }
+    for (let i = 0; i < bits.length; i++) { const b = bits[i], a = c - b.at; if (a > 1.7) { scene.remove(b.m); b.m.geometry.dispose(); bits.splice(i--, 1); continue; } b.list.forEach((q, n) => { E.set(a * q.r, a * q.r * 1.3, q.r); M.makeRotationFromEuler(E); M.setPosition(q.p.x + q.v.x * a, Math.max(TOP + .02, q.p.y + q.v.y * a - 3.6 * a * a), q.p.z + q.v.z * a); b.m.setMatrixAt(n, M); }); b.m.instanceMatrix.needsUpdate = true; b.m.material.opacity = Math.min(1, (1.7 - a) * 2); }
     aim(dt);
   }
   const render = () => renderer.render(scene, camera);
   const project = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; };
   setFelt(prefs.felt); resize(); aim(99);
-  return { setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0; }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
-    headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, 2.84, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, .86),
+  return { act: show, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
+    headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, P.headY, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, .86),
     recolor() { board.forEach((c, i) => setFace(c, cur.board[i])); for (const p of cur?.players || []) if (p.cards) seats.get(p.seat)?.cards.forEach((c, i) => setFace(c, p.cards[i])); },
     set view(m) { viewMode = m; }, get view() { return viewMode; }, set orbit(b) { orbit = b; } };
 }

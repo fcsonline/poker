@@ -80,6 +80,13 @@ h1,h2{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;line-
 #sizer .l{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 96px;gap:8px;align-items:center}#sizer .l button{padding:0;font-size:22px}#sizer input[type=number]{height:44px;padding:0 8px;text-align:center}
 input[type=range]{width:100%;accent-color:var(--sun);height:36px;margin:0}
 .wait{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wait button[aria-pressed=true]{background:var(--sun);color:#3a2204}.wait button:not(.go):not(.sun):not([aria-pressed=true]){background:#1a2028ee}
+#street{position:absolute;left:0;top:0;z-index:2;pointer-events:none!important;font:400 30px/1 "Lilita One",Figtree,sans-serif;color:#fff;text-shadow:0 2px 10px #000c;animation:street 1.5s both}@keyframes street{0%{opacity:0;scale:.6}18%{opacity:1;scale:1.08}28%,70%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+.tag .do.new,#mine .do.new{animation:said .45s cubic-bezier(.3,1.7,.5,1)}@keyframes said{0%{scale:.3;opacity:0}}
+.do.go{background:var(--go)!important;color:#062a1d!important}.do.sun{background:#ff9f43!important;color:#3a1c04!important}
+.pot.up{animation:potup .45s}@keyframes potup{40%{scale:1.18;color:#fff}}
+.btns{animation:mine .3s cubic-bezier(.3,1.4,.5,1)}@keyframes mine{0%{transform:translateY(26px);opacity:0}}
+#mine.turn{animation:glow 1.3s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 0 3px var(--sun),0 0 26px #ffc64a8c}}
+#hole .row .card.deal{animation:deal .45s both cubic-bezier(.2,.9,.3,1)}#hole .row .card.deal:nth-child(2){animation-delay:.12s}@keyframes deal{0%{transform:translateY(-120px) rotate(-14deg) scale(.6);opacity:0}}
 #banner{position:absolute;left:50%;top:55%;transform:translateX(-50%);background:var(--sun);color:#3a2204;border-radius:16px;padding:10px 22px;text-align:center;font-weight:700;max-width:calc(100vw - 32px);pointer-events:none!important;z-index:3;animation:pop .3s}
 #banner b{font:400 26px/1.1 "Lilita One",Figtree,sans-serif;display:block}@keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
 #toast{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:var(--ink);color:#1a2028;border-radius:12px;padding:8px 16px;font-weight:700;max-width:calc(100vw - 32px);z-index:9;pointer-events:none!important}
@@ -154,6 +161,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 </script>
 <script>
 /*I18N*/
+/*HUMANS*/
 /*PEOPLE*/
 /*SCENE*/
 </script>

@@ -40,8 +40,8 @@ http.createServer(async (req, res) => {
       req.on('close', () => { if (r.streams.get(cid) === res) { r.streams.delete(cid); r.table.drop(cid); } }); return;
     }
     if (req.method === 'GET' && (u.pathname.endsWith('/') || u.pathname.endsWith('/index.html'))) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(page()); }
-    const extra = /\/(manifest\.webmanifest|sw\.js|icons\/[a-z0-9-]+\.png)$/.exec(u.pathname)?.[1], f = extra && path.join(__dirname, extra);
-    if (req.method === 'GET' && f && fs.existsSync(f)) { res.writeHead(200, { 'content-type': { '.js': 'text/javascript', '.png': 'image/png' }[path.extname(f)] || 'application/manifest+json', 'cache-control': 'no-cache' }); return res.end(fs.readFileSync(f)); }
+    const extra = /\/(manifest\.webmanifest|sw\.js|icons\/[a-z0-9-]+\.png|people\/[a-z0-9-]+\.(?:bin|webp))$/.exec(u.pathname)?.[1], f = extra && path.join(__dirname, extra);
+    if (req.method === 'GET' && f && fs.existsSync(f)) { res.writeHead(200, { 'content-type': { '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.bin': 'application/octet-stream' }[path.extname(f)] || 'application/manifest+json', 'cache-control': 'no-cache' }); return res.end(fs.readFileSync(f)); }
     res.writeHead(404); res.end('Not found');
   } catch { if (!res.headersSent) json({ error: 'bad request' }, 400); }
 }).listen(PORT, () => console.log(`Hold'em Night is running on http://localhost:${PORT}`));

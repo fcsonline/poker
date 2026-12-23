@@ -80,6 +80,13 @@ h1,h2{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;margin:0;line-
 #sizer .l{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 96px;gap:8px;align-items:center}#sizer .l button{padding:0;font-size:22px}#sizer input[type=number]{height:44px;padding:0 8px;text-align:center}
 input[type=range]{width:100%;accent-color:var(--sun);height:36px;margin:0}
 .wait{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wait button[aria-pressed=true]{background:var(--sun);color:#3a2204}.wait button:not(.go):not(.sun):not([aria-pressed=true]){background:#1a2028ee}
+#street{position:absolute;left:0;top:0;z-index:2;pointer-events:none!important;font:400 30px/1 "Lilita One",Figtree,sans-serif;color:#fff;text-shadow:0 2px 10px #000c;animation:street 1.5s both}@keyframes street{0%{opacity:0;scale:.6}18%{opacity:1;scale:1.08}28%,70%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+.tag .do.new,#mine .do.new{animation:said .45s cubic-bezier(.3,1.7,.5,1)}@keyframes said{0%{scale:.3;opacity:0}}
+.do.go{background:var(--go)!important;color:#062a1d!important}.do.sun{background:#ff9f43!important;color:#3a1c04!important}
+.pot.up{animation:potup .45s}@keyframes potup{40%{scale:1.18;color:#fff}}
+.btns{animation:mine .3s cubic-bezier(.3,1.4,.5,1)}@keyframes mine{0%{transform:translateY(26px);opacity:0}}
+#mine.turn{animation:glow 1.3s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 0 3px var(--sun),0 0 26px #ffc64a8c}}
+#hole .row .card.deal{animation:deal .45s both cubic-bezier(.2,.9,.3,1)}#hole .row .card.deal:nth-child(2){animation-delay:.12s}@keyframes deal{0%{transform:translateY(-120px) rotate(-14deg) scale(.6);opacity:0}}
 #banner{position:absolute;left:50%;top:55%;transform:translateX(-50%);background:var(--sun);color:#3a2204;border-radius:16px;padding:10px 22px;text-align:center;font-weight:700;max-width:calc(100vw - 32px);pointer-events:none!important;z-index:3;animation:pop .3s}
 #banner b{font:400 26px/1.1 "Lilita One",Figtree,sans-serif;display:block}@keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
 #toast{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:var(--ink);color:#1a2028;border-radius:12px;padding:8px 16px;font-weight:700;max-width:calc(100vw - 32px);z-index:9;pointer-events:none!important}
@@ -662,6 +669,7 @@ const TEXTS = [
   ['Add bot', 'Ajouter un bot', 'Añadir bot', 'Aggiungi bot', 'Afegir bot'], ['Play again', 'Rejouer', 'Jugar otra vez', 'Gioca ancora', 'Tornar a jugar'], ['Start game', 'Commencer', 'Empezar', 'Inizia', 'Començar'], ['The host starts the game.', 'L\'hôte lance la partie.', 'El anfitrión empieza la partida.', 'L\'host avvia la partita.', 'L\'amfitrió comença la partida.'],
   // actions
   ['Fold', 'Se coucher', 'Retirarse', 'Passa', 'Retirar-se'], ['Check', 'Parole', 'Pasar', 'Check', 'Passar'], ['Call', 'Suivre', 'Igualar', 'Vedi', 'Igualar'], ['Call all in', 'Suivre à tapis', 'Igualar all-in', 'Vedi all-in', 'Igualar all-in'], ['Bet', 'Miser', 'Apostar', 'Punta', 'Apostar'], ['Raise', 'Relancer', 'Subir', 'Rilancia', 'Pujar'], ['Raise to', 'Relancer à', 'Subir a', 'Rilancia a', 'Pujar a'],
+  ['Flop', 'Flop', 'Flop', 'Flop', 'Flop'], ['Turn', 'Turn', 'Turn', 'Turn', 'Turn'], ['River', 'River', 'River', 'River', 'River'],
   ['Folds', 'Se couche', 'Se retira', 'Passa', 'Es retira'], ['Checks', 'Parole', 'Pasa', 'Check', 'Passa'],
   ['Call {0}', 'Suit {0}', 'Iguala {0}', 'Vede {0}', 'Iguala {0}'], ['Bet {0}', 'Mise {0}', 'Apuesta {0}', 'Punta {0}', 'Aposta {0}'], ['Raise to {0}', 'Relance à {0}', 'Sube a {0}', 'Rilancia a {0}', 'Puja a {0}'], ['All in', 'Tapis', 'All-in', 'All-in', 'All-in'], ['All in {0}', 'Tapis {0}', 'All-in {0}', 'All-in {0}', 'All-in {0}'], ['Muck', 'Cache', 'No enseña', 'Non mostra', 'No ensenya'], ['Small blind', 'Petite blind', 'Ciega pequeña', 'Piccolo buio', 'Cega petita'], ['Big blind', 'Grosse blind', 'Ciega grande', 'Grande buio', 'Cega gran'],
   ['Wins {0}', 'Gagne {0}', 'Gana {0}', 'Vince {0}', 'Guanya {0}'], ['Offline', 'Hors ligne', 'Sin conexión', 'Offline', 'Sense connexió'], ['Sitting out', 'Absent', 'Ausente', 'Assente', 'Absent'], ['Out of chips', 'Plus de jetons', 'Sin fichas', 'Senza fiches', 'Sense fitxes'],
@@ -718,6 +726,46 @@ function trHand(name) { const H = HANDS[I18N.lang]; if (!H || !name) return name
 // For messages the table or server built in English with a room name or numbers already inside.
 const BUILT = ['Room {0} is already open. Use “Join room”, or pick another ID.', 'No open room called {0}. Check the ID, or create it.', 'Hand {0}, blinds {1}/{2}'].map(k => [k, new RegExp('^' + k.replace(/[.?/]/g, '\\$&').replace(/\{\d\}/g, '([\\w-]+)') + '$')]);
 function trMessage(s) { if (!s || I18N.words.has(s)) return s ? tr(s) : ''; for (const [k, re] of BUILT) { const m = re.exec(s); if (m) return tr(k, ...m.slice(1)); } return s; }
+/* The people at the table: loads people/*.bin (made by tools/make_people.py) and moves them.
+   Bodies bend at a few joints; hands are placed with inverse kinematics, so they can rest on the table while the body moves. */
+function createHumans(THREE, base = 'people/') {
+  const files = {}, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), YES = V3(1, 0, 0), UP = V3(0, 1, 0);
+  const picture = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; i.onerror = () => no(Error('missing ' + src)); i.src = src; });
+  const load = k => files[k] ||= (async () => {
+    const [res, skin, hair] = await Promise.all([fetch(`${base}${k}.bin`), picture(`${base}${k}.webp`), picture(`${base}${k}-hair.webp`)]); if (!res.ok) throw Error('missing person ' + k);
+    const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), N = H.verts; let at = 4 + n;
+    const take = (T, len) => { const a = new T(buf, at, len); at += len * T.BYTES_PER_ELEMENT; return a; };
+    const index = take(Uint16Array, H.solid + H.soft), p = take(Uint16Array, N * 3), uv = take(Uint16Array, N * 2), moves = Object.entries(H.morphs).map(([name, c]) => [name, take(Uint16Array, c), take(Int16Array, c * 3)]), nor = take(Int8Array, N * 3), si = take(Uint8Array, N * 4), sw = take(Uint8Array, N * 4), tint = take(Uint8Array, N);
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3); for (let i = 0; i < pos.length; i++) pos[i] = H.lo[i % 3] + p[i] / 65535 * H.size[i % 3];
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 1, true)); g.setIndex(new THREE.BufferAttribute(index, 1)); g.addGroup(0, H.solid, 0); g.addGroup(H.solid, H.soft, 1);
+    g.morphTargetsRelative = true; g.morphAttributes.position = moves.map(([name, ids, d]) => { const a = new Float32Array(N * 3); for (let i = 0; i < ids.length; i++) for (let j = 0; j < 3; j++) a[ids[i] * 3 + j] = d[i * 3 + j] / 1e5; const b = new THREE.BufferAttribute(a, 3); b.name = name; return b; });
+    g.boundingSphere = new THREE.Sphere(V3(0, 1.6, .2), 2.4);
+    return { H, g, skin, hair };
+  })();
+
+  // Fills `person` (made by the scene, already showing a chair) once the files are here.
+  async function dress(person, color, look) {
+    const { H, g, skin, hair } = await load(look); if (person.gone) return;
+    const shirt = new THREE.Color(color).lerp(new THREE.Color('#9a9a9a'), .12), solid = new THREE.MeshStandardMaterial({ map: skin, roughness: .68 }), soft = new THREE.MeshStandardMaterial({ map: hair, roughness: .5, side: THREE.DoubleSide, alphaTest: .38, alphaToCoverage: true });
+    solid.onBeforeCompile = s => { s.uniforms.shirt = { value: shirt }; s.vertexShader = 'attribute float tint; varying float vTint;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint;'); s.fragmentShader = 'uniform vec3 shirt; varying float vTint;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * shirt * 1.25, smoothstep(.4, .6, vTint));'); };
+    const mesh = new THREE.SkinnedMesh(g, [solid, soft]), bones = H.joints.map(() => new THREE.Bone()), J = H.joints.map(j => V3(...j)); bones.forEach((b, i) => { const p = H.parent[i]; b.position.copy(J[i]); if (p >= 0) { b.position.sub(J[p]); bones[p].add(b); } });
+    mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+    if (H.glasses) { const m = new THREE.MeshStandardMaterial({ color: '#17120f', roughness: .3 }), G = new THREE.Group(), mid = J[4].clone().add(J[5]).multiplyScalar(.5).sub(J[3]); G.position.copy(mid); const w = Math.abs(J[4].x), add = (geo, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); G.add(o); return o; };
+      for (const s of [-1, 1]) { const r = add(new THREE.TorusGeometry(w * .8, .0055, 8, 26), s * w * 1.04, -.004, .062); r.scale.y = .82; r.rotation.y = s * .16; const a = add(new THREE.CylinderGeometry(.0045, .0045, .235, 6), s * w * 2.02, .012, -.062); a.rotation.set(Math.PI / 2, 0, s * -.06); } add(new THREE.CylinderGeometry(.005, .005, w * .5, 6), 0, .006, .07).rotation.z = Math.PI / 2; bones[3].add(G); }
+    const at = n => H.names.indexOf(n), arm = s => { const u = at('upperarm01.' + s), e = at('lowerarm01.' + s), h = at('wrist.' + s); return { s: s === 'L' ? 1 : -1, U: bones[u], E: bones[e], W: bones[h], pu: J[u], pe: J[e], pw: J[h], a: J[e].distanceTo(J[u]), b: J[h].distanceTo(J[e]), du: J[e].clone().sub(J[u]).normalize(), de: J[h].clone().sub(J[e]).normalize(), offset: V3(), turn: Q(), goalTurn: Q() }; };
+    Object.assign(person, { mesh, bones, spine: bones[1], neck: bones[2], headBone: bones[3], eyeBones: [bones[4], bones[5]], arms: [arm('L'), arm('R')], pivot: J[1], ready: true, headY: J[3].y + .62 }); person.body.add(mesh);
+  }
+
+  const t = V3(), d = V3(), pole = V3(), el = V3(), q1 = Q(), q2 = Q(), inv = Q();
+  // Puts the wrist at its resting place + arm.offset, turned by arm.turn, wherever the body is leaning.
+  function reach(P, A) {
+    inv.copy(P.spine.quaternion).invert(); t.copy(A.pw).add(A.offset).sub(P.pivot).sub(P.sway).applyQuaternion(inv).add(P.pivot).sub(A.pu);
+    const L = Math.min(t.length(), (A.a + A.b) * .995); t.normalize(); d.copy(A.pe).sub(A.pu); pole.copy(d).addScaledVector(t, -d.dot(t)).normalize(); const x = (A.a * A.a + L * L - A.b * A.b) / (2 * L);
+    el.copy(t).multiplyScalar(x).addScaledVector(pole, Math.sqrt(Math.max(0, A.a * A.a - x * x))); q1.setFromUnitVectors(A.du, d.copy(el).normalize()); q2.setFromUnitVectors(A.de, d.copy(t).multiplyScalar(L).sub(el).normalize());
+    A.U.quaternion.copy(q1); A.E.quaternion.copy(q1).invert().multiply(q2); A.W.quaternion.copy(q2).invert().multiply(inv).multiply(A.turn);
+  }
+  return { load, dress, reach };
+}
 /* Players: sculpted heads, hair, clothes and hands, all built from code (no model files). */
 function createPeople(THREE, scene, mat, paint) {
   const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, bell = (x, s) => Math.exp(-(x * x) / (2 * s * s));
@@ -852,7 +900,7 @@ const SUIT_COLORS = [['#1d1a26','#d9263e','#d9263e','#1d1a26'], ['#1d1a26','#d92
 function createScene(THREE, canvas, prefs) {
   let RX = 4.7, RZ = 2.75, tall = false; // on tall screens the table stands upright: the two swap
   const TOP = 1.5, TAU = Math.PI * 2;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' }) || undefined });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d1117'); scene.fog = new THREE.Fog('#0d1117', 20, 46);
@@ -870,10 +918,10 @@ function createScene(THREE, canvas, prefs) {
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ---------- light
-  scene.add(new THREE.HemisphereLight('#cfdcf0', '#232833', .95));
+  scene.add(new THREE.HemisphereLight('#d6e0f2', '#6d6f68', 1.15));
   const lamp = new THREE.SpotLight('#fff0d6', 165, 24, .72, .5, 1.7); lamp.position.set(0, 8.2, 0); lamp.target.position.set(0, 0, 0);
   lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.0006; lamp.shadow.normalBias = .03; lamp.shadow.camera.near = 2; lamp.shadow.camera.far = 12; scene.add(lamp, lamp.target);
-  const fill = new THREE.DirectionalLight('#fff1e4', 1.1); fill.position.set(2, 6, 9); scene.add(fill);
+  const fill = new THREE.DirectionalLight('#fff1e4', 1.55); fill.position.set(2, 6, 9); scene.add(fill);
   const fire = new THREE.PointLight('#ff8a45', 9, 7, 1.8); fire.position.set(-8.4, 1.3, -4.2); scene.add(fire);
   const barGlow = new THREE.PointLight('#9fb6d8', 8, 9, 1.7); barGlow.position.set(8.2, 3.4, -4.4); scene.add(barGlow);
 
@@ -981,7 +1029,19 @@ function createScene(THREE, canvas, prefs) {
   function flyChips(amount, from, to, done, delay = 0, d = .5) { if (amount <= 0) return done?.(); const g = buildPile(amount); g.position.copy(from); g.visible = false; scene.add(g); tween(d, t => { g.visible = true; const e = ease(t); g.position.lerpVectors(from, to, e); g.position.y += Math.sin(e * Math.PI) * .45; }, () => { freePile(g); done?.(); }, delay); }
 
   // ---------- players
-  const makePerson = createPeople(THREE, scene, mat, paint);
+  // Every player starts as an empty chair; the person sits down once their files are here. Without them (page opened
+  // as a file, very old browser) the simple built-in figures from people.js are used.
+  const humans = createHumans(THREE); let simple = null;
+  const leather = mat('#4d4038', { roughness: .5 }), legMat = mat('#1f1a18', { roughness: .4 }), softBox = (w, h, d, r) => { const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r; s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5); s.absarc(x, -y, r, Math.PI * 1.5, TAU); const g = new THREE.ExtrudeGeometry(s, { depth: d - .08, bevelThickness: .04, bevelSize: .035, bevelSegments: 4, curveSegments: 8 }); g.translate(0, 0, -(d - .08) / 2); return g; };
+  const seatGeo = softBox(1.02, .9, .18, .14), backGeo = softBox(1.02, 1.05, .15, .2), legGeo = cyl(.035, .025, .74, 10);
+  function makePerson(color, look) {
+    const g = new THREE.Group(), body = new THREE.Group(), chair = new THREE.Group(); g.add(chair, body); scene.add(g); body.visible = false;
+    const seat = mesh(seatGeo, leather, 0, .84, -.12, chair); seat.rotation.x = Math.PI / 2; mesh(backGeo, leather, 0, 1.42, -.66, chair).rotation.x = -.09; for (const x of [-.44, .44]) for (const z of [-.5, .26]) mesh(legGeo, legMat, x, .37, z, chair, false);
+    const P = { g, body, chair, phase: Math.random() * 9, target: V3(0, 0, 0), sway: V3(0, 0, 0), lean: 0, cheer: 0, sadUntil: 0, yaw: 0, nod: .1, headY: 3.05, do: null, smile: .2, sad: 0 };
+    humans.dress(P, color, look).then(() => { if (P.gone) return; body.visible = true; tween(.45, t => body.scale.setScalar(.86 + .14 * ease(t))); }).catch(() => { if (P.gone) return; simple ||= createPeople(THREE, scene, mat, paint); P.old = simple(color, look); g.remove(chair, body); P.old.g.position.set(0, 0, 0); g.add(P.old.g); P.headY = 2.84; });
+    return P;
+  }
+  const removePerson = P => { if (P) { P.gone = true; scene.remove(P.g); } };
 
   // ---------- where things go
   let reshape = false; const size = () => tall ? .86 : 1; // cards are a little smaller on the upright table
@@ -998,8 +1058,8 @@ function createScene(THREE, canvas, prefs) {
   }
   // Each player's place on the felt: a pale mat with an edge in the player's colour. It lights up on their turn.
   const PW = 2.12, PH = .98, padShape = (o = 0) => { const s = new THREE.Shape(), x = PW / 2 - o, y = PH / 2 - o, r = .24 - o; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; };
-  const padGeo = new THREE.ShapeGeometry(padShape(), 8), edgeGeo = (() => { const s = padShape(); s.holes.push(new THREE.Path(padShape(.045).getPoints(8).reverse())); return new THREE.ShapeGeometry(s, 8); })();
-  function makePad() { const g = new THREE.Group(), lay = (geo, y, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, ...o })); m.rotation.x = -Math.PI / 2; m.position.y = y; g.add(m); return m; }; g.userData = { fill: lay(padGeo, .004, { color: '#fff', opacity: .13 }), edge: lay(edgeGeo, .008, { color: '#fff' }) }; scene.add(g); return g; }
+  const padGeo = new THREE.ShapeGeometry(padShape(), 8), edgeGeo = (() => { const s = padShape(); s.holes.push(new THREE.Path(padShape(.07).getPoints(8).reverse())); return new THREE.ShapeGeometry(s, 8); })();
+  function makePad() { const g = new THREE.Group(), lay = (geo, y, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, ...o })); m.rotation.x = -Math.PI / 2; m.position.y = y; g.add(m); return m; }; g.userData = { fill: lay(padGeo, .004, { color: '#fff', opacity: .13 }), edge: lay(edgeGeo, .008, { color: '#fff' }), left: { value: 1 } }; const u = g.userData; u.edge.material.onBeforeCompile = s => { s.uniforms.left = u.left; s.vertexShader = 'varying vec2 vAt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xy;'); s.fragmentShader = 'uniform float left; varying vec2 vAt;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat turn = atan(vAt.x, vAt.y) / 6.2831853; if (turn < 0.) turn += 1.; if (turn > left) diffuseColor = vec4(0., 0., 0., .45);'); }; scene.add(g); return g; }
   function setPile(s, key, amount) { if (s[key]?.userData.amount === amount) return; freePile(s[key]); s[key] = buildPile(amount); const t = layout[s.seat]; s[key].position.copy(key === 'stack' ? stackPos(t, s.me) : betPos(t)); scene.add(s[key]); }
   const stackPos = (t, me) => me ? mix(t, .775, tall ? -.35 : -1.4) : mix(t, .81, .62), betPos = t => { const p = spot(t, tall ? .6 : .56); if (tall && Math.abs(p.z + .12) < .98) p.z = -.12 + (p.z < -.12 ? -.98 : .98); return p; }, // keep bets off the shared cards
     cardPos = (t, i) => mix(t, .83, -.28 + i * .2).setY(TOP + .02 + i * .012);
@@ -1008,14 +1068,14 @@ function createScene(THREE, canvas, prefs) {
   function sync(v, demo) {
     const old = cur; cur = v; unit = [25, 5, 1].find(u => (v.sb || v.cfg?.sb || 5) % u === 0) || 1; relayout(v);
     const sameHand = old && old.hand === v.hand && old.room === v.room, reseat = reshape || !old || old.you !== v.you || old.players.map(p => p.seat).join() !== v.players.map(p => p.seat).join();
-    for (const [k, s] of seats) if (!v.players.some(p => p.seat === k)) { s.person && scene.remove(s.person.g); scene.remove(s.pad); freePile(s.stack); freePile(s.betP); s.cards.forEach(trash); seats.delete(k); }
+    for (const [k, s] of seats) if (!v.players.some(p => p.seat === k)) { removePerson(s.person); scene.remove(s.pad); freePile(s.stack); freePile(s.betP); s.cards.forEach(trash); seats.delete(k); }
     const streetMoved = sameHand && v.street !== old.street, dealing = !sameHand && v.players.some(p => p.n);
     let gathered = 0;
     v.players.forEach((p, idx) => {
       const t = layout[p.seat], me = p.seat === v.you, was = sameHand ? old.players.find(q => q.seat === p.seat) : null; let s = seats.get(p.seat);
       if (!s) seats.set(p.seat, s = { seat: p.seat, cards: [], key: '' });
       s.pad ||= makePad(); s.pad.position.copy(me ? mix(0, .775, tall ? 0 : -1.0) : mix(t, .815, .17)); s.pad.rotation.y = Math.atan2(-side(t).z, side(t).x); s.color = p.color; s.pad.visible = !(me && demo);
-      s.me = me; const key = me ? '' : p.color + p.look; if (s.key !== key) { if (s.person) scene.remove(s.person.g); s.person = me ? null : makePerson(p.color, p.look); s.key = key; s.fresh = true; }
+      s.me = me; const key = me ? '' : p.color + p.look; if (s.key !== key) { removePerson(s.person); s.person = me ? null : makePerson(p.color, p.look); s.key = key; s.fresh = true; }
       if (s.person) { s.person.target.set(-Math.sin(t) * (RX + .94), 0, Math.cos(t) * (RZ + .94)); if (s.fresh) { s.person.g.position.copy(s.person.target); s.fresh = false; } }
       if (reseat) { freePile(s.stack); freePile(s.betP); s.stack = s.betP = null; }
       // cards on the table
@@ -1029,7 +1089,7 @@ function createScene(THREE, canvas, prefs) {
       else if (bw && p.bet < bw) { // street over, or the bet went back
         const togo = streetMoved || v.results; setPile(s, 'betP', 0); if (togo) { gathered = 1; flyChips(bw, betPos(t), POT, () => setPot(cur.results ? 0 : cur.pot), 0, .5); } setPile(s, 'stack', p.chips - (v.results ? p.won : 0)); }
       else { setPile(s, 'betP', p.bet); if (!(v.results && was && !old.results)) setPile(s, 'stack', p.chips); }
-      if (v.results && !(sameHand && old.results) && p.won) { setPile(s, 'stack', p.chips - p.won); const d = gathered || v.players.some(q => (old?.players.find(o => o.seat === q.seat)?.bet || 0) > 0) ? .65 : .35; tween(.01, () => {}, () => setPot(0), d); flyChips(p.won, POT, stackPos(t, me), () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'stack', n.chips); }, d, .7); if (s.person) s.person.cheer = clock + d + 3; }
+      if (v.results && !(sameHand && old.results) && p.won) { setPile(s, 'stack', p.chips - p.won); const d = gathered || v.players.some(q => (old?.players.find(o => o.seat === q.seat)?.bet || 0) > 0) ? .65 : .35; tween(.01, () => {}, () => setPot(0), d); flyChips(p.won, POT, stackPos(t, me), () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'stack', n.chips); }, d, .7); celebrate(p.seat, d); }
     });
     if (!gathered && !v.results) setPot(v.pot);
     if (!sameHand && !v.results) setPot(v.pot);
@@ -1051,14 +1111,14 @@ function createScene(THREE, canvas, prefs) {
   }
 
   // ---------- camera
-  let viewMode = 'seat', orbit = false, w = 1, h = 1; const look = V3(0, 1.2, 0), eye = V3(0, 6, 10);
+  let turnLeft = 1, focus = 1; let viewMode = 'seat', orbit = false, w = 1, h = 1; const look = V3(0, 1.2, 0), eye = V3(0, 6, 10);
   function resize() { w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight; const q = prefs.quality === 'low' ? 1 : prefs.quality === 'high' ? 2 : 1.5; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q)); renderer.setSize(w, h, false); camera.aspect = w / h; lamp.castShadow = prefs.quality !== 'low'; fitKey = ''; setTall(w <= h); }
   // Finds the closest camera distance at which the table and the players fit in the free part of the screen.
   const CENTER = V3(0, TOP, 0), shift = { x: 0, y: 0 }, probe = new THREE.PerspectiveCamera(), safe = { top: 0, bottom: 0, left: 0, right: 0 }; let fitKey = '', fitted;
   function fit(pitch) {
     const key = [w, h, pitch, tall, ...Object.values(safe)].join(); if (key === fitKey) return fitted; fitKey = key;
     probe.fov = camera.fov; probe.aspect = w / h; probe.updateProjectionMatrix(); const pts = [], P = V3(0, 0, 0);
-    for (let i = 0; i < 24; i++) { const t = i / 24 * TAU; pts.push([-Math.sin(t) * (RX + .55), TOP, Math.cos(t) * (RZ + .55)]); if (Math.cos(t) < .5) pts.push([-Math.sin(t) * (RX + (tall ? .8 : 1.15)), 2.65, Math.cos(t) * (RZ + .94)]); }
+    for (let i = 0; i < 24; i++) { const t = i / 24 * TAU; pts.push([-Math.sin(t) * (RX + .55), TOP, Math.cos(t) * (RZ + .55)]); if (Math.cos(t) < .5) pts.push([-Math.sin(t) * (RX + (tall ? .8 : 1.15)), 2.95, Math.cos(t) * (RZ + .94)]); }
     let lo = 4, hi = 70, box; const at = d => { probe.position.set(0, TOP + Math.sin(pitch) * d, Math.cos(pitch) * d); probe.lookAt(CENTER); probe.updateMatrixWorld(); const b = [1e9, 1e9, -1e9, -1e9]; for (const q of pts) { P.set(...q).project(probe); const x = (P.x + 1) / 2 * w, y = (1 - P.y) / 2 * h; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
     const W = w - safe.left - safe.right, Hh = h - safe.top - safe.bottom; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; box = at(m); if (box[2] - box[0] <= W && box[3] - box[1] <= Hh) hi = m; else lo = m; }
     box = at(hi); return fitted = { d: hi, x: safe.left + W / 2 - (box[0] + box[2]) / 2, y: safe.top + Hh / 2 - (box[1] + box[3]) / 2 };
@@ -1066,31 +1126,60 @@ function createScene(THREE, canvas, prefs) {
   function aim(dt) {
     let e, l = CENTER, f = { d: 1, x: 0, y: 0 };
     if (orbit) { const t = clock * .05, a = w / h; e = V3(Math.sin(t) * 7.6, 4.7, Math.cos(t) * 3.2 + 6.8); l = V3(a > 1.2 ? -2.4 : 0, 1.6, a > 1.2 ? 0 : .6); }
-    else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const d = f.d * camAng.zoom; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
+    else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const close = cur && !tall && (cur.results?.some(r => r.cards) || cur.players?.some(p => p.shown && p.inHand && p.seat !== cur.you)) ? .965 : 1; focus += (close - focus) * (calm ? 1 : Math.min(1, dt * 1.6)); const d = f.d * camAng.zoom * focus; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
     const k = calm ? 1 : 1 - Math.exp(-dt * 3.2); eye.lerp(e, k); look.lerp(l, k); shift.x += (f.x - shift.x) * k; shift.y += (f.y - shift.y) * k;
     ceil.visible = shade.visible = eye.y < H - .5; camera.setViewOffset(w, h, -shift.x, -shift.y, w, h);
     camera.position.copy(eye); camera.lookAt(look);
   }
+
+  // ---------- gestures: what a player just did, readable at a glance
+  let star = -1, starUntil = 0; const E = new THREE.Euler(), bits = [], bump = (a, from, to) => a <= from || a >= to ? 0 : Math.sin((a - from) / (to - from) * Math.PI), hold = (a, up, down) => a < up ? ease(a / up) : a < down ? 1 : 1 - ease((a - down) / (1 - down)), LEN = { check: .9, call: 1, raise: 1.05, allin: 1.5, fold: .95, win: 2.6 };
+  function gesture(P, k, a) { // moves the hands; returns how far the body leans in
+    const [L, R] = P.arms, h = hold(a, .3, .55), tilt = (A, x, z = 0) => A.turn.setFromEuler(E.set(x, 0, z));
+    if (k === 'check') { const n = bump(a, .06, .38) + bump(a, .44, .76); R.offset.set(0, .17 * n, .05); tilt(R, -.45 * n); return .03; }
+    if (k === 'call' || k === 'raise') { R.offset.set(.1 * h, .05 * bump(a, 0, .5), .5 * h); tilt(R, -.12 * h); return .13 * h; }
+    if (k === 'allin') { L.offset.set(.04 * h, .04 * h, .55 * h); R.offset.set(-.04 * h, .04 * h, .55 * h); return .24 * h; }
+    if (k === 'fold') { const f = hold(a, .32, .42); R.offset.set(.16 * f, .16 * bump(a, 0, .7), .42 * f); tilt(R, -.5 * bump(a, .15, .7), .5 * f); return .06 * f; }
+    if (k === 'win') { const o = hold(a, .22, .4), lift = bump(a, .5, 1); L.offset.set(.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); R.offset.set(-.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); tilt(L, -.7 * lift); tilt(R, -.7 * lift); return .16 * o - .06 * lift; }
+    return 0; }
+  const show = (seat, k) => { const P = seats.get(seat)?.person; if (P && !calm) P.do = { k, at: clock, d: LEN[k] || 1 }; };
+  function celebrate(seat, delay) { tween(.01, () => {}, () => { star = seat; starUntil = clock + 3.2; const s = seats.get(seat), P = s?.person; if (P) { P.cheer = clock + 3.4; show(seat, 'win'); } for (const [k, o] of seats) if (k !== seat && o.person && cur.players.some(p => p.seat === k && p.inHand && !p.folded && !p.won)) o.person.sadUntil = clock + 2.4;
+      if (calm || !s || prefs.quality === 'low') return; const at = stackPos(layout[seat], s.me), m = new THREE.InstancedMesh(new THREE.PlaneGeometry(.075, .05), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, toneMapped: false }), 46), list = []; for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, r = .3 + Math.random() * .9; list.push({ p: at.clone(), v: V3(Math.cos(a) * r, 2.2 + Math.random() * 1.5, Math.sin(a) * r), r: 3 + Math.random() * 7 }); m.setColorAt(i, new THREE.Color(['#ffd257', '#ffffff', s.color, '#ffb03a'][i % 4])); } m.frustumCulled = false; scene.add(m); bits.push({ m, list, at: clock }); }, delay); }
+  function oldPerson(P, c, dt, { act, out, joy, yaw, p }) { // the simple figures
+    P.lean += ((act ? .13 : out ? -.17 : 0) - P.lean) * Math.min(1, dt * 4); P.body.rotation.x = P.lean; const b = calm ? 0 : Math.sin(c * 1.7 + P.phase); P.body.position.y = b * .012 + (joy ? Math.abs(Math.sin(c * 7)) * .12 : 0); P.arms.forEach(a => { a.rotation.x += ((joy ? -1.15 : 0) - a.rotation.x) * Math.min(1, dt * 7); });
+    const blink = (c + P.phase * 3) % 4.3 < .12 || !p.on; P.lids.forEach(l => l.rotation.x = blink ? .5 : out ? -.12 : -.34); P.head.rotation.y += (Math.max(-.9, Math.min(.9, yaw)) - P.head.rotation.y) * Math.min(1, dt * 3); P.head.rotation.x += ((act ? .22 : .1) + b * .02 - P.head.rotation.x) * Math.min(1, dt * 3); }
 
   let last = performance.now(); const tmp = V3(0, 0, 0), qa = new THREE.Quaternion();
   function step(now) {
     const dt = Math.max(0, Math.min(5, (now - last) / 1000)); last = Math.max(last, now); clock += dt; const c = clock;
     for (let i = 0; i < anims.length; i++) { const a = anims[i]; if (c < a.s) continue; const t = Math.min(1, (c - a.s) / a.d); if (!a.begun) { a.begun = true; a.fn(0); } a.fn(t); if (t >= 1) { anims.splice(i--, 1); a.done?.(); } }
     if (!calm) { fire.intensity = 8 + Math.sin(c * 11) * 1.4 + Math.sin(c * 23.7); flames.forEach((f, i) => { f.scale.y = .8 + Math.sin(c * (7 + i) + i * 2) * .3; f.position.y = .3 + .45 * f.scale.y; }); }
-    for (const [k, s] of seats) { const P = s.person, p = cur.players.find(q => q.seat === k); if (!p) continue; { const { fill, edge } = s.pad.userData, on = cur.turn === k, off = p.folded || (cur.hand > 0 && !p.inHand); fill.material.color.set(on ? '#ffd257' : '#ffffff'); fill.material.opacity = on ? .34 + (calm ? 0 : .1 * Math.sin(c * 4)) : off ? .04 : .13; edge.material.color.set(on ? '#ffd257' : s.color); edge.material.opacity = off ? .3 : 1; } if (!P) continue;
-      P.g.position.lerp(P.target, 1 - Math.exp(-dt * 5)); P.g.rotation.y = tall ? Math.atan2(-P.g.position.x * 1.5, -P.g.position.z + .0001) : Math.atan2(-P.g.position.x, -P.g.position.z * 1.5 + .0001); const out = p.folded || p.sit || !p.on || (cur.hand > 0 && !p.inHand), act = cur.turn === k, joy = clock < P.cheer;
-      P.lean += ((act ? .13 : out ? -.17 : 0) - P.lean) * Math.min(1, dt * 4); P.body.rotation.x = P.lean; const b = calm ? 0 : Math.sin(c * 1.7 + P.phase); P.body.position.y = b * .012 + (joy ? Math.abs(Math.sin(c * 7)) * .12 : 0); P.arms.forEach((a, i) => { const to = joy ? -1.15 : 0; a.rotation.x += (to - a.rotation.x) * Math.min(1, dt * 7); });
-      const blink = (c + P.phase * 3) % 4.3 < .12 || !p.on; P.lids.forEach(l => l.rotation.x = blink ? .5 : out ? -.12 : -.34);
-      // look at whoever is acting, otherwise at the board
-      let yaw = 0; const T = seats.get(cur.turn); if (T && cur.turn !== k) { const at = T.me ? tmp.set(0, 0, 8) : T.person.g.position; yaw = Math.atan2(at.x - P.g.position.x, at.z - P.g.position.z) - P.g.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); }
-      P.head.rotation.y += (Math.max(-.9, Math.min(.9, yaw)) - P.head.rotation.y) * Math.min(1, dt * 3); P.head.rotation.x += ((act ? .22 : .1) + b * .02 - P.head.rotation.x) * Math.min(1, dt * 3); }
+    for (const [k, s] of seats) { const P = s.person, p = cur.players.find(q => q.seat === k); if (!p) continue; { const { fill, edge, left } = s.pad.userData, on = cur.turn === k, won = c < starUntil && star === k, off = p.folded || (cur.hand > 0 && !p.inHand); left.value = on ? turnLeft : 1; const hurry = on && turnLeft < .25; fill.material.color.set(hurry ? '#ff6a5e' : on || won ? '#ffd257' : '#ffffff'); fill.material.opacity = on || won ? .34 + (calm ? 0 : .1 * Math.sin(c * 4)) : off ? .04 : .13; edge.material.color.set(hurry ? '#ff6a5e' : on || won ? '#ffd257' : s.color); edge.material.opacity = off ? .3 : 1; } if (!P) continue;
+      P.g.position.lerp(P.target, 1 - Math.exp(-dt * 5)); P.g.rotation.y = tall ? Math.atan2(-P.g.position.x * 1.5, -P.g.position.z + .0001) : Math.atan2(-P.g.position.x, -P.g.position.z * 1.5 + .0001);
+      const away = p.sit || !p.on, out = p.folded || away || (cur.hand > 0 && !p.inHand), act = cur.turn === k, joy = c < P.cheer, down = c < P.sadUntil;
+      if (act && !P.was) P.peek = c + .15; P.was = act;                                  // look at the cards first
+      // where to look: own cards, the winner, whoever is acting, the shared cards
+      let yaw = 0, nod = .16; const peek = P.peek && c > P.peek && c < P.peek + 1.1, who = c < starUntil ? star : cur.turn, T = seats.get(who);
+      if (!p.on) nod = .5; else if (peek) nod = .42; else if (T && who !== k) { const at = T.me ? tmp.set(0, 0, tall ? 7 : 5.5) : T.person.g.position; yaw = Math.atan2(at.x - P.g.position.x, at.z - P.g.position.z) - P.g.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); nod = T.me ? -.02 : .04; } else if (act) { yaw = calm ? 0 : Math.sin(c * .55 + P.phase) * .2; nod = .2; }
+      yaw = Math.max(-1.05, Math.min(1.05, yaw)); if (down) nod = .34;
+      if (P.old) { oldPerson(P.old, c, dt, { act, out, joy, yaw, p }); continue; } if (!P.ready) continue;
+      const k1 = Math.min(1, dt * 3.4), breath = calm ? 0 : Math.sin(c * 1.5 + P.phase); P.yaw += (yaw - P.yaw) * k1; P.nod += (nod - P.nod) * k1; P.lean += ((act ? .1 : out ? -.13 : 0) - P.lean) * Math.min(1, dt * 3);
+      const shake = down && !calm ? Math.sin((P.sadUntil - c) * 7) * .13 * Math.min(1, P.sadUntil - c) : 0;
+      let push = 0; for (const A of P.arms) { A.offset.set(0, 0, 0); A.turn.identity(); }
+      if (P.do) { const a = (c - P.do.at) / P.do.d; if (a >= 1) P.do = null; else push = gesture(P, P.do.k, Math.max(0, a)); }
+      P.spine.rotation.set(P.lean + push + breath * .008, P.yaw * .12, 0); P.neck.rotation.set(P.nod * .4 - P.lean * .5, P.yaw * .34 + shake * .4, 0); P.headBone.rotation.set(P.nod * .6 - P.lean * .4 - push * .5 + breath * .006, P.yaw * .5 + shake, 0);
+      const ey = Math.max(-.4, Math.min(.4, (yaw - P.yaw) * .8 + yaw * .06)) + (calm ? 0 : Math.sin(c * .9 + P.phase * 3) * .03); for (const e of P.eyeBones) e.rotation.set(Math.max(-.1, (nod - P.nod) * .5), ey, 0);
+      for (const A of P.arms) humans.reach(P, A);
+      const m = P.mesh.morphTargetInfluences, bl = (c * 1.02 + P.phase * 3) % 4.1; m[0] = !p.on ? 1 : bl < .16 ? 1 - Math.abs(bl / .08 - 1) : out ? .16 : 0; P.smile += ((joy ? 1 : down || out ? 0 : .22) - P.smile) * k1; P.sad += ((down ? .9 : 0) - P.sad) * k1; m[1] = P.smile; m[2] = P.sad;
+    }
+    for (let i = 0; i < bits.length; i++) { const b = bits[i], a = c - b.at; if (a > 1.7) { scene.remove(b.m); b.m.geometry.dispose(); bits.splice(i--, 1); continue; } b.list.forEach((q, n) => { E.set(a * q.r, a * q.r * 1.3, q.r); M.makeRotationFromEuler(E); M.setPosition(q.p.x + q.v.x * a, Math.max(TOP + .02, q.p.y + q.v.y * a - 3.6 * a * a), q.p.z + q.v.z * a); b.m.setMatrixAt(n, M); }); b.m.instanceMatrix.needsUpdate = true; b.m.material.opacity = Math.min(1, (1.7 - a) * 2); }
     aim(dt);
   }
   const render = () => renderer.render(scene, camera);
   const project = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; };
   setFelt(prefs.felt); resize(); aim(99);
-  return { setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0; }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
-    headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, 2.84, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, .86),
+  return { act: show, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
+    headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, P.headY, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, .86),
     recolor() { board.forEach((c, i) => setFace(c, cur.board[i])); for (const p of cur?.players || []) if (p.cards) seats.get(p.seat)?.cards.forEach((c, i) => setFace(c, p.cards[i])); },
     set view(m) { viewMode = m; }, get view() { return viewMode; }, set orbit(b) { orbit = b; } };
 }
@@ -1232,15 +1321,19 @@ addEventListener('appinstalled', () => { $('#install').hidden = true; });
 $('#install').onclick = async () => { const i = installer; installer = null; $('#install').hidden = true; await i?.prompt(); };
 
 // ---------- every update from the table
+let said = -1; const counts = new Map(); // numbers that count up or down instead of jumping
+function count(node, to, make = fmt) { const c = counts.get(node), from = c ? c.now : to; if (c && c.to === to && c.make === make) return; if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { counts.set(node, { now: to, to, make }); node.textContent = make(to); return; } counts.set(node, { now: from, from, to, make, at: performance.now() }); node.textContent = make(from); }
+function tickCounts(now) { for (const [n, c] of counts) { if (!n.isConnected) { if (c.seen) counts.delete(n); continue; } c.seen = true; if (c.at === undefined) continue; const a = Math.min(1, (now - c.at) / 520), v = Math.round(c.from + (c.to - c.from) * (1 - (1 - a) ** 3)); if (v !== c.now) { c.now = v; n.textContent = c.make(v); } if (a >= 1) c.at = undefined; } }
+function caption(t) { $('#street')?.remove(); if (!t || !scene) return; const n = el('div', { id: 'street' }, t); $('#ui').append(n); place(n, [-999, 0]); n.dataset.w = 1; setTimeout(() => n.remove(), 1500); }
 const tags = new Map(); let potTag = null, scene = null, plan = '', sizeTo = 0, lastTurn = -1, unread = 0, seenLog = 0, bannerT, lowBeep = 0;
 function onView(v) {
   const prev = V, first = !prev; V = v; turnEnd = v.left ? performance.now() + v.left : 0;
   if (first) { $('#home').hidden = true; $('#top').hidden = false; if (scene) { scene.orbit = false; } buildTools(); keepAwake(); seenLog = v.log.at(-1)?.n || 0; }
   if (prev && (prev.isHost !== v.isHost || prev.paused !== v.paused || prev.phase !== v.phase)) buildTools();
   scene?.sync(v);
-  for (const e of v.ev) { if (e.k === 'hand') { audio.play('deal'); plan = ''; } if (e.k === 'board') { audio.play('card'); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') audio.play({ fold: 'fold', check: 'check' }[e.a] || 'chip'); if (e.k === 'win') setTimeout(() => audio.play(V?.results?.some(r => r.seat === V.you) ? 'win' : 'chip'), 400); if (e.k === 'chat') bubble(e.seat, e.m); if (e.k === 'bank' && e.seat === v.you) toast('Time is up. You are now using your time bank.'); }
+  for (const e of v.ev) { if (e.k === 'hand') { audio.play('deal'); plan = ''; } if (e.k === 'board') { audio.play('card'); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') audio.play({ fold: 'fold', check: 'check' }[e.a] || 'chip'); if (e.k === 'win') setTimeout(() => audio.play(V?.results?.some(r => r.seat === V.you) ? 'win' : 'chip'), 400); if (e.k === 'chat') bubble(e.seat, e.m); if (e.k === 'bank' && e.seat === v.you) toast('Time is up. You are now using your time bank.'); }
   if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn'); if (touch) navigator.vibrate?.(70); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
-  drawInfo(); drawLobby(); drawTags(); drawMe(prev); drawLog(); drawBanner(prev); if ($('#settings').open && !settingsDirty) drawSettings();
+  drawInfo(); drawLobby(); drawTags(); drawMe(prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty) drawSettings();
 }
 const act = (a, to) => { if (V?.legal) { net.send({ t: 'act', a, to, turnId: V.turnId }); V.legal = null; drawMe(); } };
 const mePlayer = () => V?.players.find(p => p.seat === V.you);
@@ -1269,15 +1362,15 @@ function drawLobby() {
     v.phase === 'wait' ? null : v.isHost ? btn(over ? 'Play again' : 'Start game', () => net.send({ t: 'start' }), 'go', { disabled: n < 2, 'data-k': 'start' }) : el('p', {}, 'The host starts the game.')].filter(Boolean));
   if (keep) L.querySelector(`[data-k=${keep}]`)?.focus();
 }
-const kind = a => a === 'All in' ? 'allin' : a === 'Fold' || a === 'Muck' ? 'fold' : '';
+const kind = a => a === 'All in' ? 'allin' : a === 'Fold' || a === 'Muck' ? 'fold' : /^(Bet|Raise)/.test(a) ? 'sun' : /^Call|^Check/.test(a) ? 'go' : '';
 const trAct = a => { const m = /^(Call|Bet|Raise to) (\d+)$/.exec(a); return m ? tr(m[1] + ' {0}', fmt(+m[2])) : a ? tr(I18N.lang !== 'en' && (a === 'Fold' || a === 'Check') ? a + 's' : a) : ''; }; // "folds", said about a player
 function label(p) { const won = V.results && p.won; if (won) return [tr('Wins {0}', fmt(p.won)), 'won']; if (!p.on) return [tr('Offline'), 'fold']; if (p.sit && !p.inHand) return [tr('Sitting out'), 'fold']; if (p.chips === 0 && !p.inHand && V.phase !== 'lobby') return [tr('Out of chips'), 'fold']; return [trAct(p.act), kind(p.act)]; }
 function drawTags() {
   const box = $('#tags'); for (const [k, t] of tags) if (!V.players.some(p => p.seat === k)) { t.root.remove(); t.bet.remove(); tags.delete(k); }
   for (const p of V.players) { let t = tags.get(p.seat); if (!t) { const nm = el('div', { class: 'nm' }), ch = el('div', { class: 'ch' }), i = el('i'), time = el('div', { class: 'time' }, i), d = el('div', { class: 'do' }), hand = el('div', { class: 'mini' }); t = { hand, nm, ch, i, time, d, plate: el('div', { class: 'plate' }, nm, ch, time, d), bet: el('div', { class: 'bet' }) }; t.root = el('div', { class: 'tag' }, t.plate, hand); box.append(t.bet, t.root); tags.set(p.seat, t); }
-    const hs = JSON.stringify([p.cards, V.results?.map(r => r.cards), prefs.four]); if (t.hs !== hs) { t.hs = hs; const wins = V.results?.some(r => r.seat === p.seat && r.cards); t.hand.replaceChildren(...(p.seat !== V.you && p.cards || []).map(c => cardEl(c, wins && V.results.some(r => r.seat === p.seat && r.cards.includes(c)) ? 'hot' : ''))); } t.nm.textContent = p.name; t.ch.textContent = p.chips === 0 && p.inHand && !V.results ? tr('All in') : fmt(p.chips); t.root.style.setProperty('--c', p.color); const [a, k] = label(p); t.d.textContent = a; t.d.hidden = !a || p.seat === V.you; t.d.className = 'do ' + k;
+    const hs = JSON.stringify([p.cards, V.results?.map(r => r.cards), prefs.four]); if (t.hs !== hs) { t.hs = hs; const wins = V.results?.some(r => r.seat === p.seat && r.cards); t.hand.replaceChildren(...(p.seat !== V.you && p.cards || []).map(c => cardEl(c, wins && V.results.some(r => r.seat === p.seat && r.cards.includes(c)) ? 'hot' : ''))); } t.nm.textContent = p.name; if (p.chips === 0 && p.inHand && !V.results) { counts.delete(t.ch); t.ch.textContent = tr('All in'); } else count(t.ch, p.chips); t.root.style.setProperty('--c', p.color); const [a, k] = label(p); if (said === p.seat && p.seat !== V.you) { t.d.classList.remove('new'); void t.d.offsetWidth; } t.d.textContent = a; t.d.hidden = !a || p.seat === V.you; t.d.className = 'do ' + k + (said === p.seat || k === 'won' ? ' new' : '');
     t.root.className = 'tag' + (V.turn === p.seat ? ' turn' : '') + (p.folded || !p.on || (V.hand && !p.inHand) ? ' off' : ''); t.root.hidden = p.seat === V.you; t.time.hidden = !(V.turn === p.seat && turnEnd); t.bet.hidden = !p.bet; t.bet.textContent = fmt(p.bet); }
-  if (!potTag) box.append(potTag = el('div', { class: 'pot' })); potTag.hidden = !V.potAll || ['lobby', 'over', 'gameover', 'wait'].includes(V.phase); const side = V.pots.length > 1 ? V.pots.map((x, i) => tr(i ? 'Side {0}' : 'Main {0}', fmt(x))).join(', ') : V.pot && V.pot !== V.potAll ? tr('{0} in the middle', fmt(V.pot)) : ''; potTag.replaceChildren(tr('Pot {0}', fmt(V.potAll)), side ? el('small', {}, raw(side)) : '');
+  if (!potTag) box.append(potTag = el('div', { class: 'pot' })); potTag.hidden = !V.potAll || ['lobby', 'over', 'gameover', 'wait'].includes(V.phase); const side = V.pots.length > 1 ? V.pots.map((x, i) => tr(i ? 'Side {0}' : 'Main {0}', fmt(x))).join(', ') : V.pot && V.pot !== V.potAll ? tr('{0} in the middle', fmt(V.pot)) : ''; if (!potTag.firstChild) potTag.append(el('span')); const pn = potTag.firstChild, was = counts.get(pn)?.to || 0; count(pn, V.potAll, x => tr('Pot {0}', fmt(x))); if (V.potAll > was) { potTag.classList.remove('up'); void potTag.offsetWidth; potTag.classList.add('up'); } potTag.replaceChildren(pn, side ? el('small', {}, raw(side)) : '');
 }
 function bubble(seat, m) { const t = tags.get(seat); if (!t || seat === V.you) return; t.root.querySelector('.say')?.remove(); const b = el('div', { class: 'say' }, raw(QUICK.includes(m) ? tr(m) : m)); t.root.append(b); setTimeout(() => b.remove(), 5000); }
 function drawMe() {
@@ -1285,9 +1378,9 @@ function drawMe() {
   const win = V.results?.find(r => r.seat === V.you && r.cards)?.cards || V.results?.find(r => r.cards)?.cards;
   $('#strip').replaceChildren(...V.board.map(c => cardEl(c, win ? (win.includes(c) ? 'hot' : 'cold') : ''))); if (root.hidden) return;
   const [a, k] = label(p); $('#mine').className = V.turn === p.seat ? 'turn' : ''; $('#mine').style.setProperty('--c', p.color);
-  $('#mine').replaceChildren(el('div', { class: 'nm' }, raw(p.name)), el('div', { class: 'ch' }, fmt(p.chips)), el('div', { class: 'sm' }, p.bet ? raw(tr('In this round: {0}', fmt(p.bet))) : V.cfg.time && V.cfg.bank ? raw(tr('Time bank {0} s', p.bank)) : 'Your chips'), a ? el('div', { class: 'do ' + k }, raw(a)) : '', V.turn === p.seat && turnEnd ? el('div', { class: 'time', id: 'mytime' }, el('i')) : '');
-  const h = $('#hole'), sig = JSON.stringify([p.cards, win, prefs.four, I18N.lang]); if (h.dataset.sig !== sig) { h.dataset.sig = sig; h.querySelector('.row').replaceChildren(...(p.cards || []).map(c => cardEl(c, win && p.shown && win.includes(c) && V.results.some(r => r.seat === p.seat) ? 'hot' : ''))); }
-  h.className = p.folded ? 'out' : ''; $('#rank').textContent = p.cards && !p.folded ? trHand(Holdem.best([...p.cards, ...V.board]).name) : '';
+  $('#mine').replaceChildren(el('div', { class: 'nm' }, raw(p.name)), el('div', { class: 'ch' }, fmt(p.chips)), el('div', { class: 'sm' }, p.bet ? raw(tr('In this round: {0}', fmt(p.bet))) : V.cfg.time && V.cfg.bank ? raw(tr('Time bank {0} s', p.bank)) : 'Your chips'), a ? el('div', { class: 'do ' + k + (said === p.seat ? ' new' : '') }, raw(a)) : '', V.turn === p.seat && turnEnd ? el('div', { class: 'time', id: 'mytime' }, el('i')) : '');
+  const h = $('#hole'), sig = JSON.stringify([p.cards, win, prefs.four, I18N.lang]); if (h.dataset.sig !== sig) { h.dataset.sig = sig; h.querySelector('.row').replaceChildren(...(p.cards || []).map(c => cardEl(c, (win && p.shown && win.includes(c) && V.results.some(r => r.seat === p.seat) ? 'hot' : '') + (h.dataset.hand !== String(V.hand) ? ' deal' : '')))); }
+  h.dataset.hand = p.cards ? V.hand : ''; h.className = p.folded ? 'out' : ''; $('#rank').textContent = p.cards && !p.folded ? trHand(Holdem.best([...p.cards, ...V.board]).name) : '';
   drawActs(p);
 }
 let actSig = '', raising = false, actAt = 0;
@@ -1375,6 +1468,7 @@ function openRanks() { const C = s => s.split(' ').map(x => '23456789TJQKA'.inde
 const place = (n, xy) => { if (n && xy) n.style.transform = `translate(${xy[0].toFixed(1)}px,${xy[1].toFixed(1)}px)`; };
 function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $('#lvl').textContent = tr(compact() ? 'Up in {0}' : 'Blinds go up in {0}', clockText(Math.max(0, levelEnd - now))); if (!V || !scene) return; const W = innerWidth, half = compact() ? 50 : 66, top = compact() ? (W > innerHeight ? 70 : 88) : 92;
   const f = V.span ? Math.max(0, Math.min(1, (turnEnd - now) / V.span)) : 0, low = turnEnd && turnEnd - now < 6000;
+  tickCounts(now); scene.turnLeft = V.turn >= 0 && turnEnd ? f : 1; const cap = $('#street'); if (cap) { const q = scene.potPos(); place(cap, [q[0] - cap.offsetWidth / 2, q[1] + 22]); }
   const spots = [], land = compact() && W > innerHeight, right = W - half - (land ? 54 : 0), tw = compact() ? 97 : 131;
   for (const [k, t] of tags) { const xy = scene.headPos(k); if (xy) { t.p = [Math.max(half, Math.min(right, xy[0])), Math.max(top, xy[1])]; spots.push(t); t.root.style.zIndex = 1 + Math.max(0, Math.round(xy[1] / 10)); } if (!t.bet.hidden) { const b = scene.betPos(k); if (b) t.bet.style.transform = `translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px) translateX(-50%)`; } if (V.turn === k && turnEnd && !V.paused) { t.i.style.transform = `scaleX(${f})`; t.time.className = 'time' + (low ? ' low' : V.inBank ? ' bank' : ''); } }
   // keep name tags apart: the one further from the middle moves outwards, or down when it is at the edge

@@ -33,6 +33,10 @@ On Android, open the page in Chrome and choose **Install app**. On an iPhone, us
 
 English, French, Spanish, Italian and Catalan. Each player picks their own on the start screen or in Settings; the first visit follows the browser. Texts are in `src/i18n.js`, one row per text.
 
+## Credits
+
+The people are made with [MakeHuman](http://www.makehumancommunity.org) bodies, clothes, hair and skins, which its community publishes under CC0. The 3D engine is [three.js](https://threejs.org).
+
 ## Change it
 
 Edit the files in `src/`, then join them into `index.html`:
@@ -45,7 +49,9 @@ node test/engine.test.js      # rules tests
 | File | Contents |
 |---|---|
 | `src/engine.js` | Rules, timers and bots |
-| `src/people.js` | The players |
+| `src/humans.js`, `people/` | The players: models, skeleton and hand movement |
+| `src/people.js` | Simple figures, used if the models cannot load |
+| `tools/make_people.py` | Builds `people/` (only needed to change them) |
 | `src/scene.js` | Room, table, cards and chips |
 | `src/i18n.js` | Translations |
 | `src/app.js` | Screens, controls and networking |
