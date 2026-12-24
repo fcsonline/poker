@@ -61,6 +61,7 @@ node test/length.test.js      # plays whole games and checks the planned length 
 | `src/scene.js` | Room, table, cards and chips |
 | `src/i18n.js` | Translations |
 | `src/voice.js` | Voice chat |
+| `src/knock.js` | Experiment: knock twice on the real table to check |
 | `src/sound.js`, `src/sounds.js` | Sound player and recordings (built by `tools/make_sounds.py`) |
 | `src/app.js` | Screens, controls and networking |
 | `src/shell.html` | Page and styles |

@@ -1,5 +1,5 @@
 /* Plays the recordings in sounds.js. Takes change every time, with small pitch differences, and come from the player's side of the table. */
-function createSound(volume) { // volume(): 0 (off) to 1
+function createSound(volume, played = () => {}) { // volume(): 0 (off) to 1
   let ctx = null, out, room, buffers = null; const last = {}, rand = (a, b) => a + Math.random() * (b - a);
   async function wake() {
     if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; }
@@ -11,7 +11,7 @@ function createSound(volume) { // volume(): 0 (off) to 1
   }
   function play(k, { at = 0, vol = 1, pan = 0, rate = 1, vary = .05 } = {}) {
     const loud = volume(), takes = buffers?.[k]; if (!loud || !takes?.length || ctx.state !== 'running') return; let i = Math.floor(Math.random() * takes.length); if (takes.length > 1 && i === last[k]) i = (i + 1) % takes.length; last[k] = i;
-    const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.(); s.buffer = takes[i]; s.playbackRate.value = rate * rand(1 - vary, 1 + vary); g.gain.value = vol * loud * (vary ? rand(.85, 1.1) : 1); s.connect(g); if (p) { p.pan.value = Math.max(-.7, Math.min(.7, pan)); g.connect(p); }
+    played(k, at); const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.(); s.buffer = takes[i]; s.playbackRate.value = rate * rand(1 - vary, 1 + vary); g.gain.value = vol * loud * (vary ? rand(.85, 1.1) : 1); s.connect(g); if (p) { p.pan.value = Math.max(-.7, Math.min(.7, pan)); g.connect(p); }
     (p || g).connect(out); (p || g).connect(room); s.start(ctx.currentTime + at);
   }
   const chips = (n, o = {}) => { for (let i = 0; i < n; i++) play('chip', { ...o, at: (o.at || 0) + i * rand(.035, .06), vol: (o.vol || 1) * rand(.6, 1), vary: .09 }); };

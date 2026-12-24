@@ -15,14 +15,14 @@ const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const touch = matchMedia('(pointer: coarse)').matches, compactQ = matchMedia('(max-aspect-ratio: 1/1), (max-height: 520px)'), compact = () => compactQ.matches;
 setLang(store.get('lang'));
-const prefs = { sound: 1, four: false, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
+const prefs = { sound: 1, four: false, knock: 'off', knockLevel: 'normal', felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
 
 const cardEl = (c, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', SUIT_PATH[c & 3]); s.append(p);
   return el('div', { class: 'card ' + cls, role: 'img', 'aria-label': tr('{0} of ' + ['spades', 'hearts', 'diamonds', 'clubs'][c & 3], RANK[c >> 2]), css: { '--k': SUIT_COLORS[prefs.four ? 1 : 0][c & 3] } }, el('b', {}, RANK[c >> 2]), s); };
 
 // ---------- sound
 prefs.sound = prefs.sound === true ? 1 : +prefs.sound || 0; // older saved settings
-const audio = createSound(() => document.hidden ? prefs.sound * .8 : prefs.sound);
+const audio = createSound(() => document.hidden ? prefs.sound * .8 : prefs.sound, (k, at) => { if (k !== 'low' && knock?.mode === 'sound') knock.block(at * 1000 + 350, 'mic'); });
 addEventListener('pointerdown', () => audio.wake()); addEventListener('keydown', () => audio.wake());
 
 // ---------- networking: three ways to reach a table, one interface { send, close }
@@ -98,7 +98,7 @@ async function enter(mode, room, name, resumed = false) { // mode: create | join
   } catch (e) { net = null; status(''); say(e.message); }
   home.busy(false);
 }
-function leave(msg = '') { voice.stop(); if (net) { net.send({ t: 'leave' }); setTimeout((n => () => n.close())(net), net.kind === 'server' ? 300 : 60); } net = null; V = null; me = null; session.set(null); status(''); document.querySelectorAll('dialog[open]').forEach(d => d.close()); showHome(); say(msg); }
+function leave(msg = '') { voice.stop(); knock.stop(); if (net) { net.send({ t: 'leave' }); setTimeout((n => () => n.close())(net), net.kind === 'server' ? 300 : 60); } net = null; V = null; me = null; session.set(null); status(''); document.querySelectorAll('dialog[open]').forEach(d => d.close()); showHome(); say(msg); }
 function receive(m) {
   if (!m) return;
   if (m.t === 'err') { if (m.fatal) { net?.close(); net = null; leave(m.m); } else toast(m.m); }
@@ -115,6 +115,18 @@ function translatePage() { for (const e of document.querySelectorAll('[data-t]')
 function chooseLang(l) { setLang(l); store.set('lang', l); say(''); translatePage(); actSig = ''; if (V?.isHost && V.phase === 'lobby') net?.send({ t: 'botlang', lang: l }); if (V) { buildTools(); drawInfo(); drawLobby(); drawTags(); drawMe(); drawLog(); drawBanner(); } }
 const QUICK = ['Nice hand', 'Good luck', 'Wow', 'I knew it', 'Hurry up', 'Thank you']; // sent in English, shown in each reader's language
 $('#lang').onchange = e => chooseLang(e.target.value);
+// ---------- experimental: two knocks on the real table are a check
+var knock = createKnock({ sound: audio, shared: () => voice.on && voice.mic ? voice.track() : null, onKnock: () => knockSay('One knock…'), onDouble: first => {
+  knockSay('Two knocks!'); if ($('#settings').open || document.querySelector('dialog[open]') || !V?.legal || veiled() || first < turnAt + 500) return; // only knocks made on your turn count, and they never fold, call or bet
+  if (V.legal.check) { toast('Two knocks: you check.'); act('check'); } else toast('You can\'t check now, there is a bet to call.'); } });
+let turnAt = 0, knockT; const knockBox = el('div', { class: 'knock' }, el('div', { class: 'bar' }, el('i')), el('span', { role: 'status' }));
+function knockSay(t) { const s = knockBox.lastChild; s.textContent = tr(t); s.className = t === 'Two knocks!' ? 'yes' : ''; clearTimeout(knockT); knockT = setTimeout(knockIdle, 1600); }
+function knockIdle() { const s = knockBox.lastChild; s.className = knock.problem ? 'bad' : ''; s.textContent = tr(knock.problem || 'Put the phone on the table and knock twice.'); }
+setInterval(() => { if (!knockBox.isConnected) return; knockBox.firstChild.firstChild.style.transform = `scaleX(${knock.meter()})`; if (knock.problem && knockBox.lastChild.className !== 'bad') knockIdle(); }, 60);
+setInterval(() => { if (knock.running && knock.uses('sound') && knock.from !== undefined && knock.from !== (voice.on && voice.mic ? voice.track() : null)) knockStart(); }, 1000); // joining or leaving the voice chat changes the microphone
+const knockStart = () => knock.start(prefs.knock, prefs.knockLevel).then(knockIdle);
+addEventListener('click', () => { if (V && prefs.knock !== 'off' && !knock.running && !knock.problem) knockStart(); }); // iPhones need a tap before they share the motion sensor
+for (const e of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(e, x => { if (x.pointerType !== 'mouse' || e !== 'pointermove') knock.block(450); }, { passive: true, capture: true });
 let toastT; function toast(t) { $('#toast').textContent = trMessage(t); $('#toast').hidden = !t; clearTimeout(toastT); if (t) toastT = setTimeout(() => $('#toast').hidden = true, 4200); }
 function status(t) { if (t) { clearTimeout(toastT); $('#toast').textContent = trMessage(t); $('#toast').hidden = false; status.on = true; } else if (status.on) { $('#toast').hidden = true; status.on = false; } }
 const home = { busy(b) { for (const id of ['create', 'join', 'practice']) $('#' + id).disabled = b; } };
@@ -144,7 +156,7 @@ function onView(v) {
   if (prev && (prev.isHost !== v.isHost || prev.paused !== v.paused || prev.phase !== v.phase)) buildTools();
   scene?.sync(v); voice.sync(v.players, v.you); if (prev && !first) for (const p of v.players) { const was = prev.players.find(q => q.seat === p.seat); if (was && !!was.voice !== !!p.voice && p.seat !== v.you && voice.on) audio.play(p.voice ? 'join' : 'leave', { vary: 0 }); }
   for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check' || e.a === 'allin') audio[e.a](side); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
-  if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn', { at: .25, vary: 0 }); if (touch) navigator.vibrate?.(70); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
+  if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; turnAt = performance.now(); sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn', { at: .25, vary: 0 }); if (touch && navigator.vibrate?.(70)) knock.block(400); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
   drawInfo(); drawLobby(); drawTags(); drawMe(prev); record(v, prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty) drawSettings();
 }
 const veiled = () => !!V?.paused && !['lobby', 'gameover', 'wait'].includes(V.phase); // a pause hides cards and chips from everyone, so nobody can use it to study the hand
@@ -159,7 +171,7 @@ let leaveT; function askLeave(e) { const b = e.currentTarget; if (b.dataset.sure
 
 const inviteUrl = () => location.href.split('#')[0] + '#' + V.room;
 async function invite() { if (touch && navigator.share) try { return await navigator.share({ title: "Hold'em Night", text: tr('Join my poker table, room {0}', V.room), url: inviteUrl() }); } catch (e) { if (e.name === 'AbortError') return; } copy(inviteUrl()); }
-async function copy(t) { try { await navigator.clipboard.writeText(t); } catch { const i = el('textarea', { value: t }); document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); } toast('Invite link copied'); }
+async function copy(t, done = 'Invite link copied') { try { await navigator.clipboard.writeText(t); } catch { const i = el('textarea', { value: t }); document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); } toast(done); }
 function inviteRow() { const local = !/^https?:$/.test(location.protocol); return local ? el('p', {}, 'This page is open as a local file. Put it online to get an invite link, or have friends open the same file and type the room ID.') : btn(touch && navigator.share ? 'Share invite link' : 'Copy invite link', invite, 'sun'); }
 function drawLobby() {
   const L = $('#lobby'), v = V; L.hidden = !['lobby', 'gameover', 'wait'].includes(v.phase); if (L.hidden) return;
@@ -301,7 +313,8 @@ function drawSettings() {
  if (other) { const custom = !list.some(l => l[0] === draft[k]); extra = el('input', { type: 'number', id: 'c-' + k, min: 1, placeholder: other, 'aria-label': tr(t) + ': ' + tr(other).toLowerCase(), class: custom ? 'on' : '', value: custom ? draft[k] : '', on: { change: e => { const x = Math.round(+e.target.value); if (x > 0) change({ [k]: x }); } } }); } return row(t, s, radio(list, draft[k], x => change({ [k]: x }), extra)); }));
   const mine = el('div', {}, row('Language', 'Only on your screen', el('div', { class: 'opts', role: 'radiogroup' }, ...Object.entries(LANGS).map(([k, n]) => btn(raw(n), () => { chooseLang(k); drawSettings(); }, '', { role: 'radio', 'aria-checked': String(k === I18N.lang), lang: k })))), row('Sound', 'Chips, cards and your turn', radio([[0, 'Off'], [.45, 'Quiet'], [1, 'Loud']], prefs.sound, x => { pref('sound', x); audio.wake(); audio.bet(.8, 0); })), net?.kind !== 'solo' && mePlayer() ? row('Voice chat', 'Talk with the players at the table', el('div', { class: 'opts' }, btn(voice.on ? 'Leave' : 'Join', async () => { voice.on ? voice.stop() : await pressMic(); micLook(); drawSettings(); }, voice.on ? '' : 'go'), ...V.players.filter(p => p.voice && p.seat !== V.you && voice.on).map(p => btn(raw((voice.quiet.has(p.seat) ? '🔇 ' : '🔊 ') + p.name), () => { voice.silence(p.seat, !voice.quiet.has(p.seat)); drawSettings(); }, '', { title: tr('Mute only for you'), 'aria-pressed': String(voice.quiet.has(p.seat)) })))) : null, row('Four colours', 'Blue diamonds, green clubs', onoff('four')),
     row('Table felt', 'Only on your screen', el('div', { class: 'opts', role: 'radiogroup' }, ...[['#1a8f68', 'Green'], ['#2b66bd', 'Blue'], ['#b5364e', 'Red'], ['#7646ab', 'Purple'], ['#4d5562', 'Charcoal']].map(([c, n]) => el('button', { type: 'button', class: 'sw', role: 'radio', 'aria-checked': String(prefs.felt === c), 'aria-label': n, title: n, css: { '--s': c }, on: { click: () => pref('felt', c) } })))), row('Graphics', 'Lower is easier on phones', radio([['low', 'Light'], ['mid', 'Normal'], ['high', 'Sharp']], prefs.quality, x => pref('quality', x))),
-    row('Your player', 'Shown from the next time you join', el('div', { class: 'opts' }, btn('Change look', () => { store.set('look', ((store.get('look', 0) || 0) + 1) % 9); toast('You get a new look the next time you join.'); }))));
+    row('Your player', 'Shown from the next time you join', el('div', { class: 'opts' }, btn('Change look', () => { store.set('look', ((store.get('look', 0) || 0) + 1) % 9); toast('You get a new look the next time you join.'); }))),
+    row('Knock to check', 'Experiment: two knocks on the real table', el('div', {}, radio([['off', 'Off'], ['motion', 'Movement'], ['sound', 'Microphone'], ['both', 'Both']], prefs.knock, x => { pref('knock', x); knockStart(); if (x !== 'off') knockBox.parentNode.lastChild.scrollIntoView({ block: 'nearest' }); }), ...(prefs.knock === 'off' ? [] : [knockBox, radio([['low', 'Hard knocks'], ['normal', 'Normal'], ['high', 'Soft knocks']], prefs.knockLevel, x => { pref('knockLevel', x); knockStart(); }), el('div', { class: 'opts' }, btn('Copy measurements', () => copy(knock.report(), 'Measurements copied')))]))));
   const T = (id, t) => btn(t, () => { tab = id; drawSettings(); }, '', { role: 'tab', 'aria-selected': String(tab === id) }), mid = !['lobby', 'gameover'].includes(V.phase);
   D.setAttribute('aria-label', tr('Settings'));
   D.replaceChildren(el('div', { class: 'dh' }, el('h2', {}, 'Settings'), btn('Close', () => D.close())), el('div', { class: 'db' }, el('div', { class: 'tabs', role: 'tablist' }, T('rules', 'Game rules'), T('mine', 'My screen')), tab === 'rules' ? rules : mine),
@@ -327,7 +340,7 @@ function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $
   for (const t of spots) place(t.root, t.p);
   if (potTag && !potTag.hidden) { const p = scene.potPos(); potTag.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,5px)`; } // just below the shared cards
   const bn = $('#banner'); if (!bn.hidden) bn.style.top = Math.min(scene.potPos()[1] + 8, innerHeight - bn.offsetHeight - 8) + 'px';
-  const m = $('#mytime'); if (m && !V.paused) { m.firstChild.style.transform = `scaleX(${f})`; m.className = 'time' + (low ? ' low' : V.inBank ? ' bank' : ''); if (low && V.legal && now - lowBeep > 1000) { lowBeep = now; audio.play('low', { vary: 0 }); } } }
+  const m = $('#mytime'); if (m && !V.paused) { m.firstChild.style.transform = `scaleX(${f})`; m.className = 'time' + (low ? ' low' : V.inBank ? ' bank' : ''); if (low && V.legal && now - lowBeep > 1000) { lowBeep = now; if (!knock.running || !knock.uses('sound')) audio.play('low', { vary: 0 }); } } }
 // Phones: keep the screen on at the table, and reconnect at once when the player comes back to the page.
 let lock = null; async function keepAwake() { if (V && !lock && !document.hidden) try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); net?.wake?.(); } });

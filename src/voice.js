@@ -29,5 +29,5 @@ function createVoice({ send, ice, sound, failed }) {
     if (!V.on) return; const me = players.find(p => p.seat === you); if (me && me.voice?.id !== V.id) { if (Date.now() - told < 2500) return; for (const s of [...links.keys()]) shut(s); V.id = newId(); return tell(); } // the table lost us, for example after a reconnection
     const there = new Map(players.filter(p => p.voice && p.seat !== you).map(p => [p.seat, p.voice.id])); for (const [s, l] of links) if (there.get(s) !== l.id) shut(s); for (const [s, id] of there) if (!links.has(s) && V.id < id) open(s, id);
   }
-  return Object.assign(V, { start, stop, mute, sync, hear, level: seat => seat === 'me' ? (V.muted ? 0 : mine?.level || 0) : V.quiet.has(seat) ? 0 : links.get(seat)?.meter?.level || 0, state: seat => links.get(seat)?.state, silence(seat, q) { q ? V.quiet.add(seat) : V.quiet.delete(seat); const a = links.get(seat)?.audio; if (a) a.muted = q; }, links });
+  return Object.assign(V, { track: () => stream, start, stop, mute, sync, hear, level: seat => seat === 'me' ? (V.muted ? 0 : mine?.level || 0) : V.quiet.has(seat) ? 0 : links.get(seat)?.meter?.level || 0, state: seat => links.get(seat)?.state, silence(seat, q) { q ? V.quiet.add(seat) : V.quiet.delete(seat); const a = links.get(seat)?.audio; if (a) a.muted = q; }, links });
 }
