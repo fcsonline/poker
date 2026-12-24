@@ -12,4 +12,5 @@ setLang('fr');A.equal(trHand('Pair of Aces'),"Paire d'as");A.equal(trHand('Strai
 A.equal(trMessage('No open room called FRIDAY-7. Check the ID, or create it.'),'No hay ninguna sala abierta llamada FRIDAY-7. Revisa el ID o créala.');A.equal(I18N.numbers.format(1500),'1.500');
 // messages the engine and server send exist in the table
 for(const f of ['src/engine.js','server.js']){const s=fs.readFileSync(__dirname+'/../'+f,'utf8');for(const m of s.matchAll(/(?:\bm: |error: |'info', [^,]+, |act = |\? )'([A-Za-z][^']{3,})'/g)){if(/^(gone|women|men|bad request|over|bet|call|check|fold|raise|allin|watch:|each|none|wait)$/.test(m[1])||/ $|^Bet|^Call|^Side|^Main/.test(m[1]))continue;A(keys.has(m[1]),f+' text without translation: '+m[1])}}
+vm.runInThisContext(src('news.js')+';globalThis.NEWS=NEWS');for(const[d,...l]of NEWS){A(/^\d{4}-\d\d-\d\d$/.test(d));for(const t of l){A.equal(t.length,langs.length,t[0]);A(t.every(x=>x.trim()))}}
 console.log('languages ok:',TEXTS.length,'texts,',names.size,'hand names');

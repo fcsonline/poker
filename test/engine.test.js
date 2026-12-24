@@ -66,6 +66,8 @@ const rig=(t,stacks,btn,cfg)=>{t.go();t.S.players.forEach((p,i)=>p.chips=stacks[
 // the host's language decides the bot names; changing it renames them only before the game
 {const t=new Table('N',()=>{},null,()=>T);t.handle('a',{t:'join',name:'Nuria',token:'token-hostA'});t.handle('b',{t:'join',name:'Bea',token:'token-guest'});for(let i=0;i<7;i++)t.handle('a',{t:'bot',lang:'ca'});const names=()=>t.S.players.filter(p=>p.bot).map(p=>p.name).join();A(!names().includes('Núria')&&!names().includes('Bot'));const ca=names();t.handle('b',{t:'botlang',lang:'it'});A.equal(names(),ca);for(const l of ['it','es','fr','en','xx','constructor']){t.handle('a',{t:'botlang',lang:l});const n=names().split(',');A.equal(new Set(n).size,7);A(!n.includes('Bot'));A(!n.includes(''))}
  t.handle('a',{t:'start'});const now=names();t.handle('a',{t:'botlang',lang:'ca'});A.equal(names(),now)}
+// choosing another player: only one that nobody else has
+{const t=new Table('L',()=>{},null,()=>T);t.handle('a',{t:'join',name:'Ana',look:1,token:'token-hostA'});t.handle('b',{t:'join',name:'Bea',look:3,token:'token-guest'});const L=()=>t.S.players.map(p=>p.look).join();t.handle('a',{t:'look',look:3});A.equal(L(),'1,3');for(const x of[-1,9,1.5,'2',null])t.handle('a',{t:'look',look:x});A.equal(L(),'1,3');t.handle('a',{t:'look',look:5});A.equal(L(),'5,3')}
 // pause keeps the clock
 {const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const l=t.view('token-0000').left;t.handle('c0',{t:'pause'});run(t,99000);t.handle('c0',{t:'pause'});A(Math.abs(t.view('token-0000').left-l)<300)}
 // save/restore mid-hand

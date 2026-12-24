@@ -1,0 +1,2 @@
+# GitHub Pages: only what the game needs. Jekyll fills in the commit in version.json.
+exclude: [src, test, tools, build.py, server.js, README.md, LICENSE]

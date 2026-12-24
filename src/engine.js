@@ -144,6 +144,7 @@ var Holdem = (() => {
         case 'start': if (host && (S.phase === 'lobby' || S.phase === 'gameover')) this.start(cid); break;
         case 'cfg': if (host) { const c = cleanCfg(m.cfg, S.nextCfg || S.cfg); if (this.inHand || S.phase === 'over') S.nextCfg = c; else this.useCfg(c); this.say('info', -1, 'The host changed the settings'); } break;
         case 'bot': if (host) this.addBot(cid, m.lang); break;
+        case 'look': if (Number.isInteger(m.look) && m.look >= 0 && m.look < 9 && !S.players.some(q => q !== p && q.look === m.look)) p.look = m.look; break;
         case 'botlang': if (host && S.phase === 'lobby') for (const b of S.players) if (b.bot) { b.name = ''; b.name = this.botName(b.look, m.lang); } break; // the host changed language before the game
         case 'kick': { const q = this.at(m.seat); if (host && q && q !== p) { for (const [c, id] of this.conns) if (id === q.id) { this.out(c, { t: 'err', fatal: true, m: 'The host removed you from the room.' }); this.conns.delete(c); } if (!q.bot) S.banned.push(q.id); this.remove(q); } break; }
         case 'pause': if (host) { S.paused = !S.paused; this.say('info', -1, S.paused ? 'Game paused' : 'Game resumed'); } break;
