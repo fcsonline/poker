@@ -2057,7 +2057,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', () => { settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '2c404c4', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = 'c71740e', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead
@@ -2148,7 +2148,8 @@ async function boot() {
     if (prefs.quality === 'mid' && !document.hidden && n++ > 60 && n < 400) { slow += now - prev > 45 && now - prev < 1000 ? 1 : 0; if (slow > 120) { prefs.quality = 'low'; scene.resize(); } } prev = now; requestAnimationFrame(frame); };
   let shape = ''; const room = () => { // where the controls are. Buttons are only made again when the layout really changes: phones report several sizes while turning, and a tap on a button that is being replaced is lost
     const H = innerHeight, tall = innerWidth <= H, now = `${tall} ${compact()}`; if (now !== shape) { shape = now; actSig = ''; if (V) { drawMe(); drawInfo(); buildTools(); } }
-    scene.setSafe(tall ? { top: H < 700 ? 108 : 122, bottom: Math.min(230, H * .295), left: 0, right: 0 } : compact() ? { top: 84, bottom: 84, left: 62, right: $('#tools').offsetWidth > 60 && !$('#tools .no') ? 144 : 96 } : { top: 132, bottom: 172, left: 24, right: 24 }); scene.resize(); };
+    const beside = Math.min(innerWidth * .19, $('#tools').offsetWidth > 60 && !$('#tools .no') ? 144 : 96); // the same on both sides, so the table is centred above the cards
+    scene.setSafe(tall ? { top: H < 700 ? 108 : 122, bottom: Math.min(230, H * .295), left: 0, right: 0 } : compact() ? { top: 84, bottom: 84, left: beside, right: beside } : { top: 132, bottom: 172, left: 24, right: 24 }); scene.resize(); };
   relayout = room; addEventListener('resize', room); compactQ.addEventListener('change', room); room();
   const settle = () => { if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; if (scrollX || scrollY) scrollTo(0, 0); room(); const u = $('#ui'); u.style.transform = 'translateZ(0)'; requestAnimationFrame(() => requestAnimationFrame(() => { u.style.transform = ''; })); }; // some phones keep the old touch areas or a shifted page after turning or typing
   for (const [t, n] of [[window, 'orientationchange'], [document, 'focusout']]) t.addEventListener(n, () => { setTimeout(settle, 350); setTimeout(settle, 900); });
