@@ -15,7 +15,7 @@ const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const touch = matchMedia('(pointer: coarse)').matches, compactQ = matchMedia('(max-aspect-ratio: 1/1), (max-height: 520px)'), compact = () => compactQ.matches;
 setLang(store.get('lang'));
-const prefs = { sound: 1, four: false, knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
+const prefs = { sound: 1, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
 
 const cardEl = (c, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', SUIT_PATH[c & 3]); s.append(p);
   return el('div', { class: 'card ' + cls, role: 'img', 'aria-label': tr('{0} of ' + ['spades', 'hearts', 'diamonds', 'clubs'][c & 3], RANK[c >> 2]), css: { '--k': SUIT_COLORS[prefs.four ? 1 : 0][c & 3] } }, el('b', {}, RANK[c >> 2]), s); };
@@ -363,6 +363,7 @@ function drawSettings() {
   const look = () => { const mine = mePlayer()?.look ?? me?.look;
     return [block('Your player', 'Everyone at the table sees it', el('div', { class: 'faces', role: 'radiogroup' }, ...Array.from({ length: 9 }, (_, i) => { const by = V.players.find(p => p.look === i && p.seat !== V.you); return btn(by ? el('span', {}, raw(by.name)) : '', () => { store.set('look', i); if (me) me.look = i; net.send({ t: 'look', look: i }); }, '', { role: 'radio', 'aria-checked': String(i === mine), 'aria-label': tr('Player {0}', i + 1), disabled: !!by, 'data-f': 'l' + i, css: { '--n': i } }); }))),
       block('Table felt', 'Only on your screen', el('div', { class: 'opts', role: 'radiogroup' }, ...FELTS.map(([c, n]) => btn('', () => pref('felt', c), 'felt', { role: 'radio', 'aria-checked': String(prefs.felt === c), 'aria-label': n, title: n, 'data-f': c, css: { '--s': c } })))),
+      block('Room lights', 'Dimmer makes the table stand out', radio('r', [['low', 'Dim'], ['mid', 'Soft'], ['high', 'Bright']], prefs.room, x => pref('room', x))),
       line('Four colours', 'Blue diamonds, green clubs', toggle('four', 'Four colours', prefs.four, x => pref('four', x)))]; };
   const sound = () => { const others = V.players.filter(p => p.voice && p.seat !== V.you);
     return [block('Sound', 'Chips, cards and your turn', radio('s', [[0, 'Off'], [.45, 'Quiet'], [1, 'Loud']], prefs.sound, x => { pref('sound', x); audio.wake(); audio.bet(.8, 0); })),

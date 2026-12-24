@@ -117,16 +117,23 @@ function createScene(THREE, canvas, prefs) {
   const dust = (() => { const n = 90, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (rand() - .5) * 13; p[i * 3 + 1] = 1.6 + rand() * 4.6; p[i * 3 + 2] = (rand() - .5) * 9; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, size: .11, color: '#ffd58a', transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); o.frustumCulled = false; scene.add(o); return o; })();
 
   // ---------- table
+  // The room steps back while people play: less light, colour and contrast for everything around the table, nothing for
+  // the table, the players, the cards or the chips. x: share that is left; y: colour that is left.
+  const calmRoom = { value: new THREE.Vector2(1, 1) }, CALM = { low: [.3, .5], mid: [.5, .66], high: [1, 1] };
+  { const soften = m => { if (m.userData.soft) return; m.userData.soft = true; m.onBeforeCompile = m.blending === THREE.AdditiveBlending ? sh => { sh.uniforms.calmRoom = calmRoom; sh.fragmentShader = 'uniform vec2 calmRoom;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= calmRoom.x;\n#include <tonemapping_fragment>'); }
+      : sh => { sh.uniforms.calmRoom = calmRoom; sh.fragmentShader = 'uniform vec2 calmRoom;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(vec3(.007, .010, .017), mix(vec3(dot(gl_FragColor.rgb, vec3(.3, .59, .11))), gl_FragColor.rgb, calmRoom.y), calmRoom.x);\n#include <tonemapping_fragment>'); }; };
+    scene.traverse(o => { if (o.material) for (const m of [o.material].flat()) soften(m); }); }
+  const gilt = gloss(GOLD, .24, 1.9, { metalness: 1 });
   const firstTablePart = scene.children.length;
   const ring = (a, b, hole) => { const s = new THREE.Shape(); s.absellipse(0, 0, a, b, 0, TAU); if (hole) { const h = new THREE.Path(); h.absellipse(0, 0, hole[0], hole[1], 0, TAU, true); s.holes.push(h); } return s; };
   const flat = (shape, depth, bevel, m, y) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: !!bevel, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 64 }); g.rotateX(-Math.PI / 2); return mesh(g, m, 0, y, 0); };
   { // padded rail: a tube swept around the ellipse
     const N = 160, K = 16, p = [], ix = []; for (let i = 0; i <= N; i++) { const a = i / N * TAU, nx = Math.cos(a) * RZ, nz = Math.sin(a) * RX, l = Math.hypot(nx, nz); for (let k = 0; k <= K; k++) { const b = k / K * TAU, o = .25 + Math.cos(b) * .27; p.push(Math.cos(a) * RX + nx / l * o, Math.sin(b) * .14, Math.sin(a) * RZ + nz / l * o); if (i < N && k < K) { const q = i * (K + 1) + k; ix.push(q, q + 1, q + K + 1, q + 1, q + K + 2, q + K + 1); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); mesh(g, gloss('#6e202c', .3, .75, { side: THREE.DoubleSide }), 0, TOP + .02, 0);
-    for (const k of [0, .53]) { const q = [], a = RX + k, b = RZ + k; for (let i = 0; i < 128; i++) q.push(V3(Math.cos(i / 128 * TAU) * a, TOP + (k ? -.02 : .06), Math.sin(i / 128 * TAU) * b)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, true), 200, k ? .05 : .042, 8, true), brass, 0, 0, 0); }
-    const studs = []; for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, nx = Math.cos(a) * RZ, nz = Math.sin(a) * RX, l = Math.hypot(nx, nz); studs.push([Math.cos(a) * RX + nx / l * .42, TOP + .13, Math.sin(a) * RZ + nz / l * .42]); } lots(new THREE.SphereGeometry(.032, 10, 6), brass, studs); }
+    for (const k of [0, .53]) { const q = [], a = RX + k, b = RZ + k; for (let i = 0; i < 128; i++) q.push(V3(Math.cos(i / 128 * TAU) * a, TOP + (k ? -.02 : .06), Math.sin(i / 128 * TAU) * b)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, true), 200, k ? .05 : .042, 8, true), gilt, 0, 0, 0); }
+    const studs = []; for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, nx = Math.cos(a) * RZ, nz = Math.sin(a) * RX, l = Math.hypot(nx, nz); studs.push([Math.cos(a) * RX + nx / l * .42, TOP + .13, Math.sin(a) * RZ + nz / l * .42]); } lots(new THREE.SphereGeometry(.032, 10, 6), gilt, studs); }
   flat(ring(RX + .1, RZ + .1), .2, 0, darkWood, TOP - .24);
-  mesh(cyl(.7, 1.3, TOP - .2, 32), darkWood, 0, (TOP - .2) / 2, 0).scale.set(1.7, 1, 1); mesh(cyl(1.7, 1.8, .14, 40), lacquer, 0, .08, 0).scale.set(1.5, 1, 1); for (const [R, y] of [[1.72, .16], [1.24, .24], [.74, TOP - .32]]) { const t = mesh(new THREE.TorusGeometry(R, .04, 8, 60), brass, 0, y, 0, scene, false); t.rotation.x = Math.PI / 2; t.scale.set(R > 1.5 ? 1.5 : 1.7, 1, 1); }
+  mesh(cyl(.7, 1.3, TOP - .2, 32), darkWood, 0, (TOP - .2) / 2, 0).scale.set(1.7, 1, 1); mesh(cyl(1.7, 1.8, .14, 40), lacquer, 0, .08, 0).scale.set(1.5, 1, 1); for (const [R, y] of [[1.72, .16], [1.24, .24], [.74, TOP - .32]]) { const t = mesh(new THREE.TorusGeometry(R, .04, 8, 60), gilt, 0, y, 0, scene, false); t.rotation.x = Math.PI / 2; t.scale.set(R > 1.5 ? 1.5 : 1.7, 1, 1); }
   const feltMat = mat('#fff', { roughness: .98 }); let feltTex;
   function setFelt(color) { feltTex?.dispose(); feltTex = paint(1880, 1100, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 100, w / 2, h / 2, w * .55); const c = new THREE.Color(color), d = c.clone().multiplyScalar(.74); gr.addColorStop(0, '#' + c.clone().lerp(new THREE.Color('#fff'), .06).getHexString()); gr.addColorStop(1, '#' + d.getHexString()); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,255,255,.035)'; for (let i = 0; i < 9000; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
@@ -280,9 +287,10 @@ function createScene(THREE, canvas, prefs) {
   }
   function aim(dt) {
     let e, l = CENTER, f = { d: 1, x: 0, y: 0 };
-    if (orbit) { const t = clock * .05, a = w / h; e = V3(Math.sin(t) * 7.6, 4.7, Math.cos(t) * 3.2 + 6.8); l = V3(a > 1.2 ? -2.4 : 0, 2.1, a > 1.2 ? 0 : .6); }
+    if (orbit) { const t = clock * .05, a = w / h; e = V3(Math.sin(t) * 7.6, 4.7, Math.cos(t) * 3.2 + 6.8); l = V3(a > 1.2 ? h < 520 ? -4.4 : -2.4 : 0, 2.1, a > 1.2 ? 0 : .6); }
     else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const close = cur && !tall && (cur.results?.some(r => r.cards) || cur.players?.some(p => p.shown && p.inHand && p.seat !== cur.you)) ? .965 : 1; focus += (close - focus) * (calm ? 1 : Math.min(1, dt * 1.6)); const d = f.d * camAng.zoom * focus; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
     const k = calm ? 1 : 1 - Math.exp(-dt * 3.2); eye.lerp(e, k); look.lerp(l, k); shift.x += (f.x - shift.x) * k; shift.y += (f.y - shift.y) * k;
+    { const [x, y] = orbit ? [.86, .9] : CALM[prefs.room] || CALM.mid, k = calm ? 1 : Math.min(1, dt * 1.5), v = calmRoom.value; v.x += (x - v.x) * k; v.y += (y - v.y) * k; }
     ceil.visible = shade.visible = eye.y < H - .5; dust.visible = orbit; camera.setViewOffset(w, h, -shift.x, -shift.y, w, h);
     camera.position.copy(eye); camera.lookAt(look);
   }

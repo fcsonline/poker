@@ -204,9 +204,9 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 @media (max-height:520px) and (min-aspect-ratio:1/1){#me{--cw:52px!important}
  .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{width:92px}#mine .nm{font-size:13px}#mine .ch{font-size:14px}#mine .do{font-size:13px}#acts{--h:48px}.btns button{font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
  #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#top{padding-top:calc(4px + env(safe-area-inset-top))}#tools{display:grid;gap:2px 4px;grid-template-rows:repeat(4,44px);grid-auto-flow:column;direction:rtl;justify-items:start}#tools button{direction:ltr;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#hole{position:relative}#dock{display:flex;gap:4px;position:absolute;right:calc(100% + 10px);bottom:0;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}.wait{flex-wrap:nowrap;gap:6px}.wait button{padding:0 9px;font-size:14px;line-height:1.15}#me{z-index:3}#talk{top:8px;right:108px;height:calc(100dvh - 90px)}
- #home{padding:14px 20px;gap:8px}#home h1 svg{height:34px;width:auto}#lang{left:calc(clamp(16px,5vw,72px) + min(380px,100vw - 32px) + 12px)}#home p{display:none}#home input{height:44px}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
+ #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px}#home h1,#msg{grid-column:1/-1}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 3}#home .join2{display:contents}#home .join2 button,#practice{grid-column:span 2;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/5/auto/span 2;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/5}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
  #settings .dh{grid-template-columns:minmax(0,1fr) auto;padding:8px 16px 6px}#settings h2{display:none}#settings .tabs{grid-area:1/1}#settings .df{padding:8px 16px}}
-@media (max-height:359px) and (min-aspect-ratio:1/1){#home{padding:8px 18px;gap:5px}#tools{grid-template-rows:repeat(3,44px)}}
+@media (max-height:359px) and (min-aspect-ratio:1/1){#home{padding:14px 20px 16px;gap:12px}#tools{grid-template-rows:repeat(3,44px)}}
 @media (max-width:640px) and (min-aspect-ratio:1/1) and (max-height:520px){#sizer .l{grid-template-columns:40px minmax(0,1fr) 40px 58px;gap:6px}#sizer .q{gap:3px}#sizer .q button{font-size:12px;white-space:nowrap}}
 @media (max-width:430px) and (max-aspect-ratio:1/1){body:not(.docked) #tools [data-i=cards]{display:none}}
 </style>
@@ -901,6 +901,8 @@ const TEXTS = [
   ['Experimental', 'Expérimental', 'Experimental', 'Sperimentale', 'Experimental'],
   ['Knock on the real table when it\'s your turn.', 'Toquez sur la vraie table à votre tour.', 'Golpea la mesa real en tu turno.', 'Bussa sul tavolo vero nel tuo turno.', 'Pica a la taula real en el teu torn.'],
   ['This feature is still being tested. It can miss your knocks, or check when you didn\'t mean to. It never folds, calls or bets.', 'Cette fonction est encore en test. Elle peut rater vos coups, ou faire parole sans que vous le vouliez. Elle ne se couche, ne suit et ne mise jamais.', 'Esta función aún está en pruebas. Puede no notar tus golpes, o pasar sin que quieras. Nunca se retira, iguala ni apuesta.', 'Questa funzione è ancora in prova. Può non sentire i colpi, o fare check quando non vuoi. Non passa, non vede e non punta mai.', 'Aquesta funció encara està en proves. Pot no notar els teus cops, o passar sense que vulguis. Mai no es retira, iguala ni aposta.'],
+  ['Room lights', 'Lumière de la salle', 'Luces de la sala', 'Luci della sala', 'Llums de la sala'], ['Dimmer makes the table stand out', 'Plus sombre, la table ressort mieux', 'Con menos luz, la mesa destaca más', 'Con meno luce, il tavolo risalta di più', 'Amb menys llum, la taula destaca més'],
+  ['Dim', 'Faible', 'Tenue', 'Bassa', 'Tènue'], ['Soft', 'Douce', 'Suave', 'Morbida', 'Suau'], ['Bright', 'Vive', 'Viva', 'Viva', 'Viva'],
   // version
   ['What\'s new', 'Nouveautés', 'Novedades', 'Novità', 'Novetats'],
   ['Version {0}', 'Version {0}', 'Versión {0}', 'Versione {0}', 'Versió {0}'],
@@ -1138,6 +1140,7 @@ function createKnock({ sound, shared, onDouble, onKnock }) { // shared(): the mi
 /* What's new, shown in the game. Newest first: [date, [English, French, Spanish, Italian, Catalan], …more changes that day]. */
 const NEWS = [
   ['2026-12-24',
+    ['Softer room while you play, so the table stands out. Change it in Settings, Look', 'Salle plus douce pendant le jeu, pour faire ressortir la table. À régler dans Réglages, Aspect', 'Sala más suave mientras juegas, para que destaque la mesa. Se cambia en Ajustes, Aspecto', 'Sala più morbida mentre giochi, così il tavolo risalta. Si cambia in Impostazioni, Aspetto', 'Sala més suau mentre jugues, perquè destaqui la taula. Es canvia a Configuració, Aspecte'],
     ['Tap the box with the blinds for statistics of the whole game. When it ends, a summary opens by itself', 'Touchez l\'encadré des blinds pour les statistiques de la partie. À la fin, un résumé s\'ouvre tout seul', 'Toca el recuadro de las ciegas para ver las estadísticas de la partida. Al acabar se abre un resumen', 'Tocca il riquadro dei bui per le statistiche della partita. Alla fine si apre un riepilogo', 'Toca el requadre de les cegues per veure les estadístiques de la partida. En acabar s\'obre un resum'],
     ['Previous hands are easier to follow, street by street', 'Les mains précédentes se lisent mieux, tour par tour', 'Las manos anteriores se siguen mejor, calle por calle', 'Le mani precedenti si seguono meglio, giro per giro', 'Les mans anteriors se segueixen millor, carrer per carrer'],
     ['A kicker that breaks a tie is marked in blue', 'Un kicker qui départage est marqué en bleu', 'El kicker que desempata se marca en azul', 'Il kicker che decide è segnato in blu', 'El kicker que desempata es marca en blau'],
@@ -1437,16 +1440,23 @@ function createScene(THREE, canvas, prefs) {
   const dust = (() => { const n = 90, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (rand() - .5) * 13; p[i * 3 + 1] = 1.6 + rand() * 4.6; p[i * 3 + 2] = (rand() - .5) * 9; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, size: .11, color: '#ffd58a', transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); o.frustumCulled = false; scene.add(o); return o; })();
 
   // ---------- table
+  // The room steps back while people play: less light, colour and contrast for everything around the table, nothing for
+  // the table, the players, the cards or the chips. x: share that is left; y: colour that is left.
+  const calmRoom = { value: new THREE.Vector2(1, 1) }, CALM = { low: [.3, .5], mid: [.5, .66], high: [1, 1] };
+  { const soften = m => { if (m.userData.soft) return; m.userData.soft = true; m.onBeforeCompile = m.blending === THREE.AdditiveBlending ? sh => { sh.uniforms.calmRoom = calmRoom; sh.fragmentShader = 'uniform vec2 calmRoom;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= calmRoom.x;\n#include <tonemapping_fragment>'); }
+      : sh => { sh.uniforms.calmRoom = calmRoom; sh.fragmentShader = 'uniform vec2 calmRoom;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = mix(vec3(.007, .010, .017), mix(vec3(dot(gl_FragColor.rgb, vec3(.3, .59, .11))), gl_FragColor.rgb, calmRoom.y), calmRoom.x);\n#include <tonemapping_fragment>'); }; };
+    scene.traverse(o => { if (o.material) for (const m of [o.material].flat()) soften(m); }); }
+  const gilt = gloss(GOLD, .24, 1.9, { metalness: 1 });
   const firstTablePart = scene.children.length;
   const ring = (a, b, hole) => { const s = new THREE.Shape(); s.absellipse(0, 0, a, b, 0, TAU); if (hole) { const h = new THREE.Path(); h.absellipse(0, 0, hole[0], hole[1], 0, TAU, true); s.holes.push(h); } return s; };
   const flat = (shape, depth, bevel, m, y) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: !!bevel, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 64 }); g.rotateX(-Math.PI / 2); return mesh(g, m, 0, y, 0); };
   { // padded rail: a tube swept around the ellipse
     const N = 160, K = 16, p = [], ix = []; for (let i = 0; i <= N; i++) { const a = i / N * TAU, nx = Math.cos(a) * RZ, nz = Math.sin(a) * RX, l = Math.hypot(nx, nz); for (let k = 0; k <= K; k++) { const b = k / K * TAU, o = .25 + Math.cos(b) * .27; p.push(Math.cos(a) * RX + nx / l * o, Math.sin(b) * .14, Math.sin(a) * RZ + nz / l * o); if (i < N && k < K) { const q = i * (K + 1) + k; ix.push(q, q + 1, q + K + 1, q + 1, q + K + 2, q + K + 1); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); mesh(g, gloss('#6e202c', .3, .75, { side: THREE.DoubleSide }), 0, TOP + .02, 0);
-    for (const k of [0, .53]) { const q = [], a = RX + k, b = RZ + k; for (let i = 0; i < 128; i++) q.push(V3(Math.cos(i / 128 * TAU) * a, TOP + (k ? -.02 : .06), Math.sin(i / 128 * TAU) * b)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, true), 200, k ? .05 : .042, 8, true), brass, 0, 0, 0); }
-    const studs = []; for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, nx = Math.cos(a) * RZ, nz = Math.sin(a) * RX, l = Math.hypot(nx, nz); studs.push([Math.cos(a) * RX + nx / l * .42, TOP + .13, Math.sin(a) * RZ + nz / l * .42]); } lots(new THREE.SphereGeometry(.032, 10, 6), brass, studs); }
+    for (const k of [0, .53]) { const q = [], a = RX + k, b = RZ + k; for (let i = 0; i < 128; i++) q.push(V3(Math.cos(i / 128 * TAU) * a, TOP + (k ? -.02 : .06), Math.sin(i / 128 * TAU) * b)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, true), 200, k ? .05 : .042, 8, true), gilt, 0, 0, 0); }
+    const studs = []; for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, nx = Math.cos(a) * RZ, nz = Math.sin(a) * RX, l = Math.hypot(nx, nz); studs.push([Math.cos(a) * RX + nx / l * .42, TOP + .13, Math.sin(a) * RZ + nz / l * .42]); } lots(new THREE.SphereGeometry(.032, 10, 6), gilt, studs); }
   flat(ring(RX + .1, RZ + .1), .2, 0, darkWood, TOP - .24);
-  mesh(cyl(.7, 1.3, TOP - .2, 32), darkWood, 0, (TOP - .2) / 2, 0).scale.set(1.7, 1, 1); mesh(cyl(1.7, 1.8, .14, 40), lacquer, 0, .08, 0).scale.set(1.5, 1, 1); for (const [R, y] of [[1.72, .16], [1.24, .24], [.74, TOP - .32]]) { const t = mesh(new THREE.TorusGeometry(R, .04, 8, 60), brass, 0, y, 0, scene, false); t.rotation.x = Math.PI / 2; t.scale.set(R > 1.5 ? 1.5 : 1.7, 1, 1); }
+  mesh(cyl(.7, 1.3, TOP - .2, 32), darkWood, 0, (TOP - .2) / 2, 0).scale.set(1.7, 1, 1); mesh(cyl(1.7, 1.8, .14, 40), lacquer, 0, .08, 0).scale.set(1.5, 1, 1); for (const [R, y] of [[1.72, .16], [1.24, .24], [.74, TOP - .32]]) { const t = mesh(new THREE.TorusGeometry(R, .04, 8, 60), gilt, 0, y, 0, scene, false); t.rotation.x = Math.PI / 2; t.scale.set(R > 1.5 ? 1.5 : 1.7, 1, 1); }
   const feltMat = mat('#fff', { roughness: .98 }); let feltTex;
   function setFelt(color) { feltTex?.dispose(); feltTex = paint(1880, 1100, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 100, w / 2, h / 2, w * .55); const c = new THREE.Color(color), d = c.clone().multiplyScalar(.74); gr.addColorStop(0, '#' + c.clone().lerp(new THREE.Color('#fff'), .06).getHexString()); gr.addColorStop(1, '#' + d.getHexString()); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,255,255,.035)'; for (let i = 0; i < 9000; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
@@ -1600,9 +1610,10 @@ function createScene(THREE, canvas, prefs) {
   }
   function aim(dt) {
     let e, l = CENTER, f = { d: 1, x: 0, y: 0 };
-    if (orbit) { const t = clock * .05, a = w / h; e = V3(Math.sin(t) * 7.6, 4.7, Math.cos(t) * 3.2 + 6.8); l = V3(a > 1.2 ? -2.4 : 0, 2.1, a > 1.2 ? 0 : .6); }
+    if (orbit) { const t = clock * .05, a = w / h; e = V3(Math.sin(t) * 7.6, 4.7, Math.cos(t) * 3.2 + 6.8); l = V3(a > 1.2 ? h < 520 ? -4.4 : -2.4 : 0, 2.1, a > 1.2 ? 0 : .6); }
     else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const close = cur && !tall && (cur.results?.some(r => r.cards) || cur.players?.some(p => p.shown && p.inHand && p.seat !== cur.you)) ? .965 : 1; focus += (close - focus) * (calm ? 1 : Math.min(1, dt * 1.6)); const d = f.d * camAng.zoom * focus; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
     const k = calm ? 1 : 1 - Math.exp(-dt * 3.2); eye.lerp(e, k); look.lerp(l, k); shift.x += (f.x - shift.x) * k; shift.y += (f.y - shift.y) * k;
+    { const [x, y] = orbit ? [.86, .9] : CALM[prefs.room] || CALM.mid, k = calm ? 1 : Math.min(1, dt * 1.5), v = calmRoom.value; v.x += (x - v.x) * k; v.y += (y - v.y) * k; }
     ceil.visible = shade.visible = eye.y < H - .5; dust.visible = orbit; camera.setViewOffset(w, h, -shift.x, -shift.y, w, h);
     camera.position.copy(eye); camera.lookAt(look);
   }
@@ -1677,7 +1688,7 @@ const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const touch = matchMedia('(pointer: coarse)').matches, compactQ = matchMedia('(max-aspect-ratio: 1/1), (max-height: 520px)'), compact = () => compactQ.matches;
 setLang(store.get('lang'));
-const prefs = { sound: 1, four: false, knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
+const prefs = { sound: 1, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
 
 const cardEl = (c, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', SUIT_PATH[c & 3]); s.append(p);
   return el('div', { class: 'card ' + cls, role: 'img', 'aria-label': tr('{0} of ' + ['spades', 'hearts', 'diamonds', 'clubs'][c & 3], RANK[c >> 2]), css: { '--k': SUIT_COLORS[prefs.four ? 1 : 0][c & 3] } }, el('b', {}, RANK[c >> 2]), s); };
@@ -2025,6 +2036,7 @@ function drawSettings() {
   const look = () => { const mine = mePlayer()?.look ?? me?.look;
     return [block('Your player', 'Everyone at the table sees it', el('div', { class: 'faces', role: 'radiogroup' }, ...Array.from({ length: 9 }, (_, i) => { const by = V.players.find(p => p.look === i && p.seat !== V.you); return btn(by ? el('span', {}, raw(by.name)) : '', () => { store.set('look', i); if (me) me.look = i; net.send({ t: 'look', look: i }); }, '', { role: 'radio', 'aria-checked': String(i === mine), 'aria-label': tr('Player {0}', i + 1), disabled: !!by, 'data-f': 'l' + i, css: { '--n': i } }); }))),
       block('Table felt', 'Only on your screen', el('div', { class: 'opts', role: 'radiogroup' }, ...FELTS.map(([c, n]) => btn('', () => pref('felt', c), 'felt', { role: 'radio', 'aria-checked': String(prefs.felt === c), 'aria-label': n, title: n, 'data-f': c, css: { '--s': c } })))),
+      block('Room lights', 'Dimmer makes the table stand out', radio('r', [['low', 'Dim'], ['mid', 'Soft'], ['high', 'Bright']], prefs.room, x => pref('room', x))),
       line('Four colours', 'Blue diamonds, green clubs', toggle('four', 'Four colours', prefs.four, x => pref('four', x)))]; };
   const sound = () => { const others = V.players.filter(p => p.voice && p.seat !== V.you);
     return [block('Sound', 'Chips, cards and your turn', radio('s', [[0, 'Off'], [.45, 'Quiet'], [1, 'Loud']], prefs.sound, x => { pref('sound', x); audio.wake(); audio.bet(.8, 0); })),
@@ -2045,7 +2057,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', () => { settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '6e8b634', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = '2c404c4', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead
