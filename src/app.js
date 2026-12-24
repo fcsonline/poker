@@ -117,14 +117,17 @@ const QUICK = ['Nice hand', 'Good luck', 'Wow', 'I knew it', 'Hurry up', 'Thank 
 $('#lang').onchange = e => chooseLang(e.target.value);
 // ---------- experimental: two knocks on the real table are a check
 var knock = createKnock({ sound: audio, shared: () => voice.on && voice.mic ? voice.track() : null, onKnock: () => knockSay('One knock…'), onDouble: first => {
-  knockSay('Two knocks!'); if ($('#settings').open || document.querySelector('dialog[open]') || !V?.legal || veiled() || first < turnAt + 500) return; // only knocks made on your turn count, and they never fold, call or bet
+  knockSay('Two knocks!'); if ($('#settings').open || document.querySelector('dialog[open]') || !V?.legal || veiled() || first < turnAt + 250) return; // only knocks made on your turn count, and they never fold, call or bet
   if (V.legal.check) { toast('Two knocks: you check.'); act('check'); } else toast('You can\'t check now, there is a bet to call.'); } });
 let turnAt = 0, knockT; const knockBox = el('div', { class: 'knock' }, el('div', { class: 'bar' }, el('i')), el('span', { role: 'status' }));
 function knockSay(t) { const s = knockBox.lastChild; s.textContent = tr(t); s.className = t === 'Two knocks!' ? 'yes' : ''; clearTimeout(knockT); knockT = setTimeout(knockIdle, 1600); }
 function knockIdle() { const s = knockBox.lastChild; s.className = knock.problem ? 'bad' : ''; s.textContent = tr(knock.problem || 'Put the phone on the table and knock twice.'); }
-setInterval(() => { if (!knockBox.isConnected) return; knockBox.firstChild.firstChild.style.transform = `scaleX(${knock.meter()})`; if (knock.problem && knockBox.lastChild.className !== 'bad') knockIdle(); }, 60);
-setInterval(() => { if (knock.running && knock.uses('sound') && knock.from !== undefined && knock.from !== (voice.on && voice.mic ? voice.track() : null)) knockStart(); }, 1000); // joining or leaving the voice chat changes the microphone
-const knockStart = () => knock.start(prefs.knock, prefs.knockLevel).then(knockIdle);
+let knockMeter = 0; function knockSync() { // the sensors only work on your turn, or while you test them in Settings
+  const test = $('#settings').open && knockBox.isConnected, turn = !!V?.legal && V.turn === V.you && !veiled(); knock.listen(!document.hidden && (test || turn));
+  if (knock.running && knock.uses('sound') && knock.from !== undefined && knock.from !== (voice.on && voice.mic ? voice.track() : null)) knockStart(); // joining or leaving the voice chat changes the microphone
+  if (test && !knockMeter) knockMeter = setInterval(() => { if (!$('#settings').open || !knockBox.isConnected) { clearInterval(knockMeter); knockMeter = 0; return knockSync(); } knockBox.firstChild.firstChild.style.transform = `scaleX(${knock.meter()})`; if (knock.problem && knockBox.lastChild.className !== 'bad') knockIdle(); }, 60); }
+document.addEventListener('visibilitychange', knockSync); $('#settings').addEventListener('close', knockSync);
+const knockStart = () => knock.start(prefs.knock, prefs.knockLevel).then(() => { knockIdle(); knockSync(); });
 addEventListener('click', () => { if (V && prefs.knock !== 'off' && !knock.running && !knock.problem) knockStart(); }); // iPhones need a tap before they share the motion sensor
 for (const e of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(e, x => { if (x.pointerType !== 'mouse' || e !== 'pointermove') knock.block(450); }, { passive: true, capture: true });
 let toastT; function toast(t) { $('#toast').textContent = trMessage(t); $('#toast').hidden = !t; clearTimeout(toastT); if (t) toastT = setTimeout(() => $('#toast').hidden = true, 4200); }
@@ -156,11 +159,11 @@ function onView(v) {
   if (prev && (prev.isHost !== v.isHost || prev.paused !== v.paused || prev.phase !== v.phase)) buildTools();
   scene?.sync(v); voice.sync(v.players, v.you); if (prev && !first) for (const p of v.players) { const was = prev.players.find(q => q.seat === p.seat); if (was && !!was.voice !== !!p.voice && p.seat !== v.you && voice.on) audio.play(p.voice ? 'join' : 'leave', { vary: 0 }); }
   for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check' || e.a === 'allin') audio[e.a](side); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
-  if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; turnAt = performance.now(); sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn', { at: .25, vary: 0 }); if (touch && navigator.vibrate?.(70)) knock.block(400); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
-  drawInfo(); drawLobby(); drawTags(); drawMe(prev); record(v, prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty) drawSettings();
+  if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; turnAt = performance.now(); sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn', { at: .25, vary: 0 }); if (touch && navigator.vibrate?.(70)) knock.block(180); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
+  drawInfo(); drawLobby(); drawTags(); drawMe(prev); record(v, prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty) drawSettings(); knockSync();
 }
 const veiled = () => !!V?.paused && !['lobby', 'gameover', 'wait'].includes(V.phase); // a pause hides cards and chips from everyone, so nobody can use it to study the hand
-const act = (a, to) => { if (V?.legal) { net.send({ t: 'act', a, to, turnId: V.turnId }); V.legal = null; drawMe(); } };
+const act = (a, to) => { if (V?.legal) { net.send({ t: 'act', a, to, turnId: V.turnId }); V.legal = null; drawMe(); knockSync(); } };
 const mePlayer = () => V?.players.find(p => p.seat === V.you);
 const clockText = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const MODE = { nl: 'No limit', pl: 'Pot limit', fl: 'Fixed limit' };
@@ -319,7 +322,7 @@ function drawSettings() {
   D.setAttribute('aria-label', tr('Settings'));
   D.replaceChildren(el('div', { class: 'dh' }, el('h2', {}, 'Settings'), btn('Close', () => D.close())), el('div', { class: 'db' }, el('div', { class: 'tabs', role: 'tablist' }, T('rules', 'Game rules'), T('mine', 'My screen')), tab === 'rules' ? rules : mine),
     tab === 'rules' ? el('div', { class: 'df' }, el('span', {}, !host ? 'Only the host can change the rules.' : mid ? 'Changes start with the next hand. Starting chips apply to new players and buy-ins.' : 'You can change these later too.'), host ? btn('Save rules', () => { const rest = document.activeElement; rest?.blur?.(); net.send({ t: 'cfg', cfg: draft }); settingsDirty = false; D.close(); toast('Settings saved'); }, 'go') : null) : el('div', { class: 'df' }, el('span', {}, 'These only change your own screen.')));
-  D.querySelector('.db').scrollTop = scroll;
+  D.querySelector('.db').scrollTop = scroll; knockSync();
 }
 $('#settings').addEventListener('close', () => { settingsDirty = false; });
 function openRanks() { const C = s => s.split(' ').map(x => '23456789TJQKA'.indexOf(x[0]) * 4 + 'shdc'.indexOf(x[1])), D = $('#ranks'); D.setAttribute('aria-label', tr('Hand rankings'));
