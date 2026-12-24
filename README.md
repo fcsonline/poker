@@ -65,3 +65,7 @@ node test/length.test.js      # plays whole games and checks the planned length 
 | `src/app.js` | Screens, controls and networking |
 | `src/shell.html` | Page and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | App install and offline support |
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The people and sounds are CC0, as described above.
