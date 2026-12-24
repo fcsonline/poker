@@ -101,6 +101,11 @@ var Holdem = (() => {
   const levelsNeeded = (allChips, sb) => { const i = LEVELS.findIndex(l => l * sb * 2 * END_BB >= allChips); return Math.max(1, i < 0 ? LEVELS.length - 1 : i); };
   const minutesPerLevel = (cfg, players) => cfg.total ? cfg.total / (levelsNeeded(cfg.chips * Math.max(2, players), cfg.sb) + .5) : cfg.levelMin;
 
+  // What the table remembers about each player, for the statistics window. Only things everybody could see.
+  const newStats = chips => ({ hands: 0, won: 0, joined: 0, big: 0, seen: 0, seenWon: 0, allin: 0, best: 0, bestName: '', paid: chips });
+  // How well a player's connection does: 0 good, 1 slow, 2 bad, null unknown (or a bot). rtt: their last measured round trip.
+  const health = (p, now) => p.bot ? null : !p.on ? 2 : p.heard === undefined ? null : now - p.heard > 11000 ? 2 : now - p.heard > 6500 || p.rtt > 350 ? p.rtt > 1000 ? 2 : 1 : 0;
+
   class Table {
     constructor(room, out, saved, now = Date.now) {
       this.out = out; this.now = now; this.conns = new Map(); this.ev = [];
@@ -127,7 +132,10 @@ var Holdem = (() => {
     handle(cid, m) {
       if (!m || typeof m !== 'object') return;
       const S = this.S;
-      if (m.t === 'ping') return this.out(cid, { t: 'pong' });
+      if (m.t === 'ping') { // each guest measures its own round trip and tells the table with the next ping
+        const q = S.players.find(x => x.id === this.conns.get(cid)); if (q) { q.heard = this.now(); if (Number.isFinite(m.rtt) && m.rtt >= 0) q.rtt = Math.min(9999, Math.round(m.rtt)); }
+        return this.out(cid, { t: 'pong', n: m.n });
+      }
       if (m.t === 'join') return this.join(cid, m);
       const p = S.players.find(x => x.id === this.conns.get(cid));
       if (!p) return;
@@ -161,7 +169,7 @@ var Holdem = (() => {
         p.gone = false;
         for (const [c, id] of this.conns) if (id === token && c !== cid) { this.conns.delete(c); this.out(c, { t: 'err', fatal: true, m: 'You opened this seat in another tab.' }); }
         if (p.autoSit) p.sit = p.autoSit = false;
-        p.on = true; p.name = name; p.misses = 0;
+        p.on = true; p.name = name; p.misses = 0; delete p.heard; delete p.rtt;
       } else {
         const running = S.phase !== 'lobby';
         const seated = S.players.filter(x => !x.gone).length;
@@ -182,7 +190,7 @@ var Holdem = (() => {
       seat = free.find(i => S.players.every(p => p.seat < i)) ?? free[0];
       const used = S.players.map(p => p.color);
       const p = { bot: false, chips: S.cfg.chips, bet: 0, total: 0, cards: [], inHand: false, folded: false, faced: null, act: '', bank: S.cfg.bank,
-        buys: 0, sit: false, misses: 0, shown: false, color: COLORS.find(c => !used.includes(c)) || COLORS[0], ...o, seat };
+        buys: 0, sit: false, misses: 0, shown: false, color: COLORS.find(c => !used.includes(c)) || COLORS[0], st: newStats(S.cfg.chips), ...o, seat };
       const free9 = Array.from({ length: 9 }, (_, i) => (p.look + i) % 9).filter(l => !S.players.some(q => q.look === l)); // no twins; if the look is taken, prefer a similar body
       p.look = free9.includes(p.look) ? p.look : free9.find(l => isWoman(l) === isWoman(p.look)) ?? free9[0] ?? p.look;
       S.players.push(p); S.players.sort((a, b) => a.seat - b.seat);
@@ -214,13 +222,13 @@ var Holdem = (() => {
       if (S.phase === 'bet' && S.turn === p.seat) this.act(p, 'fold');
       else { p.folded = true; p.act = 'Fold'; if (this.live().length === 1 && S.phase !== 'show') this.foldWin(); }
     }
-    purge() { const S = this.S; S.players = S.players.filter(p => { if (p.gone && !p.bot && S.phase !== 'lobby') S.left[p.id] = { chips: p.chips, buys: p.buys, bank: p.bank }; return !p.gone; }); }
+    purge() { const S = this.S; S.players = S.players.filter(p => { if (p.gone && !p.bot && S.phase !== 'lobby') S.left[p.id] = { chips: p.chips, buys: p.buys, bank: p.bank, st: p.st }; return !p.gone; }); }
     passHost() { const S = this.S, n = S.players.find(p => !p.bot && !p.gone && p.on); S.host = n ? n.id : null; if (n) this.say('info', n.seat, 'is now the host'); }
 
     // ---------- game flow
     useCfg(c) {
       const S = this.S;
-      if (S.phase === 'lobby') for (const p of S.players) { p.chips = c.chips; p.bank = c.bank; }
+      if (S.phase === 'lobby') for (const p of S.players) { p.chips = c.chips; p.bank = c.bank; p.st = newStats(c.chips); }
       if (c.levelMin !== S.cfg.levelMin || c.sb !== S.cfg.sb || !!c.total !== !!S.cfg.total) S.levelStart = this.now();
       const plan = c.total !== S.cfg.total || c.sb !== S.cfg.sb; if (c.total && !S.cfg.total) S.gameStart = this.now(); // set during a game, the time counts from now
       S.cfg = c; S.nextCfg = null; if (plan && S.phase !== 'lobby') { S.autoLevel = 0; this.planLevel(); }
@@ -230,12 +238,13 @@ var Holdem = (() => {
       if (S.players.filter(p => !p.gone).length < 2) return this.out(cid, { t: 'note', m: 'You need at least two players. Invite a friend or add a bot.' });
       if (S.nextCfg) { S.cfg = S.nextCfg; S.nextCfg = null; }
       S.left = {};
-      for (const p of S.players) Object.assign(p, { chips: S.cfg.chips, bank: S.cfg.bank, buys: 0, sit: false, misses: 0 });
+      for (const p of S.players) Object.assign(p, { chips: S.cfg.chips, bank: S.cfg.bank, buys: 0, sit: false, misses: 0, st: newStats(S.cfg.chips) });
       S.levelStart = S.gameStart = this.now(); S.autoLevel = 0; this.planLevel(); S.button = S.players[rnd(S.players.length)].seat; S.hand = 0; S.paused = false;
       this.newHand();
     }
+    stat(p) { return p.st ||= newStats(p.chips + p.total); } // games saved by an older version have none
     canRebuy(p) { const r = this.S.cfg.rebuys; return p.chips === 0 && !this.halfway() && !p.gone && !(p.inHand && this.inHand) && !['lobby', 'gameover'].includes(this.S.phase) && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
-    rebuy(p) { p.chips = this.S.cfg.chips; p.buys++; p.inHand = this.S.phase === 'over' ? p.inHand : false; this.say('info', p.seat, 'bought in again'); }
+    rebuy(p) { p.chips = this.S.cfg.chips; p.buys++; this.stat(p).paid += p.chips; p.inHand = this.S.phase === 'over' ? p.inHand : false; this.say('info', p.seat, 'bought in again'); }
     // With a planned length, each level lasts the time left divided by the levels left. It adapts when chips are added.
     planLevel() { const S = this.S; if (!S.cfg.total) return; const now = this.now(), all = S.players.reduce((s, p) => s + p.chips + p.total, 0) + (S.dead || 0), left = S.gameStart + S.cfg.total * 60000 - now, need = levelsNeeded(all, S.cfg.sb) - S.autoLevel + .5; S.autoAt = now + Math.max(60000, left / Math.max(1, need)); }
     halfway() { const S = this.S; return !!S.cfg.total && this.now() > S.gameStart + S.cfg.total * 30000; } // no more buy-ins or new players after this
@@ -264,7 +273,7 @@ var Holdem = (() => {
       const heads = play.length === 2;
       const sbP = heads ? btn : seq[0], bbP = heads ? seq[0] : seq[1];
       S.sbSeat = sbP.seat; S.bbSeat = bbP.seat;
-      for (const p of play) p.inHand = true;
+      for (const p of play) { p.inHand = true; p.in = false; this.stat(p).hands++; }
       const post = (p, n) => { n = Math.min(n, p.chips); p.chips -= n; p.bet += n; p.total += n; };
       if (S.cfg.ante === 'each') for (const p of play) { const n = Math.min(Math.max(1, Math.round(S.bb / 10)), p.chips); p.chips -= n; p.total += n; }
       post(sbP, S.sb); sbP.act = 'Small blind'; post(bbP, S.bb); bbP.act = 'Big blind';
@@ -315,7 +324,7 @@ var Holdem = (() => {
       if (a === 'raise') { to = Math.round(+to); if (!L.raise || !Number.isFinite(to)) return; to = Math.min(L.max, Math.max(L.min, to)); }
       else if (!['fold', 'check', 'call'].includes(a)) return;
       if (S.inBank) p.bank = Math.max(0, Math.floor((S.deadline - now) / 1000));
-      const put = n => { p.chips -= n; p.bet += n; p.total += n; };
+      const put = n => { p.chips -= n; p.bet += n; p.total += n; if (n > 0 && !p.in) { p.in = true; this.stat(p).joined++; } if (n > 0 && !p.chips) this.stat(p).allin++; };
       if (a === 'fold') { p.folded = true; p.act = 'Fold'; }
       else if (a === 'check') p.act = 'Check';
       else if (a === 'call') { put(L.toCall); p.act = p.chips ? 'Call ' + L.toCall : 'All in'; }
@@ -390,11 +399,13 @@ var Holdem = (() => {
         if (S.open || S.cfg.showAll || p.best.score >= top || res.some(r => r.seat === p.seat)) { p.shown = true; top = Math.max(top, p.best.score); }
         else p.act = 'Muck';
       }
+      for (const p of live) { const t = this.stat(p); t.seen++; if (res.some(r => r.seat === p.seat)) t.seenWon++; if (p.shown && p.best.score > t.best) { t.best = p.best.score; t.bestName = p.best.name; } }
       this.finish(res, 2000 + 900 * (pots.length - 1));
     }
     finish(res, extra) {
       const S = this.S;
       for (const r of res) { const p = this.at(r.seat); p.chips += r.amt; p.won = (p.won || 0) + r.amt; }
+      for (const seat of new Set(res.map(r => r.seat))) { const p = this.at(seat), t = this.stat(p); t.won++; t.big = Math.max(t.big, p.won); }
       S.finalPot = res.reduce((s, r) => s + r.amt, 0);
       for (const p of S.players) { p.bet = 0; p.total = 0; delete p.best; }
       S.dead = 0; S.turn = -1; S.results = res; S.phase = 'over';
@@ -409,6 +420,7 @@ var Holdem = (() => {
     // Call a few times a second.
     tick() {
       const S = this.S, now = this.now(), dt = now - this.last; this.last = now;
+      if (!(now - this.checked < 1000)) { this.checked = now; const h = S.players.map(p => health(p, now)).join(); if (h !== this.healths) { this.healths = h; this.push(); } }
       if (S.paused) { S.wake += dt; S.deadline += S.deadline ? dt : 0; S.turnAt += dt; S.levelStart += dt; S.gameStart += dt; S.autoAt += dt; return; }
       const h = S.players.find(p => p.id === S.host);
       if ((!h && S.players.some(p => !p.bot && p.on)) || (h && !this.keepHost && !h.on && now - h.offAt > 20000 && S.players.some(p => !p.bot && p.on))) { this.passHost(); this.push(); }
@@ -463,10 +475,11 @@ var Holdem = (() => {
         pots: this.inHand && S.street > 0 ? this.pots(p => p.total - p.bet).map(p => p.amt) : [], log: S.log.slice(-30), ev: this.ev,
         legal: me && S.phase === 'bet' && S.turn === me.seat ? this.legal(me) : null, canRebuy: !!me && this.canRebuy(me),
         players: S.players.filter(p => !p.gone || p.inHand).map(p => ({ seat: p.seat, name: p.name, color: p.color, look: p.look, chips: p.chips, bet: p.bet, inHand: p.inHand, folded: p.folded, act: p.act,
-          on: p.on, bot: p.bot, sit: p.sit, bank: p.bank, buys: p.buys, won: p.won || 0, host: p.id === S.host, voice: p.voice || null, n: p.cards.length,
+          on: p.on, bot: p.bot, sit: p.sit, bank: p.bank, buys: p.buys, won: p.won || 0, host: p.id === S.host, voice: p.voice || null, net: p.id === S.host && this.keepHost ? 0 : health(p, now), rtt: p.id === S.host && this.keepHost ? 0 : p.rtt ?? null, st: this.stats(p), n: p.cards.length,
           cards: p.cards.length && (p === me || shown(p)) ? p.cards : null, shown: shown(p) }))
       };
     }
+    stats(p) { const { paid, best, ...t } = this.stat(p); return { ...t, up: p.chips - paid }; }
     push() {
       for (const [cid, id] of this.conns) this.out(cid, { t: 'view', v: this.view(id) });
       this.ev = []; this.onchange?.();
