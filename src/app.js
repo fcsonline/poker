@@ -92,7 +92,7 @@ async function enter(mode, room, name, resumed = false) { // mode: create | join
   try {
     status(mode === 'join' ? 'Joining…' : mode === 'create' ? 'Opening the room…' : '');
     net = mode === 'solo' ? await hostTable(room, false) : SERVER ? await joinServer(room, hello, mode === 'create') : mode === 'create' ? await hostTable(room, true) : await joinPeer(room, hello);
-    if (net.table) { net.send(hello()); if (mode === 'solo') { for (let i = 0; i < 4; i++) net.send({ t: 'bot' }); } }
+    if (net.table) { net.send(hello()); if (mode === 'solo') { for (let i = 0; i < 4; i++) net.send({ t: 'bot', lang: I18N.lang }); } }
     if (mode !== 'solo') { session.set({ mode, room, name }); history.replaceState(null, '', '#' + room); }
     status(''); if (mode === 'create' && !resumed) openSettings();
   } catch (e) { net = null; status(''); say(e.message); }
@@ -112,7 +112,7 @@ let reloading = false; addEventListener('beforeunload', e => { if (!reloading &&
 const say = t => { $('#msg').textContent = trMessage(t); };
 function translatePage() { for (const e of document.querySelectorAll('[data-t]')) e.textContent = tr(e.dataset.t ||= e.textContent); for (const [s, k, t] of [['#name', 'placeholder', 'Name at the table'], ['#room', 'placeholder', 'e.g. FRIDAY-7'], ['#lang', 'aria-label', 'Language'], ['#chat', 'placeholder', 'Say something'], ['#chat', 'aria-label', 'Chat message'], ['#talk', 'aria-label', 'Chat'], ['#stage', 'aria-label', '3D poker room']]) $(s).setAttribute(k, tr(t));
   $('#lang').replaceChildren(...Object.entries(LANGS).map(([k, n]) => el('option', { value: k }, raw(n)))); $('#lang').value = I18N.lang; $('#quick').replaceChildren(...QUICK.map(t => btn(t, () => net?.send({ t: 'chat', m: t })))); }
-function chooseLang(l) { setLang(l); store.set('lang', l); say(''); translatePage(); actSig = ''; if (V) { buildTools(); drawInfo(); drawLobby(); drawTags(); drawMe(); drawLog(); drawBanner(); } }
+function chooseLang(l) { setLang(l); store.set('lang', l); say(''); translatePage(); actSig = ''; if (V?.isHost && V.phase === 'lobby') net?.send({ t: 'botlang', lang: l }); if (V) { buildTools(); drawInfo(); drawLobby(); drawTags(); drawMe(); drawLog(); drawBanner(); } }
 const QUICK = ['Nice hand', 'Good luck', 'Wow', 'I knew it', 'Hurry up', 'Thank you']; // sent in English, shown in each reader's language
 $('#lang').onchange = e => chooseLang(e.target.value);
 let toastT; function toast(t) { $('#toast').textContent = trMessage(t); $('#toast').hidden = !t; clearTimeout(toastT); if (t) toastT = setTimeout(() => $('#toast').hidden = true, 4200); }
@@ -170,7 +170,7 @@ function drawLobby() {
     touch && net?.kind === 'host' && !over && el('p', {}, 'The game runs on your phone, so keep this page open while you play. A computer is the better host if you have one.'),
     el('ul', { id: 'who' }, ...v.players.map(p => el('li', { css: { '--c': p.color } }, el('i'), el('span', {}, raw(p.name)), el('small', {}, [p.host && 'host', p.seat === v.you && 'you', p.bot && 'bot', !p.on && 'offline'].filter(Boolean).map(x => tr(x)).join(', ')), v.isHost && p.seat !== v.you ? btn('Remove', () => net.send({ t: 'kick', seat: p.seat })) : null))),
     v.watchers ? el('p', {}, v.watchers === 1 ? '1 person is watching.' : tr('{0} people are watching.', v.watchers)) : null,
-    v.isHost && v.phase !== 'wait' ? el('div', { class: 'two' }, btn('Add bot', () => net.send({ t: 'bot' }), '', { 'data-k': 'bot', disabled: n >= c.maxPlayers }), btn('Settings', openSettings)) : null,
+    v.isHost && v.phase !== 'wait' ? el('div', { class: 'two' }, btn('Add bot', () => net.send({ t: 'bot', lang: I18N.lang }), '', { 'data-k': 'bot', disabled: n >= c.maxPlayers }), btn('Settings', openSettings)) : null,
     v.phase === 'wait' ? null : v.isHost ? btn(over ? 'Play again' : 'Start game', () => net.send({ t: 'start' }), 'go', { disabled: n < 2, 'data-k': 'start' }) : el('p', {}, 'The host starts the game.')].filter(Boolean));
   if (keep) L.querySelector(`[data-k=${keep}]`)?.focus();
 }

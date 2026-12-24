@@ -7,7 +7,12 @@ var Holdem = (() => {
   const COLORS = ['#ef5b5b','#3f8efc','#f6b93b','#2fbf8f','#a66cff','#ff8a3d','#ec6fb0','#4cc9e0','#9bc53d'];
   // The nine bodies in people/ (same order as tools/make_people.py), and bot names that fit them.
   const WOMEN = [1, 3, 6, 8], isWoman = look => WOMEN.includes(look);
-  const BOT_NAMES = { women: ['Nora','Iris','Vera','Lola','Greta','Laia'], men: ['Pau','Hugo','Teo','Max','Oto','Biel'] };
+  const BOT_NAMES = { // by the language of the host
+    en: { women: ['Emma','Grace','Ruby','Alice','Chloe','Hazel'], men: ['Oliver','Harry','George','Noah','Leo','Oscar'] },
+    fr: { women: ['Léa','Manon','Chloé','Inès','Juliette','Margaux'], men: ['Louis','Hugo','Jules','Théo','Antoine','Bastien'] },
+    es: { women: ['Lucía','Carmen','Marta','Paula','Elena','Rocío'], men: ['Álvaro','Javier','Pablo','Diego','Sergio','Rubén'] },
+    it: { women: ['Giulia','Chiara','Francesca','Sofia','Martina','Alessia'], men: ['Marco','Luca','Matteo','Lorenzo','Davide','Enzo'] },
+    ca: { women: ['Laia','Núria','Mireia','Berta','Aina','Queralt'], men: ['Pau','Biel','Jordi','Arnau','Oriol','Martí'] } };
   const SEATS = 9;
   const DEFAULTS = { chips: 1000, sb: 5, ante: 'none', levelMin: 0, total: 0, time: 30, bank: 30, betting: 'nl',
     rebuys: 'unlimited', maxPlayers: 9, late: true, showAll: false, pause: 6 };
@@ -138,7 +143,8 @@ var Holdem = (() => {
         case 'leave': this.remove(p); this.conns.delete(cid); break;
         case 'start': if (host && (S.phase === 'lobby' || S.phase === 'gameover')) this.start(cid); break;
         case 'cfg': if (host) { const c = cleanCfg(m.cfg, S.nextCfg || S.cfg); if (this.inHand || S.phase === 'over') S.nextCfg = c; else this.useCfg(c); this.say('info', -1, 'The host changed the settings'); } break;
-        case 'bot': if (host) this.addBot(cid); break;
+        case 'bot': if (host) this.addBot(cid, m.lang); break;
+        case 'botlang': if (host && S.phase === 'lobby') for (const b of S.players) if (b.bot) { b.name = ''; b.name = this.botName(b.look, m.lang); } break; // the host changed language before the game
         case 'kick': { const q = this.at(m.seat); if (host && q && q !== p) { for (const [c, id] of this.conns) if (id === q.id) { this.out(c, { t: 'err', fatal: true, m: 'The host removed you from the room.' }); this.conns.delete(c); } if (!q.bot) S.banned.push(q.id); this.remove(q); } break; }
         case 'pause': if (host) { S.paused = !S.paused; this.say('info', -1, S.paused ? 'Game paused' : 'Game resumed'); } break;
         default: return;
@@ -181,11 +187,15 @@ var Holdem = (() => {
       S.players.push(p); S.players.sort((a, b) => a.seat - b.seat);
       return p;
     }
-    addBot(cid) {
+    botName(look, lang) { // a name nobody at the table has, ignoring accents
+      const plain = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), used = this.S.players.map(p => plain(p.name));
+      const names = (BOT_NAMES[Object.hasOwn(BOT_NAMES, lang) ? lang : 'en'])[isWoman(look) ? 'women' : 'men'].filter(n => !used.includes(plain(n))); return names.length ? names[rnd(names.length)] : 'Bot';
+    }
+    addBot(cid, lang) {
       const S = this.S;
       if (S.players.filter(p => !p.gone).length >= S.cfg.maxPlayers || S.players.length >= SEATS) return this.out(cid, { t: 'note', m: 'The table is full.' });
       const looks = Array.from({ length: 9 }, (_, i) => i).filter(l => !S.players.some(p => p.look === l)), look = looks.length ? looks[rnd(looks.length)] : rnd(9);
-      const names = BOT_NAMES[isWoman(look) ? 'women' : 'men'].filter(n => !S.players.some(p => p.name.toLowerCase() === n.toLowerCase())), name = names.length ? names[rnd(names.length)] : 'Bot';
+      const name = this.botName(look, lang);
       this.seat({ id: 'bot-' + name + rnd(1e9), name, bot: true, on: true, look });
     }
     drop(cid) {
