@@ -90,6 +90,9 @@ input[type=range]{width:100%;accent-color:var(--sun);height:36px;margin:0}
 #street{position:absolute;left:0;top:0;z-index:2;pointer-events:none!important;font:400 30px/1 "Lilita One",Figtree,sans-serif;color:#fff;text-shadow:0 2px 10px #000c;animation:street 1.5s both}@keyframes street{0%{opacity:0;scale:.6}18%{opacity:1;scale:1.08}28%,70%{opacity:1;scale:1}100%{opacity:0;scale:1}}
 .tag .do.new,#mine .do.new{animation:said .45s cubic-bezier(.3,1.7,.5,1)}@keyframes said{0%{scale:.3;opacity:0}}
 .do.go{background:var(--go)!important;color:#062a1d!important}.do.sun{background:#ff9f43!important;color:#3a1c04!important}
+.paused #stage{filter:blur(clamp(20px,3vmax,40px));transform:scale(1.08)}.paused .bet,.paused .tag .do,.paused .mini,.paused #street{display:none}.paused #rank{visibility:hidden}.paused .tag.off .plate{opacity:1}
+.paused .tag .ch{color:transparent;position:relative}.paused .tag .ch::after{content:"0000";position:absolute;inset:0;color:var(--sun);filter:blur(6px)}
+.paused #hole .row .card>*{visibility:hidden}.paused #hole .row .card{background:repeating-linear-gradient(45deg,#c9414b 0 8px,#f3d9d2 8px 14px);filter:blur(7px);animation:none!important}
 .pot.up{animation:potup .45s}@keyframes potup{40%{scale:1.18;color:#fff}}
 .btns{animation:mine .3s cubic-bezier(.3,1.4,.5,1)}@keyframes mine{0%{transform:translateY(26px);opacity:0}}
 #mine.turn{animation:glow 1.3s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 0 3px var(--sun),0 0 26px #ffc64a8c}}
