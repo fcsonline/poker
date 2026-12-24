@@ -11,20 +11,24 @@ import numpy as np
 from PIL import Image, ImageDraw
 MH, AS = map(pathlib.Path, sys.argv[1:3]); D = MH / 'makehuman/data'; OUT = pathlib.Path(__file__).parent.parent / 'people'; OUT.mkdir(exist_ok=True)
 SCALE = .235                                   # MakeHuman decimetres to table units
+# tone = the skin, brow = [height, arch, thickness] of the drawn eyebrows, eyes = how much bigger than real ones
 P = [ # skin, hair and clothes of the nine people
- dict(sex='male', race='caucasian', age=.12, weight=0, skin='young_caucasian_male/textures/young_lightskinned_male_diffuse', hair='short02', hairc='#4a3322', cloth='male_casualsuit03', shoes='shoes04', brow='eyebrow002', eye='brown', stubble=.45, face={'nose/nose-scale-horiz-decr': .3, 'chin/chin-width-incr': .4, 'head/head-square': .4}),
- dict(sex='female', race='asian', age=.05, weight=0, skin='young_asian_female/textures/young_lightskinned_female_diffuse3', hair='long01', hairc='#241815', cloth='female_casualsuit01', shoes='shoes05', brow='eyebrow009', eye='brown', lips='#b0414b', face={'head/head-oval': .5}),
- dict(sex='male', race='african', age=.35, weight=.25, skin='middleage_african_male/textures/middleage_darkskinned_male_diffuse', hair=None, hairc='#1a1310', cloth='male_elegantsuit01', shoes='shoes03', brow='eyebrow003', eye='brown', beard=.9, face={'head/head-oval': .3, 'chin/chin-prominent-incr': .3}),
- dict(sex='female', race='caucasian', age=.1, weight=0, skin='young_caucasian_female/textures/young_lightskinned_female_diffuse', hair='bob02', hairc='#a3471f', cloth='female_elegantsuit01', shoes='shoes03', brow='eyebrow010', eye='green', lips='#b53a3f', freckles=1, face={'head/head-triangular': .3, 'nose/nose-scale-vert-decr': .3}),
- dict(sex='male', race='african', age=.02, weight=-.15, skin='young_african_male/textures/young_darkskinned_male_diffuse', hair='short01', hairc='#241a16', cloth='male_casualsuit02', shoes='shoes06', brow='eyebrow001', eye='brown', stubble=.3, face={'head/head-rectangular': .3}),
- dict(sex='male', race='caucasian', age=.75, weight=.35, skin='old_caucasian_male/textures/old_lightskinned_male_diffuse', hair='short04', hairc='#b9b5ae', cloth='male_casualsuit05', shoes='shoes01', brow='eyebrow004', browc='#8d8880', eye='blue', beard=.75, glasses=1, face={'nose/nose-scale-horiz-incr': .4, 'head/head-round': .3}),
- dict(sex='female', race='african', age=.12, weight=.1, skin='young_african_female/textures/young_darkskinned_female_diffuse', hair='braid01', hairc='#2a1a15', cloth='female_casualsuit01', shoes='shoes05', brow='eyebrow011', eye='brownlight', lips='#8e3540', glasses=1, face={'head/head-round': .4}),
- dict(sex='male', race='asian', age=.2, weight=.05, skin='young_asian_male/textures/young_lightskinned_male_diffuse3', hair='short04', hairc='#2b1d18', cloth='male_casualsuit06', shoes='shoes06', brow='eyebrow005', eye='brown', hat='fedora', stubble=.2, face={'chin/chin-width-incr': .2}),
- dict(sex='female', race='caucasian', age=.18, weight=-.05, skin='young_caucasian_female/textures/young_lightskinned_female_diffuse2', hair='ponytail01', hairc='#c49a5a', cloth='female_casualsuit01', shoes='shoes05', brow='eyebrow010', browc='#8a653c', eye='lightblue', lips='#b8505a', face={'head/head-diamond': .3, 'chin/chin-prominent-decr': .2})]
+ dict(sex='male', race='caucasian', age=.0, weight=.1, skin='young_caucasian_male/textures/young_lightskinned_male_diffuse', tone='#f0b795', hair='short02', hairc='#6b4426', cloth='male_casualsuit03', shoes='shoes04', brow=[0, .05, 1.2], eye='#7a4a22', face={'chin/chin-width-incr': .3, 'head/head-square': .2}),
+ dict(sex='female', race='asian', age=.0, weight=.05, skin='young_asian_female/textures/young_lightskinned_female_diffuse3', tone='#f4c3a0', hair='long01', hairc='#3a241c', cloth='female_casualsuit01', shoes='shoes05', brow=[.01, .045, .8], eye='#5a3319', lips='#d4606a', face={'head/head-oval': .4}),
+ dict(sex='male', race='african', age=.1, weight=.3, skin='middleage_african_male/textures/middleage_darkskinned_male_diffuse', tone='#a8755a', hair=None, hairc='#2a1d17', cloth='male_elegantsuit01', shoes='shoes03', brow=[0, .05, 1.25], eye='#4a2a16', beard=.6, whiskers='Full_beard', face={'head/head-oval': .3}),
+ dict(sex='female', race='caucasian', age=.0, weight=.05, skin='young_caucasian_female/textures/young_lightskinned_female_diffuse', tone='#f8cbb0', hair='ponytail01', hairc='#c4552a', cloth='female_elegantsuit01', shoes='shoes03', brow=[.01, .05, .75], browc='#a04a26', eye='#3f8f5a', lips='#d9575c', freckles=1, face={'nose/nose-scale-vert-decr': .3}),
+ dict(sex='male', race='african', age=.0, weight=.0, skin='young_african_male/textures/young_darkskinned_male_diffuse', tone='#956650', hair='short01', hairc='#3a2820', cloth='male_casualsuit02', shoes='shoes06', brow=[0, .05, 1.15], eye='#4a2a16', face={}),
+ dict(sex='male', race='caucasian', age=.45, weight=.5, skin='old_caucasian_male/textures/old_lightskinned_male_diffuse', tone='#f0b597', hair='short04', hairc='#d9d6cf', cloth='male_casualsuit05', shoes='shoes01', brow=[0, .045, 1.35], browc='#e6e2da', eye='#4f8fc0', beard=.5, whiskers='Full_beard', glasses=1, face={'head/head-round': .4}),
+ dict(sex='female', race='african', age=.0, weight=.15, skin='young_african_female/textures/young_darkskinned_female_diffuse', tone='#b27d60', hair='Braid01', hairc='#3b2620', cloth='female_casualsuit01', shoes='shoes05', brow=[.01, .05, .85], eye='#7a4a22', lips='#b84a55', glasses=1, face={'head/head-round': .4}),
+ dict(sex='male', race='asian', age=.0, weight=.15, skin='young_asian_male/textures/young_lightskinned_male_diffuse3', tone='#eebb93', hair='short04', hairc='#2f211c', cloth='male_casualsuit06', shoes='shoes06', brow=[0, .045, 1.15], eye='#4a2a16', hat='fedora', face={}),
+ dict(sex='female', race='caucasian', age=.0, weight=.0, skin='young_caucasian_female/textures/young_lightskinned_female_diffuse2', tone='#f6c6a4', hair='blondwithheadband', hairc='#e0b264', cloth='female_casualsuit01', shoes='shoes05', brow=[.01, .05, .8], browc='#a9793e', eye='#3f86c4', lips='#d9636a', face={})]
+# What makes all of them friendly: soft round faces, small noses and corners of the mouth that point up.
+SOFT = {'nose/nose-scale-depth-decr': .5, 'nose/nose-scale-vert-decr': .25, 'head/head-fat-incr': .2, 'head/head-age-decr': .8, 'cheek/l-cheek-volume-incr': .15, 'cheek/r-cheek-volume-incr': .15, 'mouth/mouth-angles-up': .7, 'mouth/mouth-scale-horiz-incr': .3, 'expression/units/caucasian/mouth-corner-puller': .8, 'eyes/l-eye-height2-incr': .9, 'eyes/r-eye-height2-incr': .9, 'eyes/l-eye-height1-incr': .5, 'eyes/r-eye-height1-incr': .5, 'eyes/l-eye-height3-incr': .5, 'eyes/r-eye-height3-incr': .5, 'eyes/l-eye-bag-decr': 1, 'eyes/r-eye-bag-decr': 1, 'eyes/l-eye-bag-in': .6, 'eyes/r-eye-bag-in': .6}
+SOFT_M = {'nose/nose-scale-horiz-decr': .35, 'forehead/forehead-nubian-decr': .4}
 
 # ---------- MakeHuman files
 def load_obj():
-    v, vt, f = [], [], []; g = ''
+    v, vt, f, inner = [], [], [], {'helper-upper-teeth': []}; g = ''
     for l in open(D / '3dobjs/base.obj'):
         a = l.split()
         if not a: continue
@@ -32,8 +36,9 @@ def load_obj():
         elif a[0] == 'vt': vt.append([float(x) for x in a[1:3]])
         elif a[0] == 'g': g = a[1]
         elif a[0] == 'f' and g == 'body': f.append([[int(y) - 1 for y in x.split('/')[:2]] for x in a[1:]])
-    return np.array(v), np.array(vt), f
-BASE, BUV, BF = load_obj(); NV = len(BASE)
+        elif a[0] == 'f' and g in inner: inner[g].append([[int(y) - 1 for y in x.split('/')[:2]] for x in a[1:]])
+    return np.array(v), np.array(vt), f, inner
+BASE, BUV, BF, INNER = load_obj(); NV = len(BASE)
 def target(name, cache={}):
     if name not in cache:
         o = np.zeros((NV, 3))
@@ -119,6 +124,31 @@ def raster(uvs, vals, size):                    # paints per-corner values into 
     return np.asarray(im)
 def blur(a, r): from PIL import ImageFilter; return np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)), float) / 255
 
+class Cartoon:                                   # like in animated films: a bigger head with much bigger eyes
+    def __init__(s, v, c):
+        j = lambda n: v[RIG['joints'][BONES[n]['head']]].mean(0); s.eyes = [j('eye.L'), j('eye.R')]; s.neck = j('neck03') if 'neck03' in BONES else j('head'); s.big = c.get('eyes', 1.38)
+    def __call__(s, v):
+        out = v.copy(); near = np.abs(v[:, 0]) < 2.5
+        for e in s.eyes:
+            d = v - e; r = np.linalg.norm(d * [1, 1, .75], axis=1); t = np.clip((r - .2) / .62, 0, 1); w = 1 - t * t * (3 - 2 * t); out += d * ((s.big - 1) * w)[:, None] + np.array([np.sign(e[0]) * .02, .0, .0]) * w[:, None]
+        t = np.clip((out[:, 1] - s.neck[1] + .1) / .75, 0, 1) * near; g = 1 + .25 * (t * t * (3 - 2 * t)); return s.neck + (out - s.neck) * g[:, None]
+def spread(uvs, vals, size):                    # like raster(), but blends the corner values (for example positions)
+    out = np.full((size, size, 3), np.nan)
+    for uv, a in zip(uvs, vals):
+        for i in range(1, len(uv) - 1):
+            p = np.array([uv[0], uv[i], uv[i + 1]]) * [size, -size] + [0, size]; q = np.array([a[0], a[i], a[i + 1]]); x0, y0 = np.floor(p.min(0)).astype(int); x1, y1 = np.ceil(p.max(0)).astype(int) + 1; X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); (ax, ay), (bx, by), (cx, cy) = p; det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(det) < 1e-9: continue
+            u = ((by - cy) * (X - cx) + (cx - bx) * (Y - cy)) / det; w = ((cy - ay) * (X - cx) + (ax - cx) * (Y - cy)) / det; k = 1 - u - w; m = (u > -.12) & (w > -.12) & (k > -.12) & (X >= 0) & (Y >= 0) & (X < size) & (Y < size); out[Y[m], X[m]] = (u[..., None] * q[0] + w[..., None] * q[1] + k[..., None] * q[2])[m]
+    return out
+def eyeball(colour, size=256):                  # white, big iris, big pupil and two reflections; the picture holds both eyes
+    y, x = np.mgrid[0:size, 0:size] / size; im = np.ones((size, size, 3)) * hexc('#fbf6f0'); c = hexc(colour); soft = lambda d, r, e=.006: np.clip((r - d) / e + .5, 0, 1)[..., None]
+    for cx, cy in EYES:
+        d = np.hypot(x - cx, y - cy); low = np.clip((y - cy) / .16 + .35, 0, 1)[..., None]; iris = c * .75 + (np.clip(c * 1.5 + .16, 0, 1) - c * .75) * low
+        for r_, col in ((.15, c * .28), (.135, iris), (.072, np.array([.04, .03, .035]))): m = soft(d, r_); im = im * (1 - m) + col * m
+        for ox, oy, r_, a in ((-.047, -.054, .036, 1), (.046, .05, .017, .75)): m = soft(np.hypot(x - cx - ox, y - cy - oy), r_) * a; im = im * (1 - m) + m
+    return im
+EYES = (.7, .3), (.3, .7)
+
 def build(k, c):
     v = BASE.copy(); s, r, ag = c['sex'], c['race'], c['age']
     for a, w in (('young', 1 - ag), ('old', ag)):
@@ -126,8 +156,10 @@ def build(k, c):
         v += w * (1 - abs(hv)) * target(f'macrodetails/universal-{s}-{a}-{mus}-averageweight')
         if hv: v += w * abs(hv) * target(f'macrodetails/universal-{s}-{a}-{mus}-' + ('maxweight' if hv > 0 else 'minweight'))
     for n, w in c['face'].items(): v += w * target(n)
-    moves = {'blink': [('eye-left-closure', 1), ('eye-right-closure', 1)], 'smile': [('mouth-corner-puller', .9), ('mouth-parling', .25), ('eye-left-slit', .3), ('eye-right-slit', .3)], 'sad': [('mouth-depression', .7), ('eyebrows-left-inner-up', .6), ('eyebrows-right-inner-up', .6)], 'talk': [('mouth-open', .5), ('mouth-part-later', .2)]}
+    for n, w in {**SOFT, **(SOFT_M if s == 'male' else {})}.items(): v += w * target(n)
+    moves = {'blink': [('eye-left-closure', 1), ('eye-right-closure', 1)], 'smile': [('mouth-corner-puller', .6), ('mouth-open', .32), ('mouth-parling', .5), ('eyebrows-left-up', .5), ('eyebrows-right-up', .5), ('eye-left-slit', .35), ('eye-right-slit', .35)], 'sad': [('mouth-depression', .7), ('eyebrows-left-inner-up', .6), ('eyebrows-right-inner-up', .6)], 'talk': [('mouth-open', .5), ('mouth-part-later', .2)]}
     moves = {m: v + sum(w * target('expression/units/caucasian/' + n) for n, w in l) for m, l in moves.items()}
+    cartoon = Cartoon(v, c); v = cartoon(v); moves = {m: cartoon(q) for m, q in moves.items()}
     pose = sit(v, .02 if s == 'male' else -.16); hide = np.zeros(NV, bool)
     items = [('clothes', c['cloth']), ('clothes', c['shoes'])] + ([('clothes', c['hat'])] if c.get('hat') else [])
     for kind, n in items: hide |= proxy(kind, n)['hide']
@@ -137,24 +169,28 @@ def build(k, c):
         for m in moves.values(): m[lift] = v[lift]
     if c['cloth'] != 'female_elegantsuit01': hide |= (np.arange(NV) < 13380) & (v[:, 1] < v[RIG['joints'][BONES['lowerleg01.L']['head']]].mean(0)[1] + 1)
     # one colour picture for everything solid (2 x 2 tiles), one see-through picture for hair, brows and lashes
-    S = 512; atlas = np.ones((2 * S, 2 * S, 3)) * .5; soft = np.zeros((2 * S, S, 4)); T = 1024
+    S = 512; atlas = np.ones((2 * S, 2 * S, 3)) * .5; soft = np.zeros((2 * S, S, 4)); T = 2048
     solid, seeth = [], []
     skinf = [f for f in BF if not any(hide[a] for a, _ in f)]
-    sk = tex(AS / 'skins' / (c['skin'] + '.png'), T)[..., :3]; sk = np.clip(sk * (1.3 if r == 'african' else 1.03), 0, 1)
-    headf = [f for f in skinf if WB[f[0][0], under('head')].sum() > .5]; nose = max((v[a] for f in headf for a, _ in f), key=lambda q: q[2]); eyey = v[RIG['joints'][BONES['eye.L']['head']]].mean(0)[1]; chin = min(v[a][1] for f in headf for a, _ in f if v[a][2] > nose[2] - .75)
+    sk = tex(AS / 'skins' / (c['skin'] + '.png'), T)[..., :3]; 
+    headf = [f for f in skinf if WB[f[0][0], under('head')].sum() > .5 and all(BUV[b][0] > .64 and .14 < BUV[b][1] < .88 for _, b in f)]; eyey = v[RIG['joints'][BONES['eye.L']['head']]].mean(0)[1]; nose = max((v[a] for f in headf for a, _ in f if eyey - 1 < v[a][1] < eyey - .2 and abs(v[a][0]) < .1), key=lambda q: q[2]); chin = min(v[a][1] for f in headf for a, _ in f if v[a][2] > nose[2] - .75)
     lipm = np.zeros(NV, bool); lipm[np.abs(target('mouth/mouth-upperlip-volume-incr')).sum(1) + np.abs(target('mouth/mouth-lowerlip-volume-incr')).sum(1) > .012] = True
     fuv = lambda fs, uv: [[uv[b] for _, b in f] for f in fs]
+    # skin: one clean warm tone with only a little of the photograph left, then everything else is painted by position on the face
+    from PIL import ImageFilter; mix = lambda a, b, m: a * (1 - m[..., None]) + b * m[..., None]; tone = hexc(c['tone']); sk = np.stack([blur(sk[..., i], 11) for i in range(3)], -1); mean = np.median(np.array([sk[min(T - 1, int((1 - BUV[b][1]) * T)), min(T - 1, int(BUV[b][0] * T))] for f in headf for _, b in f]), 0); sk = np.clip(tone * (1 + (sk / mean - 1) * .15), 0, 1)
+    at = spread(fuv(headf, BUV), [[v[a] for a, _ in f] for f in headf], T); bad = np.isnan(at[..., 0]); at[bad] = 99; ex, ey_, ez = v[RIG['joints'][BONES['eye.L']['head']]].mean(0); X, Y, Z = np.abs(at[..., 0]), at[..., 1], at[..., 2]; front = np.clip((Z - (nose[2] - 1.0)) / .3, 0, 1) * ~bad
+    bump = lambda x, y, rx, ry: np.exp(-(((X - x) / rx) ** 2 + ((Y - y) / ry) ** 2)) * front; dark = mean.mean() * 0 + tone.mean() < .5; my = v[lipm][:, 1].mean()
+    blush = tone * [1.06, .66, .62]; sk = mix(sk, blush, .28 * bump(ex * 1.5, nose[1] + .1, .26, .19)); sk = mix(sk, blush, .2 * bump(0, nose[1], .15, .13)); sk = mix(sk, tone * [1.0, .72, .68], .45 * np.clip((X - .92) / .1, 0, 1) * (np.abs(Y - ey_) < .6))
+    sk = mix(sk, tone * .8, .35 * bump(ex, ey_ + .27, .3, .08))
+    hairc = hexc(c.get('browc', c['hairc']))
     if c.get('beard') or c.get('stubble'):
-        amount = c.get('beard', 0) or c['stubble'] * .5; my = v[lipm][:, 1].mean() if lipm.any() else (nose[1] + chin) / 2
-        def hairy(q, i):
-            if lipm[i]: return 0
-            side = abs(q[0]); top = my - .02 + max(0, side - .32) * 1.25; low = q[1] < top and q[2] > -.15 and q[1] > chin - .32; lipz = my < q[1] < nose[1] - .13 and side < .33 and q[2] > nose[2] - .7
-            return float(low or lipz)
-        m = blur(raster(fuv(headf, BUV), [[hairy(v[a], a) for a, _ in f] for f in headf], T), 7); rng = np.random.default_rng(k); grain = .55 + .45 * blur(rng.random((T, T)), 1.1) * 1.4
-        m = np.clip(m * grain * amount * 1.15, 0, .93)[..., None]; sk = sk * (1 - m) + hexc(c.get('browc', c['hairc'])) * .75 * m
-    if c.get('lips'): m = blur(raster(fuv(headf, BUV), [[float(lipm[a]) for a, _ in f] for f in headf], T), 4)[..., None] * .5; sk = sk * (1 - m) + hexc(c['lips']) * m
+        top = my - .06 + np.clip(X - .36, 0, None) * 1.3; low = np.clip((top - Y) / .07, 0, 1); chin_ = np.clip((Y - (chin - .42)) / .12, 0, 1); tash = np.clip((.36 - X) / .12, 0, 1) * np.clip((nose[1] - .25 - Y) / .06, 0, 1) * (Y > my - .05)
+        m = np.maximum(low * chin_, tash * (not c.get('whiskers'))) * (Z > v[RIG['joints'][BONES['head']['head']]].mean(0)[2] - .25) * ~bad; rng = np.random.default_rng(k); m = blur(m, 6) * (.86 + .28 * (blur(rng.random((T, T)), 2.2) - .5) * 4); sk = mix(sk, hairc * .9, np.clip(m * (c.get('beard') or c['stubble'] * .4), 0, 1))
+    lips = blur(raster(fuv(headf, BUV), [[float(lipm[a]) for a, _ in f] for f in headf], T), 5); sk = mix(sk, hexc(c['lips']) if c.get('lips') else tone * [.93, .62, .58], lips * (.8 if c.get('lips') else .6))
     if c.get('freckles'):
-        rng = np.random.default_rng(3); m = blur(raster(fuv(headf, BUV), [[float(abs(v[a][1] - nose[1] - .12) < .22 and v[a][2] > nose[2] - .8) for a, _ in f] for f in headf], T), 8); dots = blur((rng.random((T, T)) > .985) * 1., .9) * 2.2; m = (m * np.clip(dots, 0, 1) * .5)[..., None]; sk = sk * (1 - m) + np.array([.55, .27, .15]) * m
+        rng = np.random.default_rng(3); dots = blur((rng.random((T, T)) > .9965) * 1., 2.4) * 16; sk = mix(sk, tone * [.78, .55, .42], np.clip(dots, 0, 1) * .75 * np.clip(bump(ex * 1.1, nose[1] + .16, .42, .15) * 1.6, 0, 1))
+    # eyebrows, drawn as one soft stroke: a friendly arch, thin at the outer end
+    lift, arch, thick = c['brow']; t = (X - ex * .5) / (ex * 1.2); u = np.clip(t, 0, 1); line = ey_ + .44 + lift + arch * 1.9 * np.sin(u * 2.5) - .075 * u ** 2; half = .043 * thick * np.clip(.8 + .5 * np.sin(u * 2.2) - .75 * u, .2, 1.2) * np.clip((t + .05) / .2, .3, 1); m = np.clip((half - np.abs(Y - line)) / .02 + .5, 0, 1) * (t > -.06) * np.clip((1.06 - t) / .08, 0, 1) * front; rng = np.random.default_rng(9); sk = mix(sk, hairc * (.82 if hairc.mean() > .3 else 1), blur(m, 2) * .92)
     # keep the head at full detail: it gets its own tile cropped from the skin picture
     hu = np.array([BUV[b] for f in headf for _, b in f]); bx = [hu[:, 0].min(), hu[:, 1].min(), hu[:, 0].max(), hu[:, 1].max()]
     crop = Image.fromarray((np.clip(sk, 0, 1) * 255).astype('uint8')).crop([int(bx[0] * T) - 2, int((1 - bx[3]) * T) - 2, int(bx[2] * T) + 2, int((1 - bx[1]) * T) + 2]).resize((S, S), Image.LANCZOS)
@@ -165,9 +201,17 @@ def build(k, c):
     quarter = lambda x, y, z=.25: (lambda u: [x + u[0] % 1.0001 * z, 1 - (y + (1 - u[1] % 1.0001) * z)])
     hs = {id(f) for f in headf}; parts = []
     morph = lambda fn: {m: fn(q) for m, q in moves.items()}
-    parts.append((pose.skin(v, WB), WB, [[(a, tileh(BUV[b]) if id(f) in hs else quarter(.5, .5)(BUV[b])) for a, b in f] for f in skinf], 0, {m: pose.skin(q, WB) for m, q in moves.items()}, None, 0))
-    def add(kind, n, im, place, soft_=0, tint=None, moving=False):
-        p = proxy(kind, n); w = fitw(p); q = fit(p, v); parts.append((pose.skin(q, w), w, [[(a, place(p['uv'][b])) for a, b in f] for f in p['F']], soft_, {m: pose.skin(fit(p, x), w) for m, x in moves.items()} if moving else None, tint(q) if tint else None, 0)); return p, q
+    swatch = {}                                 # plain colours for the inside of the mouth
+    for i, (n, col) in enumerate({'white': '#fdf8f0', 'mouth': '#6b2426', 'tongue': '#d9737a', 'skin': c['tone']}.items()): atlas[S:S + 64, i * 64:i * 64 + 64] = hexc(col); swatch[n] = ((i * 64 + 32) / (2 * S), 1 - (S + 32) / (2 * S))
+    def skinuv(f, b):
+        if id(f) in hs: return tileh(BUV[b])
+        x, y = BUV[f[0][1]]
+        return swatch['mouth'] if x > .755 and y < .145 else swatch['skin'] if x < .16 and .54 < y < .64 else quarter(.5, .5)(BUV[b])
+    parts.append((pose.skin(v, WB), WB, [[(a, skinuv(f, b)) for a, b in f] for f in skinf], 0, {m: pose.skin(q, WB) for m, q in moves.items()}, None, 1))
+    for q in (v, *moves.values()): idx = np.unique([a for n in INNER for f in INNER[n] for a, _ in f]); mid = q[idx].mean(0); q[idx] = mid + (q[idx] - mid) * [.92, 1.1, 1] - [0, .05, .005]  # well behind the lips
+    parts.append((pose.skin(v, WB), WB, [[(a, swatch['white' if 'teeth' in n else 'tongue']) for a, _ in f] for n in INNER for f in INNER[n]], 0, {m: pose.skin(q, WB) for m, q in moves.items()}, None, 0))
+    def add(kind, n, im, place, soft_=0, tint=None, moving=False, only=None):
+        p = proxy(kind, n); w = fitw(p); q = fit(p, v); F = [f for f in p['F'] if not only or all(only(q[a]) for a, _ in f)]; parts.append((pose.skin(q, w), w, [[(a, place(p['uv'][b])) for a, b in f] for f in F], soft_, {m: pose.skin(fit(p, x), w) for m, x in moves.items()} if moving else None, tint(q) if tint else None, 0)); return p, q
     # clothes: the top half takes the player's colour, so it is made light grey here
     p = proxy('clothes', c['cloth']); im = tex(next(p['dir'].glob('textures/*_diffuse.png')), S)[..., :3]; ao = next(p['dir'].glob('textures/*_ao.png'), None)
     ao = tex(ao, S)[..., 0] if ao else np.ones((S, S))
@@ -194,20 +238,23 @@ def build(k, c):
     im = np.where(top[..., None], grey[..., None], im); put(im, 1, 0)
     add('clothes', c['cloth'], im, lambda u: [.5 + u[0] * .5, 1 - (1 - u[1]) * .5], tint=lambda q: up_.astype(float))
     p = proxy('clothes', c['shoes']); atlas[S:S + 256, S + 256:] = tex(next(p['dir'].glob('textures/*_diffuse.png')), 256)[..., :3]; add('clothes', c['shoes'], None, quarter(.75, .5))
-    p = proxy('eyes', 'Low-Poly'); atlas[S + 256:S + 384, S:S + 128] = tex(p['dir'] / f"textures/{c['eye']}_eye.png", 128)[..., :3]; add('eyes', 'Low-Poly', None, quarter(.5, .75, .125))
-    if c.get('hat'): p = proxy('clothes', c['hat']); atlas[S + 256:, S + 256:] = tex(p['dir'] / 'textures/fedora_texture_grey.png', 256)[..., :3]; add('clothes', c['hat'], None, quarter(.75, .75))
-    if c['hair']: p = proxy('hair', c['hair']); soft[:S] = recolor(tex(next(p['dir'].glob('textures/*.png')), S), c['hairc'], 1.15); add('hair', c['hair'], None, lambda u: [u[0], 1 - (1 - u[1]) * .5], 1)
-    p = proxy('eyebrows', c['brow']); soft[S:S + 256, :256] = recolor(tex(next(p['dir'].glob('textures/*.png')), 256), c.get('browc', c['hairc']), .8); add('eyebrows', c['brow'], None, lambda u: [u[0] * .5, 1 - (.5 + (1 - u[1]) * .25)], 1, moving=True)
-    p = proxy('eyelashes', 'eyelashes02'); soft[S:S + 256, 256:] = recolor(tex(next(p['dir'].glob('textures/*.png')), 256), '#14100e'); add('eyelashes', 'eyelashes02', None, lambda u: [.5 + u[0] * .5, 1 - (.5 + (1 - u[1]) * .25)], 1, moving=True)
+    p = proxy('eyes', 'Low-Poly'); atlas[S + 256:, S:S + 256] = eyeball(c['eye']); add('eyes', 'Low-Poly', None, quarter(.5, .75))
+    if c.get('hat'): p = proxy('clothes', c['hat']); atlas[S + 256:, S + 256:] = np.clip((tex(p['dir'] / 'textures/fedora_texture_grey.png', 256)[..., :3] @ [.3, .59, .11])[..., None] ** .7 * hexc('#c99a62') * 1.9, 0, 1); _, q = add('clothes', c['hat'], None, quarter(.75, .75)); rim = np.percentile(q[:, 1], 15)
+    if c['hair']: p = proxy('hair', c['hair']); soft[:S] = recolor(tex(next(p['dir'].glob('textures/*.png')), S), c['hairc'], 1.15); add('hair', c['hair'], None, lambda u: [u[0], 1 - (1 - u[1]) * .5], 1, only=(lambda q: q[1] < rim + .02) if c.get('hat') else None)
+    p = proxy('eyelashes', 'eyelashes02'); soft[S:S + 256, 256:] = recolor(tex(next(p['dir'].glob('textures/*.png')), 256), '#14100e'); add('eyelashes', 'eyelashes02', None, lambda u: [.5 + u[0] * .5, 1 - (.5 + (1 - u[1]) * .25)], 1, moving=True, only=lambda q: q[1] > eyey)
+    if c.get('whiskers'): p = proxy('hair', c['whiskers']); soft[S:S + 256, :256] = recolor(tex(next(p['dir'].glob('textures/*.png')), 256), c.get('browc', c['hairc']), 1.1); add('hair', c['whiskers'], None, lambda u: [u[0] * .5, 1 - (.5 + (1 - u[1]) * .25)], 1, moving=True)
     # ---------- the game only needs a few joints
     keep = ['root', 'spine05', 'neck01', 'head', 'eye.L', 'eye.R'] + [b + '.' + s for s in 'LR' for b in ('clavicle', 'upperarm01', 'lowerarm01', 'wrist')]; near = [next((keep.index(NAMES[j]) for j in [i, *up(i)] if NAMES[j] in keep), 0) for i in range(len(NAMES))]
     near = np.array(near); near[[BI[n] for n in NAMES if n.startswith(('neck02', 'neck03'))]] = keep.index('neck01')
     joints = [[round(float(x) * SCALE, 5) for x in pose.at(n)] for n in keep]; parent = [-1, 0, 1, 2, 3, 3, 1, 6, 7, 8, 1, 10, 11, 12]
     V, N, UV, SI, SW, TI, MO, F = [], [], [], [], [], [], {m: [] for m in moves}, [[], []]
-    for pos, w, faces, so, mo, tint, _ in parts:
+    for pos, w, faces, so, mo, tint, isskin in parts:
         n = np.zeros_like(pos)
         for f in faces: a = [x[0] for x in f]; nn = np.cross(pos[a[1]] - pos[a[0]], pos[a[2]] - pos[a[0]]); n[a] += nn
-        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; W = np.zeros((len(pos), len(keep)))
+        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+        if isskin:                              # light falls on the face as if it were rounder, without hard shadows in every fold
+            ball = v - [0, ey_ - .15, .25]; ball = ball * [1, .8, 1.1]; ball /= np.linalg.norm(ball, axis=1, keepdims=True); b = np.zeros(len(v)); b[[a for f in headf for a, _ in f]] = 1; b *= .62 * np.clip((v[:, 1] - chin - .02) / .4, 0, 1) * np.clip((.95 - np.abs(v[:, 0])) / .2, 0, 1); n = n * (1 - b[:, None]) + ball * b[:, None]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+        W = np.zeros((len(pos), len(keep)))
         for i in range(len(NAMES)): W[:, near[i]] += w[:, i]
         order = np.argsort(-W, 1)[:, :4]; ww = np.take_along_axis(W, order, 1); ww /= ww.sum(1, keepdims=True); seen = {}
         for f in faces:
