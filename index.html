@@ -390,7 +390,8 @@ var Holdem = (() => {
         case 'rtc': { const q = this.at(m.to); if (p.voice && q?.voice && q !== p && JSON.stringify(m.d ?? null).length < 16000) for (const [c, id] of this.conns) if (id === q.id) this.out(c, { t: 'rtc', from: p.seat, id: p.voice.id, d: m.d }); return; }
         case 'rebuy': if (this.canRebuy(p)) this.rebuy(p); break;
         case 'sit': p.sit = !!m.v; p.misses = 0; break;
-        case 'show': if (S.phase === 'over' && p.inHand && p.cards.length) p.shown = true; break;
+        case 'show': if (S.phase === 'over' && p.inHand && p.cards.length && !p.shown) { // time for everybody to look: 10 seconds more, and never less than 10 after the last one who shows
+          S.wake = S.results.some(r => r.wait) ? Math.max(S.wake, this.now() + 10000) : S.wake + 10000; S.results[0].wait = true; p.shown = true; } break;
         case 'leave': this.remove(p); this.conns.delete(cid); break;
         case 'start': if (host && (S.phase === 'lobby' || S.phase === 'gameover')) this.start(cid); break;
         case 'cfg': if (host) { const c = cleanCfg(m.cfg, S.nextCfg || S.cfg); if (this.inHand || S.phase === 'over') S.nextCfg = c; else this.useCfg(c); this.say('info', -1, 'The host changed the settings'); } break;
@@ -1140,6 +1141,7 @@ function createKnock({ sound, shared, onDouble, onKnock }) { // shared(): the mi
 /* What's new, shown in the game. Newest first: [date, [English, French, Spanish, Italian, Catalan], …more changes that day]. */
 const NEWS = [
   ['2026-12-24',
+    ['When somebody shows their cards after a hand, everybody gets 10 seconds more to look', 'Quand quelqu\'un montre ses cartes après une main, tout le monde a 10 secondes de plus pour regarder', 'Si alguien enseña sus cartas al acabar la mano, todos tienen 10 segundos más para mirar', 'Se qualcuno mostra le carte a fine mano, tutti hanno 10 secondi in più per guardare', 'Si algú ensenya les cartes en acabar la mà, tothom té 10 segons més per mirar'],
     ['Softer room while you play, so the table stands out. Change it in Settings, Look', 'Salle plus douce pendant le jeu, pour faire ressortir la table. À régler dans Réglages, Aspect', 'Sala más suave mientras juegas, para que destaque la mesa. Se cambia en Ajustes, Aspecto', 'Sala più morbida mentre giochi, così il tavolo risalta. Si cambia in Impostazioni, Aspetto', 'Sala més suau mentre jugues, perquè destaqui la taula. Es canvia a Configuració, Aspecte'],
     ['Tap the box with the blinds for statistics of the whole game. When it ends, a summary opens by itself', 'Touchez l\'encadré des blinds pour les statistiques de la partie. À la fin, un résumé s\'ouvre tout seul', 'Toca el recuadro de las ciegas para ver las estadísticas de la partida. Al acabar se abre un resumen', 'Tocca il riquadro dei bui per le statistiche della partita. Alla fine si apre un riepilogo', 'Toca el requadre de les cegues per veure les estadístiques de la partida. En acabar s\'obre un resum'],
     ['Previous hands are easier to follow, street by street', 'Les mains précédentes se lisent mieux, tour par tour', 'Las manos anteriores se siguen mejor, calle por calle', 'Le mani precedenti si seguono meglio, giro per giro', 'Les mans anteriors se segueixen millor, carrer per carrer'],
@@ -2057,7 +2059,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', () => { settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = 'c71740e', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = '487e2dd', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead

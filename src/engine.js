@@ -148,7 +148,8 @@ var Holdem = (() => {
         case 'rtc': { const q = this.at(m.to); if (p.voice && q?.voice && q !== p && JSON.stringify(m.d ?? null).length < 16000) for (const [c, id] of this.conns) if (id === q.id) this.out(c, { t: 'rtc', from: p.seat, id: p.voice.id, d: m.d }); return; }
         case 'rebuy': if (this.canRebuy(p)) this.rebuy(p); break;
         case 'sit': p.sit = !!m.v; p.misses = 0; break;
-        case 'show': if (S.phase === 'over' && p.inHand && p.cards.length) p.shown = true; break;
+        case 'show': if (S.phase === 'over' && p.inHand && p.cards.length && !p.shown) { // time for everybody to look: 10 seconds more, and never less than 10 after the last one who shows
+          S.wake = S.results.some(r => r.wait) ? Math.max(S.wake, this.now() + 10000) : S.wake + 10000; S.results[0].wait = true; p.shown = true; } break;
         case 'leave': this.remove(p); this.conns.delete(cid); break;
         case 'start': if (host && (S.phase === 'lobby' || S.phase === 'gameover')) this.start(cid); break;
         case 'cfg': if (host) { const c = cleanCfg(m.cfg, S.nextCfg || S.cfg); if (this.inHand || S.phase === 'over') S.nextCfg = c; else this.useCfg(c); this.say('info', -1, 'The host changed the settings'); } break;
