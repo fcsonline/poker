@@ -102,7 +102,7 @@ var Holdem = (() => {
   const minutesPerLevel = (cfg, players) => cfg.total ? cfg.total / (levelsNeeded(cfg.chips * Math.max(2, players), cfg.sb) + .5) : cfg.levelMin;
 
   // What the table remembers about each player, for the statistics window. Only things everybody could see.
-  const newStats = chips => ({ hands: 0, won: 0, joined: 0, big: 0, seen: 0, seenWon: 0, allin: 0, best: 0, bestName: '', paid: chips });
+  const newStats = chips => ({ hands: 0, won: 0, joined: 0, big: 0, seen: 0, seenWon: 0, allin: 0, best: 0, bestName: '', kos: 0, out: null, paid: chips });
   // How well a player's connection does: 0 good, 1 slow, 2 bad, null unknown (or a bot). rtt: their last measured round trip.
   const health = (p, now) => p.bot ? null : !p.on ? 2 : p.heard === undefined ? null : now - p.heard > 11000 ? 2 : now - p.heard > 6500 || p.rtt > 350 ? p.rtt > 1000 ? 2 : 1 : 0;
 
@@ -125,7 +125,7 @@ var Holdem = (() => {
     get inHand() { return ['bet', 'gather', 'deal', 'show'].includes(this.S.phase); }
     collected() { return this.S.dead + this.S.players.reduce((s, p) => s + p.total - p.bet, 0); }
     potAll() { return this.S.dead + this.S.players.reduce((s, p) => s + p.total, 0); }
-    say(kind, seat, m) { this.S.log.push({ k: kind, seat, m, name: this.at(seat)?.name, n: (this.S.logN = (this.S.logN || 0) + 1) }); if (this.S.log.length > 60) this.S.log.shift(); }
+    say(kind, seat, m, more) { this.S.log.push({ k: kind, seat, m, ...more, name: this.at(seat)?.name, c: this.at(seat)?.color, n: (this.S.logN = (this.S.logN || 0) + 1) }); if (this.S.log.length > 60) this.S.log.shift(); }
     emit(k, o = {}) { this.ev.push({ k, ...o }); }
 
     // ---------- messages from people
@@ -137,6 +137,7 @@ var Holdem = (() => {
         return this.out(cid, { t: 'pong', n: m.n });
       }
       if (m.t === 'join') return this.join(cid, m);
+      if (m.t === 'report') return this.conns.has(cid) ? this.out(cid, { t: 'report', r: this.report() }) : undefined;
       const p = S.players.find(x => x.id === this.conns.get(cid));
       if (!p) return;
       const host = p.id === S.host;
@@ -153,6 +154,7 @@ var Holdem = (() => {
         case 'cfg': if (host) { const c = cleanCfg(m.cfg, S.nextCfg || S.cfg); if (this.inHand || S.phase === 'over') S.nextCfg = c; else this.useCfg(c); this.say('info', -1, 'The host changed the settings'); } break;
         case 'bot': if (host) this.addBot(cid, m.lang); break;
         case 'look': if (Number.isInteger(m.look) && m.look >= 0 && m.look < 9 && !S.players.some(q => q !== p && q.look === m.look)) p.look = m.look; break;
+        case 'finish': if (!host || ['lobby', 'gameover'].includes(S.phase)) return; if (S.phase === 'wait') this.end(); else if (!S.last) { S.last = true; this.say('info', -1, 'The game ends after this hand'); for (const c of this.conns.keys()) this.out(c, { t: 'note', m: 'The game ends after this hand' }); } break;
         case 'botlang': if (host && S.phase === 'lobby') for (const b of S.players) if (b.bot) { b.name = ''; b.name = this.botName(b.look, m.lang); } break; // the host changed language before the game
         case 'kick': { const q = this.at(m.seat); if (host && q && q !== p) { for (const [c, id] of this.conns) if (id === q.id) { this.out(c, { t: 'err', fatal: true, m: 'The host removed you from the room.' }); this.conns.delete(c); } if (!q.bot) S.banned.push(q.id); this.remove(q); } break; }
         case 'pause': if (host) { S.paused = !S.paused; this.say('info', -1, S.paused ? 'Game paused' : 'Game resumed'); } break;
@@ -190,7 +192,8 @@ var Holdem = (() => {
       seat = free.find(i => S.players.every(p => p.seat < i)) ?? free[0];
       const used = S.players.map(p => p.color);
       const p = { bot: false, chips: S.cfg.chips, bet: 0, total: 0, cards: [], inHand: false, folded: false, faced: null, act: '', bank: S.cfg.bank,
-        buys: 0, sit: false, misses: 0, shown: false, color: COLORS.find(c => !used.includes(c)) || COLORS[0], st: newStats(S.cfg.chips), ...o, seat };
+        buys: 0, sit: false, misses: 0, shown: false, color: COLORS.find(c => !used.includes(c)) || COLORS[0], ...o, seat };
+      if (p.st) delete S.past?.[p.st.id]; else this.fresh(p);
       const free9 = Array.from({ length: 9 }, (_, i) => (p.look + i) % 9).filter(l => !S.players.some(q => q.look === l)); // no twins; if the look is taken, prefer a similar body
       p.look = free9.includes(p.look) ? p.look : free9.find(l => isWoman(l) === isWoman(p.look)) ?? free9[0] ?? p.look;
       S.players.push(p); S.players.sort((a, b) => a.seat - b.seat);
@@ -222,13 +225,13 @@ var Holdem = (() => {
       if (S.phase === 'bet' && S.turn === p.seat) this.act(p, 'fold');
       else { p.folded = true; p.act = 'Fold'; if (this.live().length === 1 && S.phase !== 'show') this.foldWin(); }
     }
-    purge() { const S = this.S; S.players = S.players.filter(p => { if (p.gone && !p.bot && S.phase !== 'lobby') S.left[p.id] = { chips: p.chips, buys: p.buys, bank: p.bank, st: p.st }; return !p.gone; }); }
+    purge(all) { const S = this.S; S.players = S.players.filter(p => { if (!all && p.gone && p.inHand && (this.inHand || S.phase === 'over')) return true; /* their bets are still in the pot */ if (p.gone && !p.bot && S.phase !== 'lobby') S.left[p.id] = { chips: p.chips, buys: p.buys, bank: p.bank, st: p.st }; if (p.gone && S.phase !== 'lobby') { const { name, color, look, bot, chips, buys } = p; (S.past ||= {})[this.stat(p).id] = { name, color, look, bot, chips, buys, st: p.st }; } return !p.gone; }); }
     passHost() { const S = this.S, n = S.players.find(p => !p.bot && !p.gone && p.on); S.host = n ? n.id : null; if (n) this.say('info', n.seat, 'is now the host'); }
 
     // ---------- game flow
     useCfg(c) {
       const S = this.S;
-      if (S.phase === 'lobby') for (const p of S.players) { p.chips = c.chips; p.bank = c.bank; p.st = newStats(c.chips); }
+      if (S.phase === 'lobby') for (const p of S.players) { p.chips = c.chips; p.bank = c.bank; this.fresh(p, c.chips); }
       if (c.levelMin !== S.cfg.levelMin || c.sb !== S.cfg.sb || !!c.total !== !!S.cfg.total) S.levelStart = this.now();
       const plan = c.total !== S.cfg.total || c.sb !== S.cfg.sb; if (c.total && !S.cfg.total) S.gameStart = this.now(); // set during a game, the time counts from now
       S.cfg = c; S.nextCfg = null; if (plan && S.phase !== 'lobby') { S.autoLevel = 0; this.planLevel(); }
@@ -238,21 +241,33 @@ var Holdem = (() => {
       if (S.players.filter(p => !p.gone).length < 2) return this.out(cid, { t: 'note', m: 'You need at least two players. Invite a friend or add a bot.' });
       if (S.nextCfg) { S.cfg = S.nextCfg; S.nextCfg = null; }
       S.left = {};
-      for (const p of S.players) Object.assign(p, { chips: S.cfg.chips, bank: S.cfg.bank, buys: 0, sit: false, misses: 0, st: newStats(S.cfg.chips) });
+      for (const p of S.players) Object.assign(p, { chips: S.cfg.chips, bank: S.cfg.bank, buys: 0, sit: false, misses: 0 });
+      Object.assign(S, { past: {}, bigPot: null, endAt: 0, last: false }); for (const p of S.players) this.fresh(p); S.track = []; this.mark(0);
       S.levelStart = S.gameStart = this.now(); S.autoLevel = 0; this.planLevel(); S.button = S.players[rnd(S.players.length)].seat; S.hand = 0; S.paused = false;
       this.newHand();
     }
-    stat(p) { return p.st ||= newStats(p.chips + p.total); } // games saved by an older version have none
+    fresh(p, chips = this.S.cfg.chips) { p.st = newStats(chips); p.st.id = this.S.ids = (this.S.ids || 0) + 1; }
+    stat(p) { if (!p.st?.id) this.fresh(p, p.chips + p.total); return p.st; } // games saved by an older version have none
+    mark(hand) { // everyone's chips after each hand, for the chart. Long games keep every second point, so it stays small
+      const S = this.S, t = S.track ||= []; t.push([hand, Object.fromEntries(S.players.map(p => [this.stat(p).id, p.chips]))]); if (t.length > 120) S.track = t.filter((x, i) => i % 2 === 0 || i === t.length - 1); }
+    report() { // the whole game so far, also for people who left. Places: chips first, then who lasted longest
+      const S = this.S, over = S.phase === 'gameover', one = (p, gone) => { const { id, paid, best, ...t } = p.st, chips = p.chips + (p.total || 0); return { ...t, id, best, seat: gone ? -1 : p.seat, name: p.name, color: p.color, look: p.look, bot: !!p.bot, buys: p.buys || 0, chips: p.chips, up: p.chips - paid, gone, rank: gone ? 2 : chips > 0 ? 0 : 1, size: chips }; };
+      const all = [...S.players.map(p => (this.stat(p), one(p, !!p.gone))), ...Object.values(S.past || {}).map(p => one(p, true))].filter(p => !p.gone || p.hands);
+      all.sort((a, b) => a.rank - b.rank || b.size - a.size || (b.out?.[0] || 0) - (a.out?.[0] || 0) || (b.out?.[1] || 0) - (a.out?.[1] || 0)); for (const p of all) { delete p.rank; delete p.size; delete p.out; }
+      return { over, hands: S.hand, time: S.hand ? Math.max(0, (S.endAt || this.now()) - (S.gameStart || this.now())) : 0, sb: S.sb, bb: S.bb, big: S.bigPot || null, track: S.track || [], players: all }; }
     canRebuy(p) { const r = this.S.cfg.rebuys; return p.chips === 0 && !this.halfway() && !p.gone && !(p.inHand && this.inHand) && !['lobby', 'gameover'].includes(this.S.phase) && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
-    rebuy(p) { p.chips = this.S.cfg.chips; p.buys++; this.stat(p).paid += p.chips; p.inHand = this.S.phase === 'over' ? p.inHand : false; this.say('info', p.seat, 'bought in again'); }
+    rebuy(p) { p.chips = this.S.cfg.chips; p.buys++; this.stat(p).paid += p.chips; p.st.out = null; p.inHand = this.S.phase === 'over' ? p.inHand : false; this.say('info', p.seat, 'bought in again'); }
     // With a planned length, each level lasts the time left divided by the levels left. It adapts when chips are added.
     planLevel() { const S = this.S; if (!S.cfg.total) return; const now = this.now(), all = S.players.reduce((s, p) => s + p.chips + p.total, 0) + (S.dead || 0), left = S.gameStart + S.cfg.total * 60000 - now, need = levelsNeeded(all, S.cfg.sb) - S.autoLevel + .5; S.autoAt = now + Math.max(60000, left / Math.max(1, need)); }
     halfway() { const S = this.S; return !!S.cfg.total && this.now() > S.gameStart + S.cfg.total * 30000; } // no more buy-ins or new players after this
     levelNow() { const S = this.S; return S.cfg.total ? S.autoLevel : S.cfg.levelMin ? Math.min(LEVELS.length - 1, Math.floor((this.now() - S.levelStart) / (S.cfg.levelMin * 60000))) : 0; }
 
+    end() { // whoever has most chips wins
+      const S = this.S, w = S.players.reduce((a, b) => b.chips > (a?.chips || 0) ? b : a, null); Object.assign(S, { phase: 'gameover', endAt: this.now(), champion: w?.seat ?? -1, last: false, paused: false, results: null, turn: -1 }); this.emit('gameover', { seat: S.champion });
+    }
     newHand() {
       const S = this.S, now = this.now();
-      this.purge();
+      this.purge(true);
       if (S.nextCfg) this.useCfg(S.nextCfg);
       for (const p of S.players) {
         if (p.bot && this.canRebuy(p)) this.rebuy(p);
@@ -260,9 +275,7 @@ var Holdem = (() => {
       }
       Object.assign(S, { board: [], results: null, dead: 0, turn: -1, bet: 0, street: 0, aggr: -1, raises: 0, open: false });
       const withChips = S.players.filter(p => p.chips > 0);
-      if (withChips.length < 2 && !S.players.some(p => !withChips.includes(p) && this.canRebuyLater(p))) {
-        S.phase = 'gameover'; S.champion = withChips[0]?.seat ?? -1; this.emit('gameover', { seat: S.champion }); return;
-      }
+      if (S.last || (withChips.length < 2 && !S.players.some(p => !withChips.includes(p) && this.canRebuyLater(p)))) return this.end();
       const play = this.order(S.button).filter(p => p.chips > 0 && !p.sit && (p.on || p.bot));
       if (play.length < 2) { S.phase = 'wait'; S.wake = now + 1000; return; }
       if (S.cfg.total && now >= S.autoAt && S.autoLevel < LEVELS.length - 1) { S.autoLevel++; this.planLevel(); }
@@ -281,7 +294,7 @@ var Holdem = (() => {
       S.deck = shuffle();
       for (let i = 0; i < 2; i++) for (const p of seq) p.cards.push(S.deck.pop());
       S.bet = S.bb; S.minRaise = S.bb; S.raises = 1; S.aggr = -1;
-      this.say('hand', -1, `Hand ${S.hand}, blinds ${S.sb}/${S.bb}`); this.emit('hand');
+      this.say('hand', -1, `Hand ${S.hand}, blinds ${S.sb}/${S.bb}`, { blinds: [sbP, bbP].map(p => [p.name, p.color, p.bet, p.seat]) }); this.emit('hand');
       S.phase = 'deal'; S.first = bbP.seat; S.wake = now + 700 + play.length * 180;
     }
     canRebuyLater(p) { const r = this.S.cfg.rebuys; return !p.bot && p.on && p.chips === 0 && !this.halfway() && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
@@ -336,7 +349,7 @@ var Holdem = (() => {
         p.act = p.chips === 0 ? 'All in' : (opening ? 'Bet ' : 'Raise to ') + to;
       }
       p.faced = S.bet;
-      this.say('act', p.seat, p.act); this.emit('act', { seat: p.seat, a: p.act === 'All in' ? 'allin' : a });
+      this.say('act', p.seat, p.act, { s: S.street, pot: this.potAll(), to: p.bet }); this.emit('act', { seat: p.seat, a: p.act === 'All in' ? 'allin' : a });
       this.next(p.seat);
     }
     refund() { // return the part of a bet nobody matched
@@ -399,6 +412,8 @@ var Holdem = (() => {
         if (S.open || S.cfg.showAll || p.best.score >= top || res.some(r => r.seat === p.seat)) { p.shown = true; top = Math.max(top, p.best.score); }
         else p.act = 'Muck';
       }
+      pots.forEach((pot, i) => { const name = pots.length > 1 ? (i ? 'Side pot ' + i : 'Main pot') : '', won = res.filter(r => r.pot === name), lost = pot.seats.map(s => this.at(s)).filter(p => p.shown && !won.some(r => r.seat === p.seat)).sort((a, b) => b.best.score - a.best.score)[0]; // only against a hand everybody can see
+        if (lost) for (const r of won) { const k = kicker(this.at(r.seat).best, lost.best); if (k !== null) r.kick = k; } });
       for (const p of live) { const t = this.stat(p); t.seen++; if (res.some(r => r.seat === p.seat)) t.seenWon++; if (p.shown && p.best.score > t.best) { t.best = p.best.score; t.bestName = p.best.name; } }
       this.finish(res, 2000 + 900 * (pots.length - 1));
     }
@@ -406,7 +421,10 @@ var Holdem = (() => {
       const S = this.S;
       for (const r of res) { const p = this.at(r.seat); p.chips += r.amt; p.won = (p.won || 0) + r.amt; }
       for (const seat of new Set(res.map(r => r.seat))) { const p = this.at(seat), t = this.stat(p); t.won++; t.big = Math.max(t.big, p.won); }
-      S.finalPot = res.reduce((s, r) => s + r.amt, 0);
+      S.finalPot = res.reduce((s, r) => s + r.amt, 0); const by = [...new Set(res.map(r => r.seat))].map(s => this.at(s)), top = by.reduce((a, b) => b.won > a.won ? b : a);
+      if (S.finalPot > (S.bigPot?.amt || 0)) S.bigPot = { hand: S.hand, amt: S.finalPot, by: by.map(p => p.name), with: res[0].hand };
+      for (const p of S.players) if (p.inHand && !p.chips) { this.stat(p).out = [S.hand, p.total]; this.stat(top).kos++; }
+      this.mark(S.hand);
       for (const p of S.players) { p.bet = 0; p.total = 0; delete p.best; }
       S.dead = 0; S.turn = -1; S.results = res; S.phase = 'over';
       for (const seat of new Set(res.map(r => r.seat))) { const r = res.find(x => x.seat === seat), p = this.at(seat); this.say('win', seat, `wins ${p.won}${r.hand ? ' with ' + r.hand.toLowerCase().replace(/\b(ace|king|queen|jack|ten|nine|eight|seven|six|five|four|three|two)/g, x => x[0].toUpperCase() + x.slice(1)) : ''}`); }
@@ -479,11 +497,14 @@ var Holdem = (() => {
           cards: p.cards.length && (p === me || shown(p)) ? p.cards : null, shown: shown(p) }))
       };
     }
-    stats(p) { const { paid, best, ...t } = this.stat(p); return { ...t, up: p.chips - paid }; }
+    stats(p) { const { paid, best, id, out, ...t } = this.stat(p); return { ...t, up: p.chips - paid }; }
     push() {
       for (const [cid, id] of this.conns) this.out(cid, { t: 'view', v: this.view(id) });
       this.ev = []; this.onchange?.();
     }
   }
-  return { Table, best, cleanCfg, minutesPerLevel, DEFAULTS, COLORS };
+  // The card that broke a tie: both hands are worth the same until one side card is higher. Null when something else decided.
+  const SIDE = { 0: 1, 1: 2, 2: 4, 3: 3, 5: 1, 7: 4 }; // where the side cards start, by kind of hand
+  function kicker(a, b) { if (a.cat !== b.cat || !(a.cat in SIDE)) return null; const i = a.cards.findIndex((c, k) => c >> 2 !== b.cards[k] >> 2); return i >= SIDE[a.cat] ? a.cards[i] : null; }
+  return { Table, best, kicker, cleanCfg, minutesPerLevel, DEFAULTS, COLORS };
 })();

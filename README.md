@@ -71,4 +71,4 @@ node test/length.test.js      # plays whole games and checks the planned length 
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The people and sounds are CC0, as described above.
+The code is under the [MIT licence](LICENSE). The people and sounds are CC0, as described above. The drawn title (`src/title.svg`) is not under these licences: it was made from the lettering of [Alcazar](https://www.coroflot.com/vladimirnikolic) by Vladimir Nikolic, whose rights are reserved.
