@@ -176,7 +176,9 @@ var Holdem = (() => {
   const plural = r => NAMES[r] + (r === 4 ? 'es' : 's');
   const LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200, 4800, 6400];
   const COLORS = ['#ef5b5b','#3f8efc','#f6b93b','#2fbf8f','#a66cff','#ff8a3d','#ec6fb0','#4cc9e0','#9bc53d'];
-  const BOT_NAMES = ['Nora','Pau','Iris','Hugo','Vera','Teo','Lola','Max','Greta','Oto'];
+  // The nine bodies in people/ (same order as tools/make_people.py), and bot names that fit them.
+  const WOMEN = [1, 3, 6, 8], isWoman = look => WOMEN.includes(look);
+  const BOT_NAMES = { women: ['Nora','Iris','Vera','Lola','Greta','Laia'], men: ['Pau','Hugo','Teo','Max','Oto','Biel'] };
   const SEATS = 9;
   const DEFAULTS = { chips: 1000, sb: 5, ante: 'none', levelMin: 0, total: 0, time: 30, bank: 30, betting: 'nl',
     rebuys: 'unlimited', maxPlayers: 9, late: true, showAll: false, pause: 6 };
@@ -345,15 +347,17 @@ var Holdem = (() => {
       const used = S.players.map(p => p.color);
       const p = { bot: false, chips: S.cfg.chips, bet: 0, total: 0, cards: [], inHand: false, folded: false, faced: null, act: '', bank: S.cfg.bank,
         buys: 0, sit: false, misses: 0, shown: false, color: COLORS.find(c => !used.includes(c)) || COLORS[0], ...o, seat };
-      for (let i = 0; i < 9 && S.players.some(q => q.look === p.look); i++) p.look = (p.look + 1) % 9; // no twins
+      const free9 = Array.from({ length: 9 }, (_, i) => (p.look + i) % 9).filter(l => !S.players.some(q => q.look === l)); // no twins; if the look is taken, prefer a similar body
+      p.look = free9.includes(p.look) ? p.look : free9.find(l => isWoman(l) === isWoman(p.look)) ?? free9[0] ?? p.look;
       S.players.push(p); S.players.sort((a, b) => a.seat - b.seat);
       return p;
     }
     addBot(cid) {
       const S = this.S;
       if (S.players.filter(p => !p.gone).length >= S.cfg.maxPlayers || S.players.length >= SEATS) return this.out(cid, { t: 'note', m: 'The table is full.' });
-      const name = BOT_NAMES.find(n => !S.players.some(p => p.name === n)) || 'Bot';
-      this.seat({ id: 'bot-' + name + rnd(1e9), name, bot: true, on: true, look: rnd(9) });
+      const looks = Array.from({ length: 9 }, (_, i) => i).filter(l => !S.players.some(p => p.look === l)), look = looks.length ? looks[rnd(looks.length)] : rnd(9);
+      const names = BOT_NAMES[isWoman(look) ? 'women' : 'men'].filter(n => !S.players.some(p => p.name.toLowerCase() === n.toLowerCase())), name = names.length ? names[rnd(names.length)] : 'Bot';
+      this.seat({ id: 'bot-' + name + rnd(1e9), name, bot: true, on: true, look });
     }
     drop(cid) {
       const id = this.conns.get(cid); this.conns.delete(cid);
