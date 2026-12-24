@@ -149,6 +149,7 @@ const TEXTS = [
   ['This feature is still being tested. It can miss your knocks, or check when you didn\'t mean to. It never folds, calls or bets.', 'Cette fonction est encore en test. Elle peut rater vos coups, ou faire parole sans que vous le vouliez. Elle ne se couche, ne suit et ne mise jamais.', 'Esta función aún está en pruebas. Puede no notar tus golpes, o pasar sin que quieras. Nunca se retira, iguala ni apuesta.', 'Questa funzione è ancora in prova. Può non sentire i colpi, o fare check quando non vuoi. Non passa, non vede e non punta mai.', 'Aquesta funció encara està en proves. Pot no notar els teus cops, o passar sense que vulguis. Mai no es retira, iguala ni aposta.'],
   ['Room lights', 'Lumière de la salle', 'Luces de la sala', 'Luci della sala', 'Llums de la sala'], ['Dimmer makes the table stand out', 'Plus sombre, la table ressort mieux', 'Con menos luz, la mesa destaca más', 'Con meno luce, il tavolo risalta di più', 'Amb menys llum, la taula destaca més'],
   ['Dim', 'Faible', 'Tenue', 'Bassa', 'Tènue'], ['Soft', 'Douce', 'Suave', 'Morbida', 'Suau'], ['Bright', 'Vive', 'Viva', 'Viva', 'Viva'],
+  ['Space', 'Espace', 'Espacio', 'Spazio', 'Espai'],
   // version
   ['What\'s new', 'Nouveautés', 'Novedades', 'Novità', 'Novetats'],
   ['Version {0}', 'Version {0}', 'Versión {0}', 'Versione {0}', 'Versió {0}'],
