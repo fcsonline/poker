@@ -209,6 +209,18 @@ function createScene(THREE, canvas, prefs) {
   const blind = (key, color) => { const g = new THREE.Group(), side0 = mat(color), top = mat('#fff'), d = new THREE.Mesh(cyl(.2, .2, .06, 32), [side0, top, side0]); d.position.y = .03; d.rotation.y = Math.PI / 2; d.castShadow = true; g.add(d); g.visible = false; scene.add(g); let was = ''; return { g, write() { const t = tr(key); if (t === was) return; was = t; top.map?.dispose(); top.map = paint(128, 128, c => { c.fillStyle = color; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#10151b'; c.lineWidth = 5; c.beginPath(); c.arc(64, 64, 55, 0, TAU); c.stroke(); c.fillStyle = '#10151b'; c.font = '800 60px Figtree, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 64, 69); }); top.needsUpdate = true; } }; };
   const smallDisc = blind('SB', '#7cc4ff'), bigDisc = blind('BB', '#ff8fc7');
 
+  // The red triangle a tournament dealer puts in front of a player who is all in. It lies next to their cards.
+  const triShape = (r, c) => { const s = new THREE.Shape(), p = [90, 210, 330].map(a => [Math.cos(a / 180 * Math.PI) * r, Math.sin(a / 180 * Math.PI) * r]), at = (i, j) => { const [x, y] = p[i], [u, v] = p[j], d = Math.hypot(u - x, v - y); return [x + (u - x) * c / d, y + (v - y) * c / d]; }; s.moveTo(...at(0, 1)); for (const [i, j, k] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) { s.lineTo(...at(j, i)); s.quadraticCurveTo(...p[j], ...at(j, k)); } return s; };
+  const triBody = new THREE.ExtrudeGeometry(triShape(.62, .2), { depth: .05, bevelEnabled: false }), triTop = new THREE.ShapeGeometry(triShape(.62, .2), 8); { const p = triTop.attributes.position, u = triTop.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 1.24 + .5, p.getY(i) / 1.24 + .5); }
+  const triSide = mat('#8f1220'), triFace = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }); let triWord = '';
+  function writeTri() { const t = tr('All in').toUpperCase(); if (t === triWord) return; triWord = t; triFace.map?.dispose(); const path = (g, k) => { const s = triShape(.62 * k, .2 * k).getPoints(8); g.beginPath(); s.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](128 + q.x / 1.24 * 256, 128 - q.y / 1.24 * 256)); g.closePath(); };
+    triFace.map = paint(256, 256, g => { g.fillStyle = '#e01f34'; g.fillRect(0, 0, 256, 256); path(g, .84); g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = t.split(/[ -]/), two = w.length === 2; let z = 58; const fit = (s, m) => { do { g.font = `800 ${z}px Figtree, Arial`; } while (g.measureText(s).width > m && --z > 16); }; if (two) { fit(w[0], 84); fit(w[1], 104); g.fillText(w[0], 128, 112); g.fillText(w[1], 128, 112 + z * .92); } else { fit(t, 128); g.fillText(t, 128, 146); } }); triFace.needsUpdate = true; }
+  function setTri(s, on, t, me, quick) {
+    if (!on) { if (s.tri) { const m = s.tri; s.tri = null; const k0 = m.scale.x; tween(.25, k => m.scale.setScalar(Math.max(.001, k0 * (1 - k))), () => scene.remove(m)); } return; }
+    writeTri(); const to = (me ? stackPos(t, me) : tall && Math.abs(mix(t, .77, 1.22).z + .12) < 1.15 ? mix(t, .74, -1.3) : mix(t, .77, 1.22)).setY(TOP + .14), big = me ? 1 : .86; /* beside the cards, so it never covers them */ if (s.tri) { s.tri.position.copy(to); s.tri.scale.setScalar(big); return; }
+    const m = s.tri = new THREE.Group(), body = new THREE.Mesh(triBody, triSide), top = new THREE.Mesh(triTop, triFace); body.castShadow = true; top.position.z = .053; m.add(body, top); m.rotation.x = -Math.PI / 2 + (tall ? .15 : .38); m.position.copy(to); m.scale.setScalar(big); scene.add(m); if (quick) return;
+    m.visible = false; tween(.01, () => { m.visible = true; }, null, .55); tween(.38, k => { const e = ease(k); m.position.y = to.y + (1 - e) * 1.1; m.rotation.z = (1 - e) * .9; }, null, .55); } // dropped once the chips have been pushed in
+
   function relayout(v) {
     const n = v.players.length, me = v.players.findIndex(p => p.seat === v.you), base = me < 0 ? .5 : 0, start = me < 0 ? 0 : me; layout = {};
     v.players.forEach((p, i) => { layout[p.seat] = ((i - start + n) % n + base) / Math.max(n, 1) * TAU; });
@@ -227,7 +239,7 @@ function createScene(THREE, canvas, prefs) {
   function sync(v, demo) {
     const old = cur; cur = v; unit = [25, 5, 1].find(u => (v.sb || v.cfg?.sb || 5) % u === 0) || 1; relayout(v);
     const sameHand = old && old.hand === v.hand && old.room === v.room, reseat = reshape || !old || old.you !== v.you || old.players.map(p => p.seat).join() !== v.players.map(p => p.seat).join();
-    for (const [k, s] of seats) if (!v.players.some(p => p.seat === k)) { removePerson(s.person); scene.remove(s.pad); freePile(s.stack); freePile(s.betP); s.cards.forEach(trash); seats.delete(k); }
+    for (const [k, s] of seats) if (!v.players.some(p => p.seat === k)) { removePerson(s.person); scene.remove(s.pad); if (s.tri) scene.remove(s.tri); freePile(s.stack); freePile(s.betP); s.cards.forEach(trash); seats.delete(k); }
     const streetMoved = sameHand && v.street !== old.street, dealing = !sameHand && v.players.some(p => p.n);
     let gathered = 0;
     v.players.forEach((p, idx) => {
@@ -242,6 +254,7 @@ function createScene(THREE, canvas, prefs) {
       if (!me && p.n && !p.folded && !s.cards.length) for (let i = 0; i < 2; i++) { const c = makeCard(); c.position.copy(SHOE); c.quaternion.copy(DOWN()); s.cards.push(c); const d = dealing && !demo ? .1 + (i * v.players.length + ((idx - v.players.findIndex(q => q.seat === v.button) + v.players.length - 1) % v.players.length)) * .09 : 0; c.visible = d === 0; tween(.01, () => { c.visible = true; }, null, d); moveCard(c, cardPos(t, i), DOWN(-t * .0 + (i - .5) * .18), demo ? .01 : .4, d, .3, .82); }
       if (p.folded && s.cards.length) { const cs = s.cards; s.cards = []; cs.forEach((c, i) => { moveCard(c, MUCK.clone().add(V3(i * .1, i * .01, 0)), DOWN(i), .45, 0, .25, .6); tween(.01, () => {}, () => trash(c), .5); }); }
       if (!me && p.cards && s.cards.length) { const open = !s.open; s.open = true; s.cards.forEach((c, i) => { setFace(c, p.cards[i]); if (open || reseat) { const q = mix(t, .79, 0).add(V3((i - .5) * .7, .34 + i * .012, 0)); if (Math.abs(Math.sin(t)) > .8) q.x += -Math.sign(Math.sin(t)) * -.1; moveCard(c, q, UP(.5), .5, i * .08, .7, .9); } }); } else { s.open = false; if (reseat) s.cards.forEach((c, i) => moveCard(c, cardPos(t, i), DOWN((i - .5) * .18), .4, 0, .1, .82)); }
+      setTri(s, !demo && p.inHand && !p.folded && p.chips === 0 && !v.results, t, me, !was);
       // chips
       const bw = was ? was.bet : 0;
       if (p.bet > bw && !demo) { const amt = p.bet - bw; setPile(s, 'stack', p.chips); flyChips(amt, stackPos(t, me), betPos(t), () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'betP', n.bet); }, 0, .38); }
