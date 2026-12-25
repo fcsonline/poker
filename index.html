@@ -1017,6 +1017,7 @@ const TEXTS = [
   ['{0} now runs the table. The hand was cancelled and all bets were returned.', '{0} gère maintenant la table. La main a été annulée et toutes les mises ont été rendues.', '{0} lleva ahora la mesa. La mano se ha anulado y se han devuelto todas las apuestas.', 'Ora il tavolo è gestito da {0}. La mano è stata annullata e le puntate restituite.', 'Ara la taula la porta {0}. La mà s\'ha anul·lat i s\'han tornat totes les apostes.'],
   ['{0} did not answer. Choose somebody else.', '{0} n\'a pas répondu. Choisissez quelqu\'un d\'autre.', '{0} no ha respondido. Elige a otra persona.', '{0} non ha risposto. Scegli qualcun altro.', '{0} no ha respost. Tria una altra persona.'],
   ['You now run the table. One moment…', 'Vous gérez maintenant la table. Un instant…', 'Ahora llevas tú la mesa. Un momento…', 'Ora gestisci tu il tavolo. Un momento…', 'Ara portes tu la taula. Un moment…'],
+  ['Players play with their chips', 'Les joueurs jouent avec leurs jetons', 'Los jugadores juegan con sus fichas', 'I giocatori giocano con le loro fiches', 'Els jugadors juguen amb les seves fitxes'],
   ['Leave the table?', 'Quitter la table ?', '¿Dejar la mesa?', 'Lasciare il tavolo?', 'Vols deixar la taula?'],
   ['The game runs on this device. Choose who runs it from now on.', 'La partie tourne sur cet appareil. Choisissez qui prend la suite.', 'La partida funciona en este dispositivo. Elige quién la lleva a partir de ahora.', 'La partita gira su questo dispositivo. Scegli chi la gestisce da ora in poi.', 'La partida funciona en aquest dispositiu. Tria qui la porta a partir d\'ara.'],
   ['New host', 'Nouvel hôte', 'Nuevo anfitrión', 'Nuovo host', 'Nou amfitrió'],
@@ -1087,6 +1088,8 @@ function createSound(volume, played = () => {}) { // volume(): 0 (off) to 1
     deal(n) { for (let i = 0; i < n; i++) play('slide', { at: .1 + i * .09, vol: .8, pan: rand(-.4, .4) }); },
     board(n, at) { for (let i = 0; i < n; i++) { play('slide', { at: at + i * .16, vol: .55 }); play('place', { at: at + .3 + i * .16, vol: .9, pan: (i - 1) * .15 }); } },
     check(pan) { play('knock', { at: .2, pan }); play('knock', { at: .54, pan, vol: .85 }); },
+    cut(pan) { play('chip', { pan, vol: .16, rate: 1.1, vary: .08 }); },
+    riffle(pan) { for (let i = 0; i < 8; i++) play('chip', { at: i * .03 + Math.random() * .008, pan, vol: .1 + i * .012, rate: 1.22, vary: .07 }); play('chip', { at: .33, pan, vol: .2, rate: 1.02 }); }, // both halves of a small stack falling into each other
     fold(pan) { play('shove', { at: .18, pan, vol: .9 }); },
     bet(size, pan) { if (size > .5) play('stack', { at: .16, pan }); chips(2 + Math.round(Math.min(1, size) * 5), { at: .26, pan }); }, // size: compared with the pot
     allin(pan) { play('rake', { at: .1, pan, vol: 1.1 }); play('stack', { at: .3, pan }); chips(10, { at: .26, pan }); },
@@ -1222,6 +1225,7 @@ const NEWS = [
     ['The host can leave: hand the table over to a friend, even in the middle of a hand', 'L\'hôte peut partir : confiez la table à un ami, même au milieu d\'une main', 'El anfitrión puede irse: cede la mesa a un amigo, incluso a mitad de una mano', 'L\'host può andarsene: cedi il tavolo a un amico, anche a metà mano', 'L\'amfitrió pot marxar: cedeix la taula a un amic, fins i tot a mitja mà'],
     ['If the host disappears, another player takes over and the game goes on', 'Si l\'hôte disparaît, un autre joueur prend le relais et la partie continue', 'Si el anfitrión desaparece, otro jugador toma el relevo y la partida sigue', 'Se l\'host sparisce, un altro giocatore prende il suo posto e la partita continua', 'Si l\'amfitrió desapareix, un altre jugador agafa el relleu i la partida continua'],
     ['All in: the room goes dark, the cards turn slowly and you see each player\'s chances', 'Tapis : la salle s\'assombrit, les cartes se retournent lentement et vous voyez les chances de chacun', 'All-in: la sala se oscurece, las cartas giran despacio y ves las opciones de cada jugador', 'All-in: la sala si oscura, le carte si girano lentamente e vedi le probabilità di ognuno', 'All-in: la sala s\'enfosqueix, les cartes giren a poc a poc i veus les opcions de cada jugador'],
+    ['New in Settings, Sound: players play with their chips while they wait', 'Nouveau dans Réglages, Son : les joueurs jouent avec leurs jetons en attendant', 'Nuevo en Ajustes, Sonido: los jugadores juegan con sus fichas mientras esperan', 'Nuovo in Impostazioni, Suoni: i giocatori giocano con le loro fiches mentre aspettano', 'Nou a Configuració, So: els jugadors juguen amb les seves fitxes mentre esperen'],
     ['A red triangle marks players who are all in, like in tournaments', 'Un triangle rouge signale les joueurs à tapis, comme en tournoi', 'Un triángulo rojo marca a quien va all-in, como en los torneos', 'Un triangolo rosso segnala chi è all-in, come nei tornei', 'Un triangle vermell marca qui va all-in, com als tornejos'],
     ['Open cards no longer cover the players\' faces', 'Les cartes ouvertes ne cachent plus le visage des joueurs', 'Las cartas abiertas ya no tapan la cara de los jugadores', 'Le carte scoperte non coprono più il volto dei giocatori', 'Les cartes obertes ja no tapen la cara dels jugadors'],
     ['New people around the table: dressed for a night at the casino, better looking, and they look up at you', 'De nouvelles têtes autour de la table : en tenue de soirée, plus séduisantes, et elles vous regardent', 'Gente nueva en la mesa: vestida para una noche de casino, más atractiva, y te mira', 'Gente nuova al tavolo: vestita per una serata al casinò, più attraente, e ti guarda', 'Gent nova a la taula: vestida per a una nit de casino, més atractiva, i et mira']],
@@ -1743,6 +1747,29 @@ function createScene(THREE, canvas, prefs) {
     P.lean += ((act ? .13 : out ? -.17 : 0) - P.lean) * Math.min(1, dt * 4); P.body.rotation.x = P.lean; const b = calm ? 0 : Math.sin(c * 1.7 + P.phase); P.body.position.y = b * .012 + (joy ? Math.abs(Math.sin(c * 7)) * .12 : 0); P.arms.forEach(a => { a.rotation.x += ((joy ? -1.15 : 0) - a.rotation.x) * Math.min(1, dt * 7); });
     const blink = (c + P.phase * 3) % 4.3 < .12 || !p.on; P.lids.forEach(l => l.rotation.x = blink ? .5 : out ? -.12 : -.34); P.head.rotation.y += (Math.max(-.9, Math.min(.9, yaw)) - P.head.rotation.y) * Math.min(1, dt * 3); P.head.rotation.x += ((act ? .22 : .1) + b * .02 - P.head.rotation.x) * Math.min(1, dt * 3); }
 
+  // ---------- playing with chips while waiting (a setting): cut a small stack in two, riffle both halves together, again and again
+  const RIFFLE = { h: .038, a: .128, k: .7, at: V3(-.56, TOP + .005, 1.36), cols: [[4, 5], [3, 6], [2, 4], [5, 6], [3, 5], [6, 4]] }; let onChips = null; const qz = new THREE.Quaternion(), vp = V3(0, 0, 0), vs = V3(RIFFLE.k, RIFFLE.k, RIFFLE.k), soft = (v, a, b) => ease(Math.max(0, Math.min(1, (v - a) / (b - a))));
+  function chipToy(P, k) { const g = new THREE.Group(), c = RIFFLE.cols[k % RIFFLE.cols.length]; g.position.copy(RIFFLE.at); const m = c.map(i => { const o = new THREE.InstancedMesh(chipGeo, chipMats[i], 4); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); return o; }); P.g.add(g); return { g, m, order: [0, 4, 1, 5, 2, 6, 3, 7], t0: -1, next: clock + 2 + Math.random() * 12, hand: 0, drawn: -1 }; }
+  const dropToy = P => { if (P.toy) { P.toy.m.forEach(m => m.dispose()); P.g.remove(P.toy.g); P.toy = null; } };
+  function setToy(F, v) { // v: 0 to 1 through one round. The stack is whole at both ends
+    if (F.drawn === v) return; F.drawn = v; const cut = soft(v, 0, .34), { h, a } = RIFFLE;
+    F.order.forEach((id, slot) => { const d = slot < 4 ? -1 : 1, i = slot % 4, p = Math.max(0, Math.min(1, ((v - .44) / .42 - i * .14) / .58)); let x, y, z = 0;
+      if (p <= 0) { x = d * a * cut; y = d < 0 ? i : slot + (i - slot) * cut + Math.sin(cut * Math.PI) * 1.6; } else { x = d * a * (1 - ease(p)); y = i + (i + (d > 0 ? 1 : 0)) * ease(Math.min(1, p * 1.7)); z = -d * .45 * Math.sin(p * Math.PI); }
+      E.set(0, id, z); M.compose(vp.set(x, (y + .5) * h, 0), qz.setFromEuler(E), vs); F.m[id >> 2].setMatrixAt(id & 3, M); }); F.m.forEach(m => { m.instanceMatrix.needsUpdate = true; }); }
+  function playChips(P, k, p, free, dt) {
+    if (!prefs.fidget || !p.on || p.sit || !p.chips || !cur.hand || ['lobby', 'gameover', 'demo'].includes(cur.phase)) { dropToy(P); return 0; }
+    const F = P.toy ||= chipToy(P, k), c = clock; if (cur.paused || cur.run) free = false;
+    if (F.t0 < 0 && free && c > F.next) { if ([...seats.values()].filter(s => s.person?.toy?.t0 >= 0).length > 1) F.next = c + 1 + Math.random() * 3; else { F.t0 = c + .4; F.len = 1.3 + Math.random() * .5; F.left = 2 + Math.floor(Math.random() * 4); F.heard = 0; } } // at most two at the same time
+    if (F.t0 >= 0) { let v = (c - F.t0) / F.len;
+      if (v >= 1) { F.order = [0, 4, 1, 5, 2, 6, 3, 7].map(i => F.order[i]); F.heard = 0; F.t0 += F.len; if (c - F.t0 > F.len) F.t0 = c; v = 0; if (--F.left <= 0) F.t0 = -1; }
+      if (!free && F.t0 >= 0 && (v < .02 || v > .86)) F.t0 = -1;
+      if (F.t0 < 0) { F.next = c + 8 + Math.random() * 16; v = 0; } else { if (v > .27 && !F.heard) { F.heard = 1; onChips?.(k, 'cut'); } if (v > .46 && F.heard === 1) { F.heard = 2; onChips?.(k, 'riffle'); } }
+      setToy(F, calm ? 0 : Math.max(0, v)); F.v = v; } else setToy(F, 0);
+    F.hand += ((F.t0 >= 0 && !calm ? 1 : 0) - F.hand) * Math.min(1, dt * 9); if (F.hand < .01) return 0;
+    const w = F.hand, v = Math.max(0, F.v), up = Math.sin(soft(v, 0, .34) * Math.PI), r = v > .44 && v < .88 ? Math.sin((v - .44) / .44 * Math.PI) : 0, A = P.arms[1]; // the hand hovers over the chips and lifts with the cut
+    A.offset.x += w * (-.35 + .06 * up); A.offset.y += w * (.29 + .06 * up + .035 * r + (r ? Math.sin(c * 42) * .006 : 0)); A.offset.z += w * .44; A.turn.multiply(qz.setFromEuler(E.set(w * (.72 - .2 * up + .1 * r), 0, w * .1 * up))); return w * (.2 - Math.min(0, P.lean));
+  }
+
   let last = performance.now(); const tmp = V3(0, 0, 0), qa = new THREE.Quaternion();
   function step(now) {
     const dt = Math.max(0, Math.min(5, (now - last) / 1000)); last = Math.max(last, now); clock += dt; const c = clock;
@@ -1761,6 +1788,7 @@ function createScene(THREE, canvas, prefs) {
       const shake = down && !calm ? Math.sin((P.sadUntil - c) * 7) * .13 * Math.min(1, P.sadUntil - c) : 0;
       let push = 0; for (const A of P.arms) { A.offset.set(0, 0, 0); A.turn.identity(); }
       if (P.do) { const a = (c - P.do.at) / P.do.d; if (a >= 1) P.do = null; else push = gesture(P, P.do.k, Math.max(0, a)); }
+      push += playChips(P, k, p, !act && !joy && !down && !P.do, dt);
       P.spine.rotation.set(P.lean + push + breath * .008, P.yaw * .12, 0); P.neck.rotation.set(P.nod * .4 - P.lean * .5, P.yaw * .34 + shake * .4, 0); P.headBone.rotation.set(P.nod * .6 - P.lean * .4 - push * .5 + breath * .006, P.yaw * .5 + shake, 0);
       const ey = Math.max(-.4, Math.min(.4, (yaw - P.yaw) * .8 + yaw * .06)) + (calm ? 0 : Math.sin(c * .9 + P.phase * 3) * .03); for (const e of P.eyeBones) e.rotation.set(Math.max(-.1, (nod - P.nod) * .5), ey, 0);
       for (const A of P.arms) humans.reach(P, A);
@@ -1772,7 +1800,7 @@ function createScene(THREE, canvas, prefs) {
   const render = () => renderer.render(scene, camera);
   const project = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; };
   setFelt(prefs.felt); resize(); aim(99);
-  return { boardBox() { const k = size(), q = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => project(x * 2.05 * k, TOP + (z < 0 ? .45 : .08) * k, -.12 + z * .5 * k)); return [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))]; }, act: show, talk(seat, level) { const P = seats.get(seat)?.person; if (P) P.talk = level; }, side(seat) { const P = seats.get(seat)?.person; return P ? Math.max(-1, Math.min(1, P.g.position.x / 6)) * .7 : 0; }, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || (tense > 0 && tense < 1) || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
+  return { set onChips(f) { onChips = f; }, boardBox() { const k = size(), q = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => project(x * 2.05 * k, TOP + (z < 0 ? .45 : .08) * k, -.12 + z * .5 * k)); return [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))]; }, act: show, talk(seat, level) { const P = seats.get(seat)?.person; if (P) P.talk = level; }, side(seat) { const P = seats.get(seat)?.person; return P ? Math.max(-1, Math.min(1, P.g.position.x / 6)) * .7 : 0; }, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || (tense > 0 && tense < 1) || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
     headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, P.headY, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, -.12 + .6 * size()),
     recolor() { board.forEach((c, i) => setFace(c, cur.board[i])); for (const p of cur?.players || []) if (p.cards) seats.get(p.seat)?.cards.forEach((c, i) => setFace(c, p.cards[i])); },
     set view(m) { viewMode = m; }, get view() { return viewMode; }, set orbit(b) { orbit = b; } };
@@ -1796,7 +1824,7 @@ const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const touch = matchMedia('(pointer: coarse)').matches, compactQ = matchMedia('(max-aspect-ratio: 1/1), (max-height: 520px)'), compact = () => compactQ.matches;
 setLang(store.get('lang'));
-const prefs = { sound: 1, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
+const prefs = { sound: 1, fidget: false, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
 
 const cardEl = (c, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', SUIT_PATH[c & 3]); s.append(p);
   return el('div', { class: 'card ' + cls, role: 'img', 'aria-label': tr('{0} of ' + ['spades', 'hearts', 'diamonds', 'clubs'][c & 3], RANK[c >> 2]), css: { '--k': SUIT_COLORS[prefs.four ? 1 : 0][c & 3] } }, el('b', {}, RANK[c >> 2]), s); };
@@ -2223,6 +2251,7 @@ function drawSettings() {
       line('Four colours', 'Blue diamonds, green clubs', toggle('four', 'Four colours', prefs.four, x => pref('four', x)))]; };
   const sound = () => { const others = V.players.filter(p => p.voice && p.seat !== V.you);
     return [block('Sound', '', radio('s', [[0, 'Off'], [.45, 'Quiet'], [1, 'Loud']], prefs.sound, x => { pref('sound', x); audio.wake(); audio.bet(.8, 0); })),
+      line('Players play with their chips', '', toggle('fidget', tr('Players play with their chips'), prefs.fidget, x => { pref('fidget', x); audio.wake(); if (x) audio.riffle(0); })),
       net?.kind === 'solo' ? el('p', { class: 'note' }, 'Voice chat is for online rooms.') : !mePlayer() ? null : line('Voice chat', '', btn(voice.on ? 'Leave' : 'Join', async () => { voice.on ? voice.stop() : await pressMic(); micLook(); drawSettings(); }, voice.on ? '' : 'go', { 'data-f': 'voice' })),
       ...(voice.on ? others.map(p => line(raw(p.name), voice.quiet.has(p.seat) ? 'You don\'t hear this player' : 'You hear this player', toggle('v' + p.seat, p.name, !voice.quiet.has(p.seat), x => { voice.silence(p.seat, !x); drawSettings(); }))) : [])]; };
   const device = () => [line('Language', '', choose('lang', 'Language', Object.entries(LANGS).map(([k, n]) => [k, raw(n)]), I18N.lang, k => { chooseLang(k); drawSettings(); })),
@@ -2240,7 +2269,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', e => { if (!e.currentTarget.parked) settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '7e801d8', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = '3c5dd7f', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead
@@ -2322,7 +2351,7 @@ function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $
 let lock = null; async function keepAwake() { if (V && !lock && !document.hidden) try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); net?.wake?.(); } });
 async function boot() {
-  try { const THREE = await import(THREE_URL); await Promise.race([document.fonts?.load('800 40px Figtree'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); scene = createScene(THREE, $('#stage'), prefs); }
+  try { const THREE = await import(THREE_URL); await Promise.race([document.fonts?.load('800 40px Figtree'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); scene = createScene(THREE, $('#stage'), prefs); scene.onChips = (seat, k) => { if (V && !knock?.active) audio[k](scene.side(seat)); }; }
   catch (e) { console.error(e); say('The 3D room could not load. Check your internet connection and that WebGL is on, then reload the page.'); home.busy(true); return; }
   // Phones may take the graphics memory away while the page is in the background. Usually it comes back by itself and the
   // scene repaints; if not, reload: everyone keeps their seat, and the host keeps the game. Practice games would be lost, so ask there.

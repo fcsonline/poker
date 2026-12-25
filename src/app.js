@@ -15,7 +15,7 @@ const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const touch = matchMedia('(pointer: coarse)').matches, compactQ = matchMedia('(max-aspect-ratio: 1/1), (max-height: 520px)'), compact = () => compactQ.matches;
 setLang(store.get('lang'));
-const prefs = { sound: 1, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
+const prefs = { sound: 1, fidget: false, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
 
 const cardEl = (c, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', SUIT_PATH[c & 3]); s.append(p);
   return el('div', { class: 'card ' + cls, role: 'img', 'aria-label': tr('{0} of ' + ['spades', 'hearts', 'diamonds', 'clubs'][c & 3], RANK[c >> 2]), css: { '--k': SUIT_COLORS[prefs.four ? 1 : 0][c & 3] } }, el('b', {}, RANK[c >> 2]), s); };
@@ -442,6 +442,7 @@ function drawSettings() {
       line('Four colours', 'Blue diamonds, green clubs', toggle('four', 'Four colours', prefs.four, x => pref('four', x)))]; };
   const sound = () => { const others = V.players.filter(p => p.voice && p.seat !== V.you);
     return [block('Sound', '', radio('s', [[0, 'Off'], [.45, 'Quiet'], [1, 'Loud']], prefs.sound, x => { pref('sound', x); audio.wake(); audio.bet(.8, 0); })),
+      line('Players play with their chips', '', toggle('fidget', tr('Players play with their chips'), prefs.fidget, x => { pref('fidget', x); audio.wake(); if (x) audio.riffle(0); })),
       net?.kind === 'solo' ? el('p', { class: 'note' }, 'Voice chat is for online rooms.') : !mePlayer() ? null : line('Voice chat', '', btn(voice.on ? 'Leave' : 'Join', async () => { voice.on ? voice.stop() : await pressMic(); micLook(); drawSettings(); }, voice.on ? '' : 'go', { 'data-f': 'voice' })),
       ...(voice.on ? others.map(p => line(raw(p.name), voice.quiet.has(p.seat) ? 'You don\'t hear this player' : 'You hear this player', toggle('v' + p.seat, p.name, !voice.quiet.has(p.seat), x => { voice.silence(p.seat, !x); drawSettings(); }))) : [])]; };
   const device = () => [line('Language', '', choose('lang', 'Language', Object.entries(LANGS).map(([k, n]) => [k, raw(n)]), I18N.lang, k => { chooseLang(k); drawSettings(); })),
@@ -541,7 +542,7 @@ function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $
 let lock = null; async function keepAwake() { if (V && !lock && !document.hidden) try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); net?.wake?.(); } });
 async function boot() {
-  try { const THREE = await import(THREE_URL); await Promise.race([document.fonts?.load('800 40px Figtree'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); scene = createScene(THREE, $('#stage'), prefs); }
+  try { const THREE = await import(THREE_URL); await Promise.race([document.fonts?.load('800 40px Figtree'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); scene = createScene(THREE, $('#stage'), prefs); scene.onChips = (seat, k) => { if (V && !knock?.active) audio[k](scene.side(seat)); }; }
   catch (e) { console.error(e); say('The 3D room could not load. Check your internet connection and that WebGL is on, then reload the page.'); home.busy(true); return; }
   // Phones may take the graphics memory away while the page is in the background. Usually it comes back by itself and the
   // scene repaints; if not, reload: everyone keeps their seat, and the host keeps the game. Practice games would be lost, so ask there.

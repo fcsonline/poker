@@ -330,6 +330,29 @@ function createScene(THREE, canvas, prefs) {
     P.lean += ((act ? .13 : out ? -.17 : 0) - P.lean) * Math.min(1, dt * 4); P.body.rotation.x = P.lean; const b = calm ? 0 : Math.sin(c * 1.7 + P.phase); P.body.position.y = b * .012 + (joy ? Math.abs(Math.sin(c * 7)) * .12 : 0); P.arms.forEach(a => { a.rotation.x += ((joy ? -1.15 : 0) - a.rotation.x) * Math.min(1, dt * 7); });
     const blink = (c + P.phase * 3) % 4.3 < .12 || !p.on; P.lids.forEach(l => l.rotation.x = blink ? .5 : out ? -.12 : -.34); P.head.rotation.y += (Math.max(-.9, Math.min(.9, yaw)) - P.head.rotation.y) * Math.min(1, dt * 3); P.head.rotation.x += ((act ? .22 : .1) + b * .02 - P.head.rotation.x) * Math.min(1, dt * 3); }
 
+  // ---------- playing with chips while waiting (a setting): cut a small stack in two, riffle both halves together, again and again
+  const RIFFLE = { h: .038, a: .128, k: .7, at: V3(-.56, TOP + .005, 1.36), cols: [[4, 5], [3, 6], [2, 4], [5, 6], [3, 5], [6, 4]] }; let onChips = null; const qz = new THREE.Quaternion(), vp = V3(0, 0, 0), vs = V3(RIFFLE.k, RIFFLE.k, RIFFLE.k), soft = (v, a, b) => ease(Math.max(0, Math.min(1, (v - a) / (b - a))));
+  function chipToy(P, k) { const g = new THREE.Group(), c = RIFFLE.cols[k % RIFFLE.cols.length]; g.position.copy(RIFFLE.at); const m = c.map(i => { const o = new THREE.InstancedMesh(chipGeo, chipMats[i], 4); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); return o; }); P.g.add(g); return { g, m, order: [0, 4, 1, 5, 2, 6, 3, 7], t0: -1, next: clock + 2 + Math.random() * 12, hand: 0, drawn: -1 }; }
+  const dropToy = P => { if (P.toy) { P.toy.m.forEach(m => m.dispose()); P.g.remove(P.toy.g); P.toy = null; } };
+  function setToy(F, v) { // v: 0 to 1 through one round. The stack is whole at both ends
+    if (F.drawn === v) return; F.drawn = v; const cut = soft(v, 0, .34), { h, a } = RIFFLE;
+    F.order.forEach((id, slot) => { const d = slot < 4 ? -1 : 1, i = slot % 4, p = Math.max(0, Math.min(1, ((v - .44) / .42 - i * .14) / .58)); let x, y, z = 0;
+      if (p <= 0) { x = d * a * cut; y = d < 0 ? i : slot + (i - slot) * cut + Math.sin(cut * Math.PI) * 1.6; } else { x = d * a * (1 - ease(p)); y = i + (i + (d > 0 ? 1 : 0)) * ease(Math.min(1, p * 1.7)); z = -d * .45 * Math.sin(p * Math.PI); }
+      E.set(0, id, z); M.compose(vp.set(x, (y + .5) * h, 0), qz.setFromEuler(E), vs); F.m[id >> 2].setMatrixAt(id & 3, M); }); F.m.forEach(m => { m.instanceMatrix.needsUpdate = true; }); }
+  function playChips(P, k, p, free, dt) {
+    if (!prefs.fidget || !p.on || p.sit || !p.chips || !cur.hand || ['lobby', 'gameover', 'demo'].includes(cur.phase)) { dropToy(P); return 0; }
+    const F = P.toy ||= chipToy(P, k), c = clock; if (cur.paused || cur.run) free = false;
+    if (F.t0 < 0 && free && c > F.next) { if ([...seats.values()].filter(s => s.person?.toy?.t0 >= 0).length > 1) F.next = c + 1 + Math.random() * 3; else { F.t0 = c + .4; F.len = 1.3 + Math.random() * .5; F.left = 2 + Math.floor(Math.random() * 4); F.heard = 0; } } // at most two at the same time
+    if (F.t0 >= 0) { let v = (c - F.t0) / F.len;
+      if (v >= 1) { F.order = [0, 4, 1, 5, 2, 6, 3, 7].map(i => F.order[i]); F.heard = 0; F.t0 += F.len; if (c - F.t0 > F.len) F.t0 = c; v = 0; if (--F.left <= 0) F.t0 = -1; }
+      if (!free && F.t0 >= 0 && (v < .02 || v > .86)) F.t0 = -1;
+      if (F.t0 < 0) { F.next = c + 8 + Math.random() * 16; v = 0; } else { if (v > .27 && !F.heard) { F.heard = 1; onChips?.(k, 'cut'); } if (v > .46 && F.heard === 1) { F.heard = 2; onChips?.(k, 'riffle'); } }
+      setToy(F, calm ? 0 : Math.max(0, v)); F.v = v; } else setToy(F, 0);
+    F.hand += ((F.t0 >= 0 && !calm ? 1 : 0) - F.hand) * Math.min(1, dt * 9); if (F.hand < .01) return 0;
+    const w = F.hand, v = Math.max(0, F.v), up = Math.sin(soft(v, 0, .34) * Math.PI), r = v > .44 && v < .88 ? Math.sin((v - .44) / .44 * Math.PI) : 0, A = P.arms[1]; // the hand hovers over the chips and lifts with the cut
+    A.offset.x += w * (-.35 + .06 * up); A.offset.y += w * (.29 + .06 * up + .035 * r + (r ? Math.sin(c * 42) * .006 : 0)); A.offset.z += w * .44; A.turn.multiply(qz.setFromEuler(E.set(w * (.72 - .2 * up + .1 * r), 0, w * .1 * up))); return w * (.2 - Math.min(0, P.lean));
+  }
+
   let last = performance.now(); const tmp = V3(0, 0, 0), qa = new THREE.Quaternion();
   function step(now) {
     const dt = Math.max(0, Math.min(5, (now - last) / 1000)); last = Math.max(last, now); clock += dt; const c = clock;
@@ -348,6 +371,7 @@ function createScene(THREE, canvas, prefs) {
       const shake = down && !calm ? Math.sin((P.sadUntil - c) * 7) * .13 * Math.min(1, P.sadUntil - c) : 0;
       let push = 0; for (const A of P.arms) { A.offset.set(0, 0, 0); A.turn.identity(); }
       if (P.do) { const a = (c - P.do.at) / P.do.d; if (a >= 1) P.do = null; else push = gesture(P, P.do.k, Math.max(0, a)); }
+      push += playChips(P, k, p, !act && !joy && !down && !P.do, dt);
       P.spine.rotation.set(P.lean + push + breath * .008, P.yaw * .12, 0); P.neck.rotation.set(P.nod * .4 - P.lean * .5, P.yaw * .34 + shake * .4, 0); P.headBone.rotation.set(P.nod * .6 - P.lean * .4 - push * .5 + breath * .006, P.yaw * .5 + shake, 0);
       const ey = Math.max(-.4, Math.min(.4, (yaw - P.yaw) * .8 + yaw * .06)) + (calm ? 0 : Math.sin(c * .9 + P.phase * 3) * .03); for (const e of P.eyeBones) e.rotation.set(Math.max(-.1, (nod - P.nod) * .5), ey, 0);
       for (const A of P.arms) humans.reach(P, A);
@@ -359,7 +383,7 @@ function createScene(THREE, canvas, prefs) {
   const render = () => renderer.render(scene, camera);
   const project = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; };
   setFelt(prefs.felt); resize(); aim(99);
-  return { boardBox() { const k = size(), q = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => project(x * 2.05 * k, TOP + (z < 0 ? .45 : .08) * k, -.12 + z * .5 * k)); return [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))]; }, act: show, talk(seat, level) { const P = seats.get(seat)?.person; if (P) P.talk = level; }, side(seat) { const P = seats.get(seat)?.person; return P ? Math.max(-1, Math.min(1, P.g.position.x / 6)) * .7 : 0; }, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || (tense > 0 && tense < 1) || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
+  return { set onChips(f) { onChips = f; }, boardBox() { const k = size(), q = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => project(x * 2.05 * k, TOP + (z < 0 ? .45 : .08) * k, -.12 + z * .5 * k)); return [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))]; }, act: show, talk(seat, level) { const P = seats.get(seat)?.person; if (P) P.talk = level; }, side(seat) { const P = seats.get(seat)?.person; return P ? Math.max(-1, Math.min(1, P.g.position.x / 6)) * .7 : 0; }, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || (tense > 0 && tense < 1) || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
     headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, P.headY, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, -.12 + .6 * size()),
     recolor() { board.forEach((c, i) => setFace(c, cur.board[i])); for (const p of cur?.players || []) if (p.cards) seats.get(p.seat)?.cards.forEach((c, i) => setFace(c, p.cards[i])); },
     set view(m) { viewMode = m; }, get view() { return viewMode; }, set orbit(b) { orbit = b; } };
