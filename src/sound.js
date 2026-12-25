@@ -25,7 +25,7 @@ function createSound(volume, played = () => {}) { // volume(): 0 (off) to 1
     riffle(pan) { for (let i = 0; i < 8; i++) play('chip', { at: i * .03 + Math.random() * .008, pan, vol: .1 + i * .012, rate: 1.22, vary: .07 }); play('chip', { at: .33, pan, vol: .2, rate: 1.02 }); }, // both halves of a small stack falling into each other
     fold(pan) { play('shove', { at: .18, pan, vol: .9 }); },
     bet(size, pan) { if (size > .5) play('stack', { at: .16, pan }); chips(2 + Math.round(Math.min(1, size) * 5), { at: .26, pan }); }, // size: compared with the pot
-    allin(pan) { play('rake', { at: .1, pan, vol: 1.1 }); play('stack', { at: .3, pan }); chips(10, { at: .26, pan }); },
+    allin(pan, late = 0) { play('rake', { at: late + .1, pan, vol: 1.1 }); play('stack', { at: late + .55, pan }); chips(10, { at: late + .3, pan }); },
     gather() { play('rake', { at: .1, vol: .55 }); chips(3, { at: .42, vol: .6 }); },
     win(pan, mine) { play('rake', { at: .45, pan, vol: 1.1 }); chips(8, { at: .85, pan }); if (mine) play('win', { at: .55, vary: 0 }); } };
 }

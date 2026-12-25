@@ -180,6 +180,10 @@ function createScene(THREE, canvas, prefs) {
     cols.forEach(([i, n], c) => { const im = new THREE.InstancedMesh(chipGeo, chipMats[i], n), row = Math.floor(c / across), x = (c % across - (Math.min(across, cols.length) - 1) / 2) * .36 + (row % 2) * .1, z = row * .34; for (let k = 0; k < n; k++) { M.makeRotationY((k * 1.7 + c) % 6); M.setPosition(x + Math.sin(k * 5.1 + c) * .008, .028 + k * .053, z + Math.cos(k * 3.7 + c) * .008); im.setMatrixAt(k, M); } im.castShadow = im.receiveShadow = true; g.add(im); });
     return g; }
   const freePile = g => { g?.traverse(o => o.isInstancedMesh && o.dispose()); if (g) scene.remove(g); };
+  // All in: the whole stack slides over the felt, pushed by both hands. The player first reaches behind the chips.
+  const SHOVE = { reach: .38, push: .72 };
+  function shoveChips(s, amount, from, to, done) { const g = buildPile(amount), P = s.person, box = new THREE.Box3().setFromObject(g), wait = P && !calm ? SHOVE.reach : 0; g.position.copy(from); scene.add(g); if (P) P.shove = { g, wide: Math.min(.4, Math.max(.13, (box.max.x - box.min.x) / 2 - .05)), deep: .17, mid: (box.max.z + box.min.z) / 2 };
+    tween(SHOVE.push, t => g.position.lerpVectors(from, to, ease(t)), () => { if (!done(g)) freePile(g); }, wait); }
   function flyChips(amount, from, to, done, delay = 0, d = .5) { if (amount <= 0) return done?.(); const g = buildPile(amount); g.position.copy(from); g.visible = false; scene.add(g); tween(d, t => { g.visible = true; const e = ease(t); g.position.lerpVectors(from, to, e); g.position.y += Math.sin(e * Math.PI) * .45; }, () => { freePile(g); done?.(); }, delay); }
 
   // ---------- players
@@ -215,13 +219,13 @@ function createScene(THREE, canvas, prefs) {
   const triSide = mat('#8f1220'), triFace = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }); let triWord = '';
   function writeTri() { const t = tr('All in').toUpperCase(); if (t === triWord) return; triWord = t; triFace.map?.dispose(); const path = (g, k) => { const s = triShape(.62 * k, .2 * k).getPoints(8); g.beginPath(); s.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](128 + q.x / 1.24 * 256, 128 - q.y / 1.24 * 256)); g.closePath(); };
     triFace.map = paint(256, 256, g => { g.fillStyle = '#e01f34'; g.fillRect(0, 0, 256, 256); path(g, .84); g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = t.split(/[ -]/), two = w.length === 2; let z = 58; const fit = (s, m) => { do { g.font = `800 ${z}px Figtree, Arial`; } while (g.measureText(s).width > m && --z > 16); }; if (two) { fit(w[0], 84); fit(w[1], 104); g.fillText(w[0], 128, 112); g.fillText(w[1], 128, 112 + z * .92); } else { fit(t, 128); g.fillText(t, 128, 146); } }); triFace.needsUpdate = true; }
-  function setTri(s, on, t, me, quick) {
+  function setTri(s, on, t, me, quick, late) {
     if (!on) { if (s.tri) { const m = s.tri; s.tri = null; const k0 = m.scale.x; tween(.25, k => m.scale.setScalar(Math.max(.001, k0 * (1 - k))), () => scene.remove(m)); } return; }
     writeTri(); const flip = side(t).z < -.35, disc = [cur.button, cur.sbSeat, cur.bbSeat].includes(s.seat), // on the side of the cards that faces the viewer, past the dealer and blind discs
       to = (me ? mix(t, .76, tall ? -.2 : -.7) : !tall && cur.players.length > 7 && Math.cos(t) > .5 && !flip ? mix(t, .79, .97) : mix(t, .69, flip ? (disc ? -1.3 : -.98) : 1)).setY(TOP + .1), big = me ? .72 : .62;
     if (s.tri) { s.tri.position.copy(to); s.tri.scale.setScalar(big); return; }
     const m = s.tri = new THREE.Group(), body = new THREE.Mesh(triBody, triSide), top = new THREE.Mesh(triTop, triFace); body.castShadow = true; top.position.z = .053; m.add(body, top); m.rotation.x = -Math.PI / 2 + (tall ? .15 : .38); m.position.copy(to); m.scale.setScalar(big); scene.add(m); if (quick) return;
-    m.visible = false; tween(.01, () => { m.visible = true; }, null, .55); tween(.38, k => { const e = ease(k); m.position.y = to.y + (1 - e) * 1.1; m.rotation.z = (1 - e) * .9; }, null, .55); } // dropped once the chips have been pushed in
+    m.visible = false; tween(.01, () => { m.visible = true; }, null, late); tween(.38, k => { const e = ease(k); m.position.y = to.y + (1 - e) * 1.1; m.rotation.z = (1 - e) * .9; }, null, late); } // dropped once the chips have been pushed in
 
   function relayout(v) {
     const n = v.players.length, me = v.players.findIndex(p => p.seat === v.you), base = me < 0 ? .5 : 0, start = me < 0 ? 0 : me; layout = {};
@@ -256,10 +260,10 @@ function createScene(THREE, canvas, prefs) {
       if (!me && p.n && !p.folded && !s.cards.length) for (let i = 0; i < 2; i++) { const c = makeCard(); c.position.copy(SHOE); c.quaternion.copy(DOWN()); s.cards.push(c); const d = dealing && !demo ? .1 + (i * v.players.length + ((idx - v.players.findIndex(q => q.seat === v.button) + v.players.length - 1) % v.players.length)) * .09 : 0; c.visible = d === 0; tween(.01, () => { c.visible = true; }, null, d); moveCard(c, cardPos(t, i), DOWN(-t * .0 + (i - .5) * .18), demo ? .01 : .4, d, .3, .82); }
       if (p.folded && s.cards.length) { const cs = s.cards; s.cards = []; cs.forEach((c, i) => { moveCard(c, MUCK.clone().add(V3(i * .1, i * .01, 0)), DOWN(i), .45, 0, .25, .6); tween(.01, () => {}, () => trash(c), .5); }); }
       if (!me && p.cards && s.cards.length) { const open = !s.open; s.open = true; s.cards.forEach((c, i) => { setFace(c, p.cards[i]); if (open || reseat) { const q = mix(t, .79, 0).add(V3((i - .5) * .7, .34 + i * .012, 0)); if (Math.abs(Math.sin(t)) > .8) q.x += -Math.sign(Math.sin(t)) * -.1; moveCard(c, q, UP(.5), .5, i * .08, .7, .9); } }); } else { s.open = false; if (reseat) s.cards.forEach((c, i) => moveCard(c, cardPos(t, i), DOWN((i - .5) * .18), .4, 0, .1, .82)); }
-      setTri(s, !demo && p.inHand && !p.folded && p.chips === 0 && !v.results, t, me, !was);
+      const bw = was ? was.bet : 0, shove = p.bet > bw && !demo && v.ev?.some(e => e.k === 'act' && e.a === 'allin' && e.seat === p.seat);
+      setTri(s, !demo && p.inHand && !p.folded && p.chips === 0 && !v.results, t, me, !was, shove ? SHOVE.push + (me || calm ? 0 : SHOVE.reach) : .55);
       // chips
-      const bw = was ? was.bet : 0;
-      if (p.bet > bw && !demo) { const amt = p.bet - bw; setPile(s, 'stack', p.chips); flyChips(amt, stackPos(t, me), betPos(t), () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'betP', n.bet); }, 0, .38); }
+      if (p.bet > bw && !demo) { const amt = p.bet - bw, there = () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'betP', n.bet); }; setPile(s, 'stack', p.chips); if (shove) shoveChips(s, amt, stackPos(t, me), betPos(t), g => { const n = cur.players.find(q => q.seat === p.seat); if (!n || seats.get(p.seat) !== s || n.bet !== p.bet || amt < bw * 4 || layout[p.seat] !== t) { there(); return false; } freePile(s.betP); s.betP = g; g.userData.amount = n.bet; return true; }); else flyChips(amt, stackPos(t, me), betPos(t), there, 0, .38); }
       else if (bw && p.bet < bw) { // street over, or the bet went back
         const togo = streetMoved || v.results; setPile(s, 'betP', 0); if (togo) { gathered = 1; flyChips(bw, betPos(t), POT, () => setPot(cur.results ? 0 : cur.pot), 0, .5); } setPile(s, 'stack', p.chips - (v.results ? p.won : 0)); }
       else { setPile(s, 'betP', p.bet); if (!(v.results && was && !old.results)) setPile(s, 'stack', p.chips); }
@@ -314,11 +318,13 @@ function createScene(THREE, canvas, prefs) {
   }
 
   // ---------- gestures: what a player just did, readable at a glance
-  let star = -1, starUntil = 0; const E = new THREE.Euler(), bits = [], bump = (a, from, to) => a <= from || a >= to ? 0 : Math.sin((a - from) / (to - from) * Math.PI), hold = (a, up, down) => a < up ? ease(a / up) : a < down ? 1 : 1 - ease((a - down) / (1 - down)), LEN = { check: .9, call: 1, raise: 1.05, allin: 1.5, fold: .95, win: 2.6 };
+  let star = -1, starUntil = 0; const E = new THREE.Euler(), bits = [], bump = (a, from, to) => a <= from || a >= to ? 0 : Math.sin((a - from) / (to - from) * Math.PI), hold = (a, up, down) => a < up ? ease(a / up) : a < down ? 1 : 1 - ease((a - down) / (1 - down)), LEN = { check: .9, call: 1, raise: 1.05, allin: 1.75, fold: .95, win: 2.6 };
   function gesture(P, k, a) { // moves the hands; returns how far the body leans in
     const [L, R] = P.arms, h = hold(a, .3, .55), tilt = (A, x, z = 0) => A.turn.setFromEuler(E.set(x, 0, z));
     if (k === 'check') { const n = bump(a, .06, .38) + bump(a, .44, .76); R.offset.set(0, .17 * n, .05); tilt(R, -.45 * n); return .03; }
     if (k === 'call' || k === 'raise') { R.offset.set(.1 * h, .05 * bump(a, 0, .5), .5 * h); tilt(R, -.12 * h); return .13 * h; }
+    if (k === 'allin' && P.shove) { const S = P.shove, x = P.g.worldToLocal(V3().copy(S.g.position).setZ(S.g.position.z + S.mid)), w = hold(a, SHOVE.reach / LEN.allin, .7); let lean = 0; // both hands behind the chips, and with them as far as the arms go
+      for (const A of [L, R]) { const goal = V3(x.x + A.s * S.wide, 1.8, x.z - S.deep - .36); lean = Math.max(lean, leanFor(P, A, goal, .5)); A.offset.copy(goal).sub(A.pw).multiplyScalar(w); A.offset.y += .16 * bump(a, 0, SHOVE.reach / LEN.allin) + .1 * bump(a, .7, 1); tilt(A, .12 * w, 0); } return w * (lean - P.lean); }
     if (k === 'allin') { L.offset.set(.04 * h, .04 * h, .55 * h); R.offset.set(-.04 * h, .04 * h, .55 * h); return .24 * h; }
     if (k === 'fold') { const f = hold(a, .32, .42); R.offset.set(.16 * f, .16 * bump(a, 0, .7), .42 * f); tilt(R, -.5 * bump(a, .15, .7), .5 * f); return .06 * f; }
     if (k === 'win') { const o = hold(a, .22, .4), lift = bump(a, .5, 1); L.offset.set(.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); R.offset.set(-.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); tilt(L, -.7 * lift); tilt(R, -.7 * lift); return .16 * o - .06 * lift; }
@@ -340,10 +346,11 @@ function createScene(THREE, canvas, prefs) {
       if (p <= 0) { x = d * a * cut; y = d < 0 ? i : slot + (i - slot) * cut + Math.sin(cut * Math.PI) * 1.6; } else { x = d * a * (1 - ease(p)); y = i + (i + (d > 0 ? 1 : 0)) * ease(Math.min(1, p * 1.7)); z = -d * .45 * Math.sin(p * Math.PI); }
       E.set(0, id, z); M.compose(vp.set(x, (y + .5) * h, 0), qz.setFromEuler(E), vs); F.m[id >> 2].setMatrixAt(id & 3, M); }); F.m.forEach(m => { m.instanceMatrix.needsUpdate = true; }); }
   // How far this body bends so that the hand gets to the chips: arms and hands are not equally long.
-  function leanFor(P) { const A = P.arms[1], small = Math.max(0, 1.18 - A.a - A.b), goal = V3(-.58, 2.02 - .7 * small, 1.16 + small); P.toy.to = goal.clone().sub(A.pw); let l = .12; while (l < .6 && vp.copy(A.pu).sub(P.pivot).applyQuaternion(qz.setFromEuler(E.set(l, 0, 0))).add(P.pivot).distanceTo(goal) > (A.a + A.b) * .96) l += .01; return l; }
+  function leanFor(P, A, goal, most) { let l = 0; while (l < most && vp.copy(A.pu).sub(P.pivot).applyQuaternion(qz.setFromEuler(E.set(l, 0, 0))).add(P.pivot).distanceTo(goal) > (A.a + A.b) * .96) l += .01; return l; }
+  function chipLean(P) { const A = P.arms[1], small = Math.max(0, 1.18 - A.a - A.b), goal = V3(-.58, 2.02 - .7 * small, 1.16 + small); P.toy.to = goal.clone().sub(A.pw); return Math.max(.12, leanFor(P, A, goal, .6)); }
   function playChips(P, k, p, free, dt) {
     if (!prefs.fidget || !p.on || p.sit || !p.chips || !cur.hand || ['lobby', 'gameover', 'demo'].includes(cur.phase)) { dropToy(P); return 0; }
-    const F = P.toy ||= chipToy(P, k), c = clock; F.lean ??= leanFor(P); if (cur.paused || cur.run) free = false;
+    const F = P.toy ||= chipToy(P, k), c = clock; F.lean ??= chipLean(P); if (cur.paused || cur.run) free = false;
     if (F.t0 < 0 && free && c > F.next) { if ([...seats.values()].filter(s => s.person?.toy?.t0 >= 0).length > 1) F.next = c + 1 + Math.random() * 3; else { F.t0 = c + .4; F.len = 1.3 + Math.random() * .5; F.left = 2 + Math.floor(Math.random() * 4); F.heard = 0; } } // at most two at the same time
     if (F.t0 >= 0) { let v = (c - F.t0) / F.len;
       if (v >= 1) { F.order = [0, 4, 1, 5, 2, 6, 3, 7].map(i => F.order[i]); F.heard = 0; F.t0 += F.len; if (c - F.t0 > F.len) F.t0 = c; v = 0; if (--F.left <= 0) F.t0 = -1; }

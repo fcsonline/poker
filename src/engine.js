@@ -413,7 +413,7 @@ var Holdem = (() => {
       const live = this.live();
       if (live.filter(p => p.chips > 0).length <= 1) S.open = true;     // all-in: hands go face up
       if (S.open && S.street < 3) S.run = true;                        // the rest of the cards decide it: everybody watches, with the odds
-      S.phase = 'gather'; S.wake = this.now() + (S.run ? 2600 : S.open ? 1300 : 800);
+      S.phase = 'gather'; const shoved = S.players.some(p => p.inHand && p.act === 'All in' && p.bet); S.wake = this.now() + (S.run ? 2600 : S.open || shoved ? 1400 : 800); // time to see the chips pushed in
     }
     street() {
       const S = this.S;

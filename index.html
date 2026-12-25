@@ -663,7 +663,7 @@ var Holdem = (() => {
       const live = this.live();
       if (live.filter(p => p.chips > 0).length <= 1) S.open = true;     // all-in: hands go face up
       if (S.open && S.street < 3) S.run = true;                        // the rest of the cards decide it: everybody watches, with the odds
-      S.phase = 'gather'; S.wake = this.now() + (S.run ? 2600 : S.open ? 1300 : 800);
+      S.phase = 'gather'; const shoved = S.players.some(p => p.inHand && p.act === 'All in' && p.bet); S.wake = this.now() + (S.run ? 2600 : S.open || shoved ? 1400 : 800); // time to see the chips pushed in
     }
     street() {
       const S = this.S;
@@ -1092,7 +1092,7 @@ function createSound(volume, played = () => {}) { // volume(): 0 (off) to 1
     riffle(pan) { for (let i = 0; i < 8; i++) play('chip', { at: i * .03 + Math.random() * .008, pan, vol: .1 + i * .012, rate: 1.22, vary: .07 }); play('chip', { at: .33, pan, vol: .2, rate: 1.02 }); }, // both halves of a small stack falling into each other
     fold(pan) { play('shove', { at: .18, pan, vol: .9 }); },
     bet(size, pan) { if (size > .5) play('stack', { at: .16, pan }); chips(2 + Math.round(Math.min(1, size) * 5), { at: .26, pan }); }, // size: compared with the pot
-    allin(pan) { play('rake', { at: .1, pan, vol: 1.1 }); play('stack', { at: .3, pan }); chips(10, { at: .26, pan }); },
+    allin(pan, late = 0) { play('rake', { at: late + .1, pan, vol: 1.1 }); play('stack', { at: late + .55, pan }); chips(10, { at: late + .3, pan }); },
     gather() { play('rake', { at: .1, vol: .55 }); chips(3, { at: .42, vol: .6 }); },
     win(pan, mine) { play('rake', { at: .45, pan, vol: 1.1 }); chips(8, { at: .85, pan }); if (mine) play('win', { at: .55, vary: 0 }); } };
 }
@@ -1226,6 +1226,7 @@ const NEWS = [
     ['If the host disappears, another player takes over and the game goes on', 'Si l\'hôte disparaît, un autre joueur prend le relais et la partie continue', 'Si el anfitrión desaparece, otro jugador toma el relevo y la partida sigue', 'Se l\'host sparisce, un altro giocatore prende il suo posto e la partita continua', 'Si l\'amfitrió desapareix, un altre jugador agafa el relleu i la partida continua'],
     ['All in: the room goes dark, the cards turn slowly and you see each player\'s chances', 'Tapis : la salle s\'assombrit, les cartes se retournent lentement et vous voyez les chances de chacun', 'All-in: la sala se oscurece, las cartas giran despacio y ves las opciones de cada jugador', 'All-in: la sala si oscura, le carte si girano lentamente e vedi le probabilità di ognuno', 'All-in: la sala s\'enfosqueix, les cartes giren a poc a poc i veus les opcions de cada jugador'],
     ['New in Settings, Sound: players play with their chips while they wait', 'Nouveau dans Réglages, Son : les joueurs jouent avec leurs jetons en attendant', 'Nuevo en Ajustes, Sonido: los jugadores juegan con sus fichas mientras esperan', 'Nuovo in Impostazioni, Suoni: i giocatori giocano con le loro fiches mentre aspettano', 'Nou a Configuració, So: els jugadors juguen amb les seves fitxes mentre esperen'],
+    ['Players who go all in push their whole stack forward with both hands', 'Les joueurs à tapis poussent tous leurs jetons vers l\'avant, à deux mains', 'Quien va all-in empuja todas sus fichas hacia delante con las dos manos', 'Chi va all-in spinge avanti tutte le fiches con due mani', 'Qui va all-in empeny totes les fitxes endavant amb les dues mans'],
     ['A red triangle marks players who are all in, like in tournaments', 'Un triangle rouge signale les joueurs à tapis, comme en tournoi', 'Un triángulo rojo marca a quien va all-in, como en los torneos', 'Un triangolo rosso segnala chi è all-in, come nei tornei', 'Un triangle vermell marca qui va all-in, com als tornejos'],
     ['Open cards no longer cover the players\' faces', 'Les cartes ouvertes ne cachent plus le visage des joueurs', 'Las cartas abiertas ya no tapan la cara de los jugadores', 'Le carte scoperte non coprono più il volto dei giocatori', 'Les cartes obertes ja no tapen la cara dels jugadors'],
     ['New people around the table: dressed for a night at the casino, better looking, and they look up at you', 'De nouvelles têtes autour de la table : en tenue de soirée, plus séduisantes, et elles vous regardent', 'Gente nueva en la mesa: vestida para una noche de casino, más atractiva, y te mira', 'Gente nuova al tavolo: vestita per una serata al casinò, più attraente, e ti guarda', 'Gent nova a la taula: vestida per a una nit de casino, més atractiva, i et mira']],
@@ -1597,6 +1598,10 @@ function createScene(THREE, canvas, prefs) {
     cols.forEach(([i, n], c) => { const im = new THREE.InstancedMesh(chipGeo, chipMats[i], n), row = Math.floor(c / across), x = (c % across - (Math.min(across, cols.length) - 1) / 2) * .36 + (row % 2) * .1, z = row * .34; for (let k = 0; k < n; k++) { M.makeRotationY((k * 1.7 + c) % 6); M.setPosition(x + Math.sin(k * 5.1 + c) * .008, .028 + k * .053, z + Math.cos(k * 3.7 + c) * .008); im.setMatrixAt(k, M); } im.castShadow = im.receiveShadow = true; g.add(im); });
     return g; }
   const freePile = g => { g?.traverse(o => o.isInstancedMesh && o.dispose()); if (g) scene.remove(g); };
+  // All in: the whole stack slides over the felt, pushed by both hands. The player first reaches behind the chips.
+  const SHOVE = { reach: .38, push: .72 };
+  function shoveChips(s, amount, from, to, done) { const g = buildPile(amount), P = s.person, box = new THREE.Box3().setFromObject(g), wait = P && !calm ? SHOVE.reach : 0; g.position.copy(from); scene.add(g); if (P) P.shove = { g, wide: Math.min(.4, Math.max(.13, (box.max.x - box.min.x) / 2 - .05)), deep: .17, mid: (box.max.z + box.min.z) / 2 };
+    tween(SHOVE.push, t => g.position.lerpVectors(from, to, ease(t)), () => { if (!done(g)) freePile(g); }, wait); }
   function flyChips(amount, from, to, done, delay = 0, d = .5) { if (amount <= 0) return done?.(); const g = buildPile(amount); g.position.copy(from); g.visible = false; scene.add(g); tween(d, t => { g.visible = true; const e = ease(t); g.position.lerpVectors(from, to, e); g.position.y += Math.sin(e * Math.PI) * .45; }, () => { freePile(g); done?.(); }, delay); }
 
   // ---------- players
@@ -1632,13 +1637,13 @@ function createScene(THREE, canvas, prefs) {
   const triSide = mat('#8f1220'), triFace = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }); let triWord = '';
   function writeTri() { const t = tr('All in').toUpperCase(); if (t === triWord) return; triWord = t; triFace.map?.dispose(); const path = (g, k) => { const s = triShape(.62 * k, .2 * k).getPoints(8); g.beginPath(); s.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](128 + q.x / 1.24 * 256, 128 - q.y / 1.24 * 256)); g.closePath(); };
     triFace.map = paint(256, 256, g => { g.fillStyle = '#e01f34'; g.fillRect(0, 0, 256, 256); path(g, .84); g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = t.split(/[ -]/), two = w.length === 2; let z = 58; const fit = (s, m) => { do { g.font = `800 ${z}px Figtree, Arial`; } while (g.measureText(s).width > m && --z > 16); }; if (two) { fit(w[0], 84); fit(w[1], 104); g.fillText(w[0], 128, 112); g.fillText(w[1], 128, 112 + z * .92); } else { fit(t, 128); g.fillText(t, 128, 146); } }); triFace.needsUpdate = true; }
-  function setTri(s, on, t, me, quick) {
+  function setTri(s, on, t, me, quick, late) {
     if (!on) { if (s.tri) { const m = s.tri; s.tri = null; const k0 = m.scale.x; tween(.25, k => m.scale.setScalar(Math.max(.001, k0 * (1 - k))), () => scene.remove(m)); } return; }
     writeTri(); const flip = side(t).z < -.35, disc = [cur.button, cur.sbSeat, cur.bbSeat].includes(s.seat), // on the side of the cards that faces the viewer, past the dealer and blind discs
       to = (me ? mix(t, .76, tall ? -.2 : -.7) : !tall && cur.players.length > 7 && Math.cos(t) > .5 && !flip ? mix(t, .79, .97) : mix(t, .69, flip ? (disc ? -1.3 : -.98) : 1)).setY(TOP + .1), big = me ? .72 : .62;
     if (s.tri) { s.tri.position.copy(to); s.tri.scale.setScalar(big); return; }
     const m = s.tri = new THREE.Group(), body = new THREE.Mesh(triBody, triSide), top = new THREE.Mesh(triTop, triFace); body.castShadow = true; top.position.z = .053; m.add(body, top); m.rotation.x = -Math.PI / 2 + (tall ? .15 : .38); m.position.copy(to); m.scale.setScalar(big); scene.add(m); if (quick) return;
-    m.visible = false; tween(.01, () => { m.visible = true; }, null, .55); tween(.38, k => { const e = ease(k); m.position.y = to.y + (1 - e) * 1.1; m.rotation.z = (1 - e) * .9; }, null, .55); } // dropped once the chips have been pushed in
+    m.visible = false; tween(.01, () => { m.visible = true; }, null, late); tween(.38, k => { const e = ease(k); m.position.y = to.y + (1 - e) * 1.1; m.rotation.z = (1 - e) * .9; }, null, late); } // dropped once the chips have been pushed in
 
   function relayout(v) {
     const n = v.players.length, me = v.players.findIndex(p => p.seat === v.you), base = me < 0 ? .5 : 0, start = me < 0 ? 0 : me; layout = {};
@@ -1673,10 +1678,10 @@ function createScene(THREE, canvas, prefs) {
       if (!me && p.n && !p.folded && !s.cards.length) for (let i = 0; i < 2; i++) { const c = makeCard(); c.position.copy(SHOE); c.quaternion.copy(DOWN()); s.cards.push(c); const d = dealing && !demo ? .1 + (i * v.players.length + ((idx - v.players.findIndex(q => q.seat === v.button) + v.players.length - 1) % v.players.length)) * .09 : 0; c.visible = d === 0; tween(.01, () => { c.visible = true; }, null, d); moveCard(c, cardPos(t, i), DOWN(-t * .0 + (i - .5) * .18), demo ? .01 : .4, d, .3, .82); }
       if (p.folded && s.cards.length) { const cs = s.cards; s.cards = []; cs.forEach((c, i) => { moveCard(c, MUCK.clone().add(V3(i * .1, i * .01, 0)), DOWN(i), .45, 0, .25, .6); tween(.01, () => {}, () => trash(c), .5); }); }
       if (!me && p.cards && s.cards.length) { const open = !s.open; s.open = true; s.cards.forEach((c, i) => { setFace(c, p.cards[i]); if (open || reseat) { const q = mix(t, .79, 0).add(V3((i - .5) * .7, .34 + i * .012, 0)); if (Math.abs(Math.sin(t)) > .8) q.x += -Math.sign(Math.sin(t)) * -.1; moveCard(c, q, UP(.5), .5, i * .08, .7, .9); } }); } else { s.open = false; if (reseat) s.cards.forEach((c, i) => moveCard(c, cardPos(t, i), DOWN((i - .5) * .18), .4, 0, .1, .82)); }
-      setTri(s, !demo && p.inHand && !p.folded && p.chips === 0 && !v.results, t, me, !was);
+      const bw = was ? was.bet : 0, shove = p.bet > bw && !demo && v.ev?.some(e => e.k === 'act' && e.a === 'allin' && e.seat === p.seat);
+      setTri(s, !demo && p.inHand && !p.folded && p.chips === 0 && !v.results, t, me, !was, shove ? SHOVE.push + (me || calm ? 0 : SHOVE.reach) : .55);
       // chips
-      const bw = was ? was.bet : 0;
-      if (p.bet > bw && !demo) { const amt = p.bet - bw; setPile(s, 'stack', p.chips); flyChips(amt, stackPos(t, me), betPos(t), () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'betP', n.bet); }, 0, .38); }
+      if (p.bet > bw && !demo) { const amt = p.bet - bw, there = () => { const n = cur.players.find(q => q.seat === p.seat); if (n) setPile(s, 'betP', n.bet); }; setPile(s, 'stack', p.chips); if (shove) shoveChips(s, amt, stackPos(t, me), betPos(t), g => { const n = cur.players.find(q => q.seat === p.seat); if (!n || seats.get(p.seat) !== s || n.bet !== p.bet || amt < bw * 4 || layout[p.seat] !== t) { there(); return false; } freePile(s.betP); s.betP = g; g.userData.amount = n.bet; return true; }); else flyChips(amt, stackPos(t, me), betPos(t), there, 0, .38); }
       else if (bw && p.bet < bw) { // street over, or the bet went back
         const togo = streetMoved || v.results; setPile(s, 'betP', 0); if (togo) { gathered = 1; flyChips(bw, betPos(t), POT, () => setPot(cur.results ? 0 : cur.pot), 0, .5); } setPile(s, 'stack', p.chips - (v.results ? p.won : 0)); }
       else { setPile(s, 'betP', p.bet); if (!(v.results && was && !old.results)) setPile(s, 'stack', p.chips); }
@@ -1731,11 +1736,13 @@ function createScene(THREE, canvas, prefs) {
   }
 
   // ---------- gestures: what a player just did, readable at a glance
-  let star = -1, starUntil = 0; const E = new THREE.Euler(), bits = [], bump = (a, from, to) => a <= from || a >= to ? 0 : Math.sin((a - from) / (to - from) * Math.PI), hold = (a, up, down) => a < up ? ease(a / up) : a < down ? 1 : 1 - ease((a - down) / (1 - down)), LEN = { check: .9, call: 1, raise: 1.05, allin: 1.5, fold: .95, win: 2.6 };
+  let star = -1, starUntil = 0; const E = new THREE.Euler(), bits = [], bump = (a, from, to) => a <= from || a >= to ? 0 : Math.sin((a - from) / (to - from) * Math.PI), hold = (a, up, down) => a < up ? ease(a / up) : a < down ? 1 : 1 - ease((a - down) / (1 - down)), LEN = { check: .9, call: 1, raise: 1.05, allin: 1.75, fold: .95, win: 2.6 };
   function gesture(P, k, a) { // moves the hands; returns how far the body leans in
     const [L, R] = P.arms, h = hold(a, .3, .55), tilt = (A, x, z = 0) => A.turn.setFromEuler(E.set(x, 0, z));
     if (k === 'check') { const n = bump(a, .06, .38) + bump(a, .44, .76); R.offset.set(0, .17 * n, .05); tilt(R, -.45 * n); return .03; }
     if (k === 'call' || k === 'raise') { R.offset.set(.1 * h, .05 * bump(a, 0, .5), .5 * h); tilt(R, -.12 * h); return .13 * h; }
+    if (k === 'allin' && P.shove) { const S = P.shove, x = P.g.worldToLocal(V3().copy(S.g.position).setZ(S.g.position.z + S.mid)), w = hold(a, SHOVE.reach / LEN.allin, .7); let lean = 0; // both hands behind the chips, and with them as far as the arms go
+      for (const A of [L, R]) { const goal = V3(x.x + A.s * S.wide, 1.8, x.z - S.deep - .36); lean = Math.max(lean, leanFor(P, A, goal, .5)); A.offset.copy(goal).sub(A.pw).multiplyScalar(w); A.offset.y += .16 * bump(a, 0, SHOVE.reach / LEN.allin) + .1 * bump(a, .7, 1); tilt(A, .12 * w, 0); } return w * (lean - P.lean); }
     if (k === 'allin') { L.offset.set(.04 * h, .04 * h, .55 * h); R.offset.set(-.04 * h, .04 * h, .55 * h); return .24 * h; }
     if (k === 'fold') { const f = hold(a, .32, .42); R.offset.set(.16 * f, .16 * bump(a, 0, .7), .42 * f); tilt(R, -.5 * bump(a, .15, .7), .5 * f); return .06 * f; }
     if (k === 'win') { const o = hold(a, .22, .4), lift = bump(a, .5, 1); L.offset.set(.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); R.offset.set(-.16 * o, .05 * o + .34 * lift, .5 * o + .1 * lift); tilt(L, -.7 * lift); tilt(R, -.7 * lift); return .16 * o - .06 * lift; }
@@ -1757,10 +1764,11 @@ function createScene(THREE, canvas, prefs) {
       if (p <= 0) { x = d * a * cut; y = d < 0 ? i : slot + (i - slot) * cut + Math.sin(cut * Math.PI) * 1.6; } else { x = d * a * (1 - ease(p)); y = i + (i + (d > 0 ? 1 : 0)) * ease(Math.min(1, p * 1.7)); z = -d * .45 * Math.sin(p * Math.PI); }
       E.set(0, id, z); M.compose(vp.set(x, (y + .5) * h, 0), qz.setFromEuler(E), vs); F.m[id >> 2].setMatrixAt(id & 3, M); }); F.m.forEach(m => { m.instanceMatrix.needsUpdate = true; }); }
   // How far this body bends so that the hand gets to the chips: arms and hands are not equally long.
-  function leanFor(P) { const A = P.arms[1], small = Math.max(0, 1.18 - A.a - A.b), goal = V3(-.58, 2.02 - .7 * small, 1.16 + small); P.toy.to = goal.clone().sub(A.pw); let l = .12; while (l < .6 && vp.copy(A.pu).sub(P.pivot).applyQuaternion(qz.setFromEuler(E.set(l, 0, 0))).add(P.pivot).distanceTo(goal) > (A.a + A.b) * .96) l += .01; return l; }
+  function leanFor(P, A, goal, most) { let l = 0; while (l < most && vp.copy(A.pu).sub(P.pivot).applyQuaternion(qz.setFromEuler(E.set(l, 0, 0))).add(P.pivot).distanceTo(goal) > (A.a + A.b) * .96) l += .01; return l; }
+  function chipLean(P) { const A = P.arms[1], small = Math.max(0, 1.18 - A.a - A.b), goal = V3(-.58, 2.02 - .7 * small, 1.16 + small); P.toy.to = goal.clone().sub(A.pw); return Math.max(.12, leanFor(P, A, goal, .6)); }
   function playChips(P, k, p, free, dt) {
     if (!prefs.fidget || !p.on || p.sit || !p.chips || !cur.hand || ['lobby', 'gameover', 'demo'].includes(cur.phase)) { dropToy(P); return 0; }
-    const F = P.toy ||= chipToy(P, k), c = clock; F.lean ??= leanFor(P); if (cur.paused || cur.run) free = false;
+    const F = P.toy ||= chipToy(P, k), c = clock; F.lean ??= chipLean(P); if (cur.paused || cur.run) free = false;
     if (F.t0 < 0 && free && c > F.next) { if ([...seats.values()].filter(s => s.person?.toy?.t0 >= 0).length > 1) F.next = c + 1 + Math.random() * 3; else { F.t0 = c + .4; F.len = 1.3 + Math.random() * .5; F.left = 2 + Math.floor(Math.random() * 4); F.heard = 0; } } // at most two at the same time
     if (F.t0 >= 0) { let v = (c - F.t0) / F.len;
       if (v >= 1) { F.order = [0, 4, 1, 5, 2, 6, 3, 7].map(i => F.order[i]); F.heard = 0; F.t0 += F.len; if (c - F.t0 > F.len) F.t0 = c; v = 0; if (--F.left <= 0) F.t0 = -1; }
@@ -2036,7 +2044,7 @@ function onView(v) {
   if (first) { $('#home').hidden = $('#ver').hidden = $('#lang').hidden = true; $('#top').hidden = false; if (scene) { scene.orbit = false; } buildTools(); relayout?.(); keepAwake(); }
   if (prev && (prev.isHost !== v.isHost || prev.paused !== v.paused || prev.phase !== v.phase)) buildTools();
   allIn(v, prev); scene?.sync(v); voice.sync(v.players, v.you); if (prev && !first) for (const p of v.players) { const was = prev.players.find(q => q.seat === p.seat); if (was && !!was.voice !== !!p.voice && p.seat !== v.you && voice.on) audio.play(p.voice ? 'join' : 'leave', { vary: 0 }); }
-  for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, v.run ? (e.n === 3 ? 1.4 : e.n === 4 ? 1.5 : 2.1) : .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check' || e.a === 'allin') audio[e.a](side); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
+  for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, v.run ? (e.n === 3 ? 1.4 : e.n === 4 ? 1.5 : 2.1) : .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check') audio[e.a](side); else if (e.a === 'allin') audio.allin(side, e.seat === v.you ? 0 : .35); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
   if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; turnAt = performance.now(); sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn', { at: .25, vary: 0 }); if (touch && navigator.vibrate?.(70)) knock.block(180); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
   drawInfo(); drawLobby(); drawTags(); drawMe(prev); record(v, prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty && settingsSig() !== settingsWas) drawSettings(); if ($('#player').open) drawPlayer(); if ($('#leave').open && !handing) drawLeave(); knockSync();
   if (prev && v.phase !== prev.phase) { if (v.phase === 'gameover') { const o = document.querySelector('dialog[open]'); if (!o || o.id === 'stats') openStats(); } else if (prev.phase === 'gameover') { if ($('#stats').open) $('#stats').close(); } else if ($('#stats').open && v.phase === 'over') askReport(); }
@@ -2271,7 +2279,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', e => { if (!e.currentTarget.parked) settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '75c0591', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = '83c9aa7', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead
