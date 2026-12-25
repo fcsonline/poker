@@ -1748,7 +1748,7 @@ function createScene(THREE, canvas, prefs) {
     const blink = (c + P.phase * 3) % 4.3 < .12 || !p.on; P.lids.forEach(l => l.rotation.x = blink ? .5 : out ? -.12 : -.34); P.head.rotation.y += (Math.max(-.9, Math.min(.9, yaw)) - P.head.rotation.y) * Math.min(1, dt * 3); P.head.rotation.x += ((act ? .22 : .1) + b * .02 - P.head.rotation.x) * Math.min(1, dt * 3); }
 
   // ---------- playing with chips while waiting (a setting): cut a small stack in two, riffle both halves together, again and again
-  const RIFFLE = { h: .038, a: .128, k: .7, at: V3(-.56, TOP + .005, 1.36), cols: [[4, 5], [3, 6], [2, 4], [5, 6], [3, 5], [6, 4]] }; let onChips = null; const qz = new THREE.Quaternion(), vp = V3(0, 0, 0), vs = V3(RIFFLE.k, RIFFLE.k, RIFFLE.k), soft = (v, a, b) => ease(Math.max(0, Math.min(1, (v - a) / (b - a))));
+  const RIFFLE = { h: .038, a: .128, k: .7, at: V3(-.56, TOP + .005, 1.32), cols: [[4, 5], [3, 6], [2, 4], [5, 6], [3, 5], [6, 4]] }; let onChips = null; const qz = new THREE.Quaternion(), vp = V3(0, 0, 0), vs = V3(RIFFLE.k, RIFFLE.k, RIFFLE.k), soft = (v, a, b) => ease(Math.max(0, Math.min(1, (v - a) / (b - a))));
   function chipToy(P, k) { const g = new THREE.Group(), c = RIFFLE.cols[k % RIFFLE.cols.length]; g.position.copy(RIFFLE.at); const m = c.map(i => { const o = new THREE.InstancedMesh(chipGeo, chipMats[i], 4); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); return o; }); P.g.add(g); return { g, m, order: [0, 4, 1, 5, 2, 6, 3, 7], t0: -1, next: clock + 2 + Math.random() * 12, hand: 0, drawn: -1 }; }
   const dropToy = P => { if (P.toy) { P.toy.m.forEach(m => m.dispose()); P.g.remove(P.toy.g); P.toy = null; } };
   function setToy(F, v) { // v: 0 to 1 through one round. The stack is whole at both ends
@@ -1756,9 +1756,11 @@ function createScene(THREE, canvas, prefs) {
     F.order.forEach((id, slot) => { const d = slot < 4 ? -1 : 1, i = slot % 4, p = Math.max(0, Math.min(1, ((v - .44) / .42 - i * .14) / .58)); let x, y, z = 0;
       if (p <= 0) { x = d * a * cut; y = d < 0 ? i : slot + (i - slot) * cut + Math.sin(cut * Math.PI) * 1.6; } else { x = d * a * (1 - ease(p)); y = i + (i + (d > 0 ? 1 : 0)) * ease(Math.min(1, p * 1.7)); z = -d * .45 * Math.sin(p * Math.PI); }
       E.set(0, id, z); M.compose(vp.set(x, (y + .5) * h, 0), qz.setFromEuler(E), vs); F.m[id >> 2].setMatrixAt(id & 3, M); }); F.m.forEach(m => { m.instanceMatrix.needsUpdate = true; }); }
+  // How far this body bends so that the hand gets to the chips: arms and hands are not equally long.
+  function leanFor(P) { const A = P.arms[1], small = Math.max(0, 1.18 - A.a - A.b), goal = V3(-.58, 2.02 - .7 * small, 1.16 + small); P.toy.to = goal.clone().sub(A.pw); let l = .12; while (l < .6 && vp.copy(A.pu).sub(P.pivot).applyQuaternion(qz.setFromEuler(E.set(l, 0, 0))).add(P.pivot).distanceTo(goal) > (A.a + A.b) * .96) l += .01; return l; }
   function playChips(P, k, p, free, dt) {
     if (!prefs.fidget || !p.on || p.sit || !p.chips || !cur.hand || ['lobby', 'gameover', 'demo'].includes(cur.phase)) { dropToy(P); return 0; }
-    const F = P.toy ||= chipToy(P, k), c = clock; if (cur.paused || cur.run) free = false;
+    const F = P.toy ||= chipToy(P, k), c = clock; F.lean ??= leanFor(P); if (cur.paused || cur.run) free = false;
     if (F.t0 < 0 && free && c > F.next) { if ([...seats.values()].filter(s => s.person?.toy?.t0 >= 0).length > 1) F.next = c + 1 + Math.random() * 3; else { F.t0 = c + .4; F.len = 1.3 + Math.random() * .5; F.left = 2 + Math.floor(Math.random() * 4); F.heard = 0; } } // at most two at the same time
     if (F.t0 >= 0) { let v = (c - F.t0) / F.len;
       if (v >= 1) { F.order = [0, 4, 1, 5, 2, 6, 3, 7].map(i => F.order[i]); F.heard = 0; F.t0 += F.len; if (c - F.t0 > F.len) F.t0 = c; v = 0; if (--F.left <= 0) F.t0 = -1; }
@@ -1767,7 +1769,7 @@ function createScene(THREE, canvas, prefs) {
       setToy(F, calm ? 0 : Math.max(0, v)); F.v = v; } else setToy(F, 0);
     F.hand += ((F.t0 >= 0 && !calm ? 1 : 0) - F.hand) * Math.min(1, dt * 9); if (F.hand < .01) return 0;
     const w = F.hand, v = Math.max(0, F.v), up = Math.sin(soft(v, 0, .34) * Math.PI), r = v > .44 && v < .88 ? Math.sin((v - .44) / .44 * Math.PI) : 0, A = P.arms[1]; // the hand hovers over the chips and lifts with the cut
-    A.offset.x += w * (-.35 + .06 * up); A.offset.y += w * (.29 + .06 * up + .035 * r + (r ? Math.sin(c * 42) * .006 : 0)); A.offset.z += w * .44; A.turn.multiply(qz.setFromEuler(E.set(w * (.72 - .2 * up + .1 * r), 0, w * .1 * up))); return w * (.2 - Math.min(0, P.lean));
+    A.offset.x += w * (F.to.x + .06 * up); A.offset.y += w * (F.to.y + .06 * up + .035 * r + (r ? Math.sin(c * 42) * .006 : 0)); A.offset.z += w * F.to.z; A.turn.multiply(qz.setFromEuler(E.set(w * (.72 - .2 * up + .1 * r), 0, w * .1 * up))); return w * (F.lean - P.lean);
   }
 
   let last = performance.now(); const tmp = V3(0, 0, 0), qa = new THREE.Quaternion();
@@ -2269,7 +2271,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', e => { if (!e.currentTarget.parked) settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '3c5dd7f', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = '75c0591', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead
