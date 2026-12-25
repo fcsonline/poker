@@ -106,6 +106,29 @@ var Holdem = (() => {
   // How well a player's connection does: 0 good, 1 slow, 2 bad, null unknown (or a bot). rtt: their last measured round trip.
   const health = (p, now) => p.bot ? null : !p.on ? 2 : p.heard === undefined ? null : now - p.heard > 11000 ? 2 : now - p.heard > 6500 || p.rtt > 350 ? p.rtt > 1000 ? 2 : 1 : 0;
 
+  // SHA-256 of a short text. Safety copies hold this instead of a player's secret token, so a copy can't be used to take somebody's seat.
+  const K = [], H0 = []; for (let n = 2; K.length < 64; n++) { let prime = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { prime = false; break; } if (!prime) continue; const frac = x => (x - Math.floor(x)) * 4294967296 | 0; if (H0.length < 8) H0.push(frac(Math.sqrt(n))); K.push(frac(Math.cbrt(n))); }
+  function sha(t) {
+    const b = [...new TextEncoder().encode(t)], bits = b.length * 8, h = [...H0], ro = (x, n) => x >>> n | x << 32 - n; b.push(128); while (b.length % 64 !== 56) b.push(0); b.push(0, 0, 0, 0, bits >>> 24 & 255, bits >>> 16 & 255, bits >>> 8 & 255, bits & 255);
+    for (let o = 0; o < b.length; o += 64) {
+      const w = []; for (let i = 0; i < 64; i++) w[i] = i < 16 ? b[o + i * 4] << 24 | b[o + i * 4 + 1] << 16 | b[o + i * 4 + 2] << 8 | b[o + i * 4 + 3] : (ro(w[i - 2], 17) ^ ro(w[i - 2], 19) ^ w[i - 2] >>> 10) + w[i - 7] + (ro(w[i - 15], 7) ^ ro(w[i - 15], 18) ^ w[i - 15] >>> 3) + w[i - 16] | 0;
+      let [A, B, C, D, E, F, G, H] = h; for (let i = 0; i < 64; i++) { const x = H + (ro(E, 6) ^ ro(E, 11) ^ ro(E, 25)) + (E & F ^ ~E & G) + K[i] + w[i] | 0, y = (ro(A, 2) ^ ro(A, 13) ^ ro(A, 22)) + (A & B ^ A & C ^ B & C) | 0; H = G; G = F; F = E; E = D + x | 0; D = C; C = B; B = A; A = x + y | 0; }
+      [A, B, C, D, E, F, G, H].forEach((x, i) => { h[i] = h[i] + x | 0; });
+    }
+    return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  const hide = id => /^(bot-|#)/.test(id) ? id : '#' + sha(id); // the id a player has in a safety copy
+
+  // The chance of each open hand to win, in percent (a split pot counts as a share). Only from cards everybody can see.
+  function odds(hands, board) {
+    const need = 5 - board.length, deck = Array.from({ length: 52 }, (_, i) => i).filter(c => !board.includes(c) && !hands.some(h => h.includes(c))), sum = hands.map(() => 0); let n = 0;
+    const count = more => { const b = [...board, ...more], s = hands.map(h => best([...h, ...b], false).score), top = Math.max(...s), k = s.filter(x => x === top).length; s.forEach((x, i) => { if (x === top) sum[i] += 1 / k; }); n++; };
+    if (need === 1) for (const c of deck) count([c]);
+    else if (need === 2) { for (let i = 0; i < deck.length; i++) for (let j = i + 1; j < deck.length; j++) count([deck[i], deck[j]]); }
+    else for (let t = 0; t < 2500; t++) { for (let i = 0; i < need; i++) { const k = i + Math.floor(Math.random() * (deck.length - i)); [deck[i], deck[k]] = [deck[k], deck[i]]; } count(deck.slice(0, need)); }
+    return sum.map(x => { const p = x / n * 100; return p <= 0 ? 0 : p >= 99.999 ? 100 : Math.min(99, Math.max(1, Math.round(p))); });
+  }
+
   class Table {
     constructor(room, out, saved, now = Date.now) {
       this.out = out; this.now = now; this.conns = new Map(); this.ev = [];
@@ -165,20 +188,21 @@ var Holdem = (() => {
     }
     join(cid, m) {
       const S = this.S, token = text(m.token, 80), name = text(m.name, 14) || 'Player';
-      if (token.length < 8) return;
+      if (token.length < 8 || /^(bot-|#)/.test(token)) return;
+      if (S.hidden) { const h = hide(token), q = S.players.find(x => x.id === h); if (q) { q.id = token; if (S.host === h) S.host = token; } if (S.left[h]) { S.left[token] = S.left[h]; delete S.left[h]; } if (S.banned.includes(h)) S.banned.push(token); } // the table came from a safety copy
       if (S.banned.includes(token)) return this.out(cid, { t: 'err', fatal: true, m: 'The host removed you from this room.' });
       let p = S.players.find(x => x.id === token);
       if (p) {
         p.gone = false;
         for (const [c, id] of this.conns) if (id === token && c !== cid) { this.conns.delete(c); this.out(c, { t: 'err', fatal: true, m: 'You opened this seat in another tab.' }); }
         if (p.autoSit) p.sit = p.autoSit = false;
-        p.on = true; p.name = name; p.misses = 0; delete p.heard; delete p.rtt;
+        p.on = true; p.pc = !!m.pc; p.name = name; p.misses = 0; delete p.heard; delete p.rtt;
       } else {
         const running = S.phase !== 'lobby';
         const seated = S.players.filter(x => !x.gone).length;
         const why = seated >= S.cfg.maxPlayers || S.players.length >= SEATS ? 'The table is full, so you are watching.' : running && (!S.cfg.late || (this.halfway() && !S.left[token])) ? 'This game is closed to new players, so you are watching.' : '';
         if (why) { this.conns.set(cid, 'watch:' + token); this.out(cid, { t: 'note', m: why }); return this.push(); }
-        p = this.seat({ id: token, name, on: true, look: Math.abs(m.look | 0) % 9, ...S.left[token] }); // coming back keeps the same chips
+        p = this.seat({ id: token, name, on: true, pc: !!m.pc, look: Math.abs(m.look | 0) % 9, ...S.left[token] }); // coming back keeps the same chips
         delete S.left[token];
         this.say('info', p.seat, 'joined');
       }
@@ -229,6 +253,31 @@ var Holdem = (() => {
     purge(all) { const S = this.S; S.players = S.players.filter(p => { if (!all && p.gone && p.inHand && (this.inHand || S.phase === 'over')) return true; /* their bets are still in the pot */ if (p.gone && !p.bot && S.phase !== 'lobby') S.left[p.id] = { chips: p.chips, buys: p.buys, bank: p.bank, st: p.st }; if (p.gone && S.phase !== 'lobby') { const { name, color, look, bot, chips, buys } = p; (S.past ||= {})[this.stat(p).id] = { name, color, look, bot, chips, buys, st: p.st }; } return !p.gone; }); }
     passHost() { const S = this.S, n = S.players.find(p => !p.bot && !p.gone && p.on); S.host = n ? n.id : null; if (n) this.say('info', n.seat, 'is now the host'); }
 
+    // ---------- moving the table to another browser
+    handOver(q) { // the host leaves on purpose: everything moves, also the hand being played
+      const S = this.S, h = S.players.find(p => p.id === S.host); S.host = q.id; if (h) this.remove(h); this.say('info', q.seat, 'is now the host'); return structuredClone(S);
+    }
+    // A copy for the other players, in case the host disappears. It never holds cards, so nobody can peek: a hand being
+    // played counts as cancelled in it, with every bet back at its owner.
+    backup() {
+      const S = structuredClone(this.S), cut = this.inHand;
+      if (cut) {
+        const d = S.players.find(p => p.seat === S.bbSeat); if (d) d.chips += S.dead;
+        for (const p of S.players) if (p.inHand) { if (p.st) { p.st.hands--; if (p.in) p.st.joined--; if (!p.chips && p.total) p.st.allin--; } p.chips += p.total; }
+        S.hand--; S.button = S.lastButton ?? S.button; const i = S.log.findLastIndex(l => l.k === 'hand'); S.log = S.log.filter((l, k) => k < i || l.k === 'info' || l.k === 'chat');
+      }
+      for (const p of S.players) { Object.assign(p, { id: hide(p.id), bet: 0, total: 0, cards: [], inHand: false, folded: false, faced: null, act: '', shown: false, won: 0, voice: null }); delete p.best; }
+      Object.assign(S, { hidden: true, host: S.host && hide(S.host), banned: S.banned.map(hide), left: Object.fromEntries(Object.entries(S.left).map(([k, v]) => [hide(k), v])), deck: [], board: [], results: null, turn: -1, bet: 0, dead: 0, street: 0, open: false, run: false, inBank: false });
+      if (!['lobby', 'gameover'].includes(S.phase)) S.phase = 'wait';
+      const next = this.S.players.filter(p => !p.bot && p.on && !p.gone && p.id !== this.S.host).sort((a, b) => !!b.pc - !!a.pc || a.seat - b.seat).map(p => hide(p.id)); // who takes over first: computers, then phones
+      return { S, cut, next, now: this.now() };
+    }
+    adopt({ shift = 0, seats }) { // continues a table that came from another browser, once its players are back (or after 20 seconds)
+      const S = this.S; S.logN = (S.logN || 0) + 1000; /* so it continues after lines the players already saw */ for (const k of ['wake', 'deadline', 'turnAt', 'levelStart', 'gameStart', 'autoAt', 'endAt']) if (S[k]) S[k] += shift;
+      if (S.phase === 'wait') S.wake = this.now() + 1500; S.hold = { until: this.now() + 20000, seats };
+    }
+    freeze(dt) { const S = this.S; S.wake += dt; S.deadline += S.deadline ? dt : 0; S.turnAt += dt; S.levelStart += dt; S.gameStart += dt; S.autoAt += dt; }
+
     // ---------- game flow
     useCfg(c) {
       const S = this.S;
@@ -274,7 +323,7 @@ var Holdem = (() => {
         if (p.bot && this.canRebuy(p)) this.rebuy(p);
         Object.assign(p, { bet: 0, total: 0, cards: [], inHand: false, folded: false, faced: null, act: '', shown: false, won: 0 });
       }
-      Object.assign(S, { board: [], results: null, dead: 0, turn: -1, bet: 0, street: 0, aggr: -1, raises: 0, open: false });
+      Object.assign(S, { board: [], results: null, dead: 0, turn: -1, bet: 0, street: 0, aggr: -1, raises: 0, open: false, run: false });
       const withChips = S.players.filter(p => p.chips > 0);
       if (S.last || (withChips.length < 2 && !S.players.some(p => !withChips.includes(p) && this.canRebuyLater(p)))) return this.end();
       const play = this.order(S.button).filter(p => p.chips > 0 && !p.sit && (p.on || p.bot));
@@ -282,7 +331,7 @@ var Holdem = (() => {
       if (S.cfg.total && now >= S.autoAt && S.autoLevel < LEVELS.length - 1) { S.autoLevel++; this.planLevel(); }
       S.hand++; S.level = this.levelNow();
       S.sb = Math.max(1, Math.round(S.cfg.sb * LEVELS[S.level])); S.bb = S.sb * 2;
-      const btn = play[0]; S.button = btn.seat;
+      const btn = play[0]; S.lastButton = S.button; S.button = btn.seat;
       const seq = [...play.slice(1), btn];            // left of the button first
       const heads = play.length === 2;
       const sbP = heads ? btn : seq[0], bbP = heads ? seq[0] : seq[1];
@@ -363,7 +412,8 @@ var Holdem = (() => {
       const S = this.S; S.turn = -1; this.refund();
       const live = this.live();
       if (live.filter(p => p.chips > 0).length <= 1) S.open = true;     // all-in: hands go face up
-      S.phase = 'gather'; S.wake = this.now() + (S.open ? 1300 : 800);
+      if (S.open && S.street < 3) S.run = true;                        // the rest of the cards decide it: everybody watches, with the odds
+      S.phase = 'gather'; S.wake = this.now() + (S.run ? 2600 : S.open ? 1300 : 800);
     }
     street() {
       const S = this.S;
@@ -374,7 +424,7 @@ var Holdem = (() => {
       S.deck.pop();
       for (let i = S.street === 1 ? 3 : 1; i > 0; i--) S.board.push(S.deck.pop());
       this.emit('board', { n: S.board.length });
-      if (S.open) { S.phase = 'gather'; S.wake = this.now() + (S.street === 1 ? 2200 : 1900); }
+      if (S.open) { S.phase = 'gather'; S.wake = this.now() + (S.street === 1 ? 3800 : 3500); }
       else { S.phase = 'deal'; S.first = S.button; S.wake = this.now() + (S.street === 1 ? 900 : 600); }
     }
     pots(paid = p => p.total) {
@@ -440,7 +490,8 @@ var Holdem = (() => {
     tick() {
       const S = this.S, now = this.now(), dt = now - this.last; this.last = now;
       if (!(now - this.checked < 1000)) { this.checked = now; const h = S.players.map(p => health(p, now)).join(); if (h !== this.healths) { this.healths = h; this.push(); } }
-      if (S.paused) { S.wake += dt; S.deadline += S.deadline ? dt : 0; S.turnAt += dt; S.levelStart += dt; S.gameStart += dt; S.autoAt += dt; return; }
+      if (S.paused) return this.freeze(dt);
+      if (S.hold) { if (now < S.hold.until && S.hold.seats.some(s => { const p = this.at(s); return p && !p.gone && !p.on; })) return this.freeze(dt); delete S.hold; }
       const h = S.players.find(p => p.id === S.host);
       if ((!h && S.players.some(p => !p.bot && p.on)) || (h && !this.keepHost && !h.on && now - h.offAt > 20000 && S.players.some(p => !p.bot && p.on))) { this.passHost(); this.push(); }
       if (S.phase === 'bet') {
@@ -480,6 +531,10 @@ var Holdem = (() => {
       this.act(p, eq > odds + scared || (L.toCall <= S.bb && r < .5) ? 'call' : 'fold');
     }
 
+    chances() { // worked out once for everybody, each time a card falls
+      const S = this.S; if (!S.run || S.phase !== 'gather' || S.board.length > 4) return null;
+      const live = this.live(), key = [S.hand, S.board.length, ...live.map(p => p.seat)].join(); if (this.oddsKey !== key) { this.oddsKey = key; const o = odds(live.map(p => p.cards), S.board); this.oddsNow = Object.fromEntries(live.map((p, i) => [p.seat, o[i]])); } return this.oddsNow;
+    }
     // ---------- what each person may see
     view(id) {
       const S = this.S, me = S.players.find(p => p.id === id), now = this.now();
@@ -492,9 +547,9 @@ var Holdem = (() => {
         levelLeft: S.cfg.total ? (!['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.autoAt - now) : 0) : S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
         champion: S.phase === 'gameover' ? S.champion : -1, watchers: [...this.conns.values()].filter(v => String(v).startsWith('watch:')).length,
         pots: this.inHand && S.street > 0 ? this.pots(p => p.total - p.bet).map(p => p.amt) : [], log: S.log.slice(-30), ev: this.ev,
-        legal: me && S.phase === 'bet' && S.turn === me.seat ? this.legal(me) : null, canRebuy: !!me && this.canRebuy(me),
+        run: !!S.run && ['gather', 'over'].includes(S.phase), odds: this.chances(), legal: me && S.phase === 'bet' && S.turn === me.seat ? this.legal(me) : null, canRebuy: !!me && this.canRebuy(me),
         players: S.players.filter(p => !p.gone || p.inHand).map(p => ({ seat: p.seat, name: p.name, color: p.color, look: p.look, chips: p.chips, bet: p.bet, inHand: p.inHand, folded: p.folded, act: p.act,
-          on: p.on, bot: p.bot, sit: p.sit, bank: p.bank, buys: p.buys, won: p.won || 0, host: p.id === S.host, voice: p.voice || null, net: p.id === S.host && this.keepHost ? 0 : health(p, now), rtt: p.id === S.host && this.keepHost ? 0 : p.rtt ?? null, st: this.stats(p), n: p.cards.length,
+          on: p.on, pc: !!p.pc, bot: p.bot, sit: p.sit, bank: p.bank, buys: p.buys, won: p.won || 0, host: p.id === S.host, voice: p.voice || null, net: p.id === S.host && this.keepHost ? 0 : health(p, now), rtt: p.id === S.host && this.keepHost ? 0 : p.rtt ?? null, st: this.stats(p), n: p.cards.length,
           cards: p.cards.length && (p === me || shown(p)) ? p.cards : null, shown: shown(p) }))
       };
     }
@@ -507,5 +562,5 @@ var Holdem = (() => {
   // The card that broke a tie: both hands are worth the same until one side card is higher. Null when something else decided.
   const SIDE = { 0: 1, 1: 2, 2: 4, 3: 3, 5: 1, 7: 4 }; // where the side cards start, by kind of hand
   function kicker(a, b) { if (a.cat !== b.cat || !(a.cat in SIDE)) return null; const i = a.cards.findIndex((c, k) => c >> 2 !== b.cards[k] >> 2); return i >= SIDE[a.cat] ? a.cards[i] : null; }
-  return { Table, best, kicker, cleanCfg, minutesPerLevel, DEFAULTS, COLORS };
+  return { Table, best, odds, sha, hide, kicker, cleanCfg, minutesPerLevel, DEFAULTS, COLORS };
 })();

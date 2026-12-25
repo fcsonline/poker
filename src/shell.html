@@ -76,7 +76,7 @@ h1,h2{font-family:Limelight,Figtree,sans-serif;font-weight:400;margin:0;line-hei
 .time{height:6px;border-radius:4px;background:#0006;margin-top:4px;overflow:hidden}.time i{display:block;height:100%;width:100%;background:var(--go);transform-origin:left}
 .time.low i{background:var(--no)}.time.bank i{background:#4cc9e0}
 .tag .say{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);background:#f6f3ec;color:#1a2028;border-radius:12px;padding:5px 10px;font-size:14px;font-weight:700;width:max-content;max-width:180px;overflow-wrap:anywhere}
-.mini{display:flex;gap:4px;justify-content:center;margin-top:5px}.mini .card{--w:40px}.mini .card.hot{box-shadow:0 0 0 3px var(--sun)}
+.mini{display:flex;gap:4px;justify-content:center;margin-top:5px}.mini .card{--w:40px}.tag[data-cards=left] .mini,.tag[data-cards=right] .mini{position:absolute;top:50%;margin:0;transform:translateY(-50%)}.tag[data-cards=left] .mini{right:calc(100% + 7px)}.tag[data-cards=right] .mini{left:calc(100% + 7px)}.tag .do.pct,#mine .do.pct{font-size:19px;padding:1px 11px;border-radius:11px}.mini .card.hot{box-shadow:0 0 0 3px var(--sun)}
 .bet{position:absolute;left:0;top:0;pointer-events:none!important;font-weight:800;font-size:15px;background:#0b0e13c9;border-radius:9px;padding:0 8px;white-space:nowrap}
 .pot{position:absolute;left:0;top:0;pointer-events:none!important;text-align:center;white-space:nowrap;background:#0b0e13c9;border-radius:12px;padding:2px 14px;font-weight:800;font-size:19px;color:var(--sun)}
 .pot small{display:block;font-size:13px;color:var(--ink);font-weight:700}
@@ -166,6 +166,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 /* connection: green, orange or red */
 .net{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:.06em;background:var(--go);flex:none}.net.slow{background:#ff9d2e}.net.bad{background:#ff4d42}
 .tag .plate{pointer-events:auto!important;cursor:pointer}.tag .plate:hover{background:#29323d}
+#leave{width:min(440px,calc(100vw - 24px))}#leave .db p{margin:0 0 12px;color:var(--dim)}#leave .db>button{width:100%;margin-top:10px}#leave .go{min-height:52px;font-size:18px;margin-top:16px!important}.heir{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:6px 14px 6px 8px;margin-top:8px;background:var(--dark);text-align:left;font-size:17px}.heir .face{width:44px;height:44px;flex:none;border-radius:50%;background:var(--raise) url(people/faces.webp?PEOPLEV) calc(var(--n)*12.5%) 0/900% 100%;box-shadow:0 0 0 2px var(--c)}.heir b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.heir .rd{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--line)}.heir[aria-checked=true] .rd{border:7px solid var(--sun)}
 #player{width:min(400px,calc(100vw - 24px));padding:20px;overflow:auto}#player[open]{display:block}#player .who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin:6px 0 0 6px}#player .face{width:76px;height:76px;border-radius:50%;background:var(--raise) url(people/faces.webp?PEOPLEV) calc(var(--n)*12.5%) 0/900% 100%;box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--c)}#player h2{font-size:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#player .who p{margin:2px 0 0;color:var(--dim);font-size:14px;line-height:1.35}#player .x{width:44px;padding:0;background:none;font-size:18px;position:absolute;right:8px;top:8px}#player h2{padding-right:36px}
 #player .big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 6px}#player .big div{background:var(--dark);border-radius:14px;padding:10px 14px}#player .big b{display:block;font-size:26px;line-height:1.15;color:var(--sun)}#player .big .up b{color:var(--go)}#player .big .down b{color:var(--no)}#player .big small{color:var(--dim);font-size:14px}
 #player dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:0}#player dt,#player dd{margin:0;padding:9px 0;border-bottom:1px solid var(--raise);line-height:1.35}#player dt{color:var(--dim)}#player dd{font-weight:700;text-align:right;padding-left:14px}#player dt:nth-last-of-type(1),#player dd:last-child{border-bottom:0}
@@ -245,6 +246,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 <dialog id="news"></dialog>
 <dialog id="stats"></dialog>
 <dialog id="player"></dialog>
+<dialog id="leave"></dialog>
 <script id="engine">
 /*ENGINE*/
 </script>

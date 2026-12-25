@@ -15,7 +15,9 @@ function createSound(volume, played = () => {}) { // volume(): 0 (off) to 1
     (p || g).connect(out); (p || g).connect(room); s.start(ctx.currentTime + at);
   }
   const chips = (n, o = {}) => { for (let i = 0; i < n; i++) play('chip', { ...o, at: (o.at || 0) + i * rand(.035, .06), vol: (o.vol || 1) * rand(.6, 1), vary: .09 }); };
-  return { wake, play, get ctx() { return ctx; },
+  function heart() { // two soft thumps, while everybody waits for the last cards
+    const loud = volume(); if (!loud || ctx?.state !== 'running') return; for (const [at, v] of [[0, .5], [.27, .32]]) { const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(46, t + .13); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v * loud, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .24); o.connect(g); g.connect(out); o.start(t); o.stop(t + .26); } }
+  return { wake, play, heart, get ctx() { return ctx; },
     deal(n) { for (let i = 0; i < n; i++) play('slide', { at: .1 + i * .09, vol: .8, pan: rand(-.4, .4) }); },
     board(n, at) { for (let i = 0; i < n; i++) { play('slide', { at: at + i * .16, vol: .55 }); play('place', { at: at + .3 + i * .16, vol: .9, pan: (i - 1) * .15 }); } },
     check(pan) { play('knock', { at: .2, pan }); play('knock', { at: .54, pan, vol: .85 }); },

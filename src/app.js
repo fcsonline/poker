@@ -43,42 +43,89 @@ function pong(n) { const at = link.sent.get(n); link.heard = Date.now(); if (at 
 const linkBad = () => (net?.kind === 'peer' || net?.kind === 'server') && link.heard > 0 && Date.now() - link.heard > 9000; // this device hears nothing: its own dot can't wait for the table to say so
 
 // The table lives in this browser. `peer` lets friends in; without it this is offline practice.
-async function hostTable(room, online) {
-  let peer = null, dead = false; const links = new Map(), saveKey = 'table:' + room;
-  if (online) peer = await openPeer(room);
-  const old = online ? store.get(saveKey) : null, saved = old && Date.now() - old.at < 6 * 3600e3 ? old.S : null;
-  const out = (cid, m) => { if (cid === 'me') { const c = structuredClone(m); queueMicrotask(() => !dead && receive(c)); } else { const l = links.get(cid); if (l?.conn.open) try { l.conn.send(m); } catch {} } };
+async function hostTable(room, online, start = null) { // start: a table that comes from another browser
+  let peer = null, dead = false, frozen = false, took = null, spareWas = ''; const links = new Map(), saveKey = 'table:' + room;
+  if (online) peer = start?.peer || await openPeer(room, 0, !!start);
+  const old = online ? store.get(saveKey) : null, saved = start ? start.S : old && Date.now() - old.at < 6 * 3600e3 ? old.S : null;
+  const out = (cid, m) => { if (cid === 'me') { const c = structuredClone(m); queueMicrotask(() => !dead && receive(c)); } else { const l = links.get(cid); if (l?.conn.open) post(l.conn, m); } };
   const table = new Holdem.Table(room, out, saved); table.keepHost = true;
-  if (saved && old.now) { const gap = Date.now() - old.now; for (const k of ['wake', 'deadline', 'turnAt', 'levelStart', 'gameStart', 'autoAt']) if (saved[k]) saved[k] += gap; }
-  table.onchange = () => { if (online && !dead) store.set(saveKey, { at: Date.now(), now: Date.now(), S: table.S }); }; // so the host can reload mid-hand
-  const drop = cid => { if (links.delete(cid)) table.drop(cid); };
+  if (start) table.adopt(start); else if (saved && old.now) { const gap = Date.now() - old.now; for (const k of ['wake', 'deadline', 'turnAt', 'levelStart', 'gameStart', 'autoAt']) if (saved[k]) saved[k] += gap; }
+  table.onchange = () => { if (!online || dead || frozen) return; store.set(saveKey, { at: Date.now(), now: Date.now(), S: table.S }); // so the host can reload mid-hand
+    const S = table.S, k = JSON.stringify([S.hand, table.inHand, S.phase === 'lobby', S.phase === 'gameover', S.cfg, S.nextCfg, S.level, S.last, S.players.map(p => [p.id, p.on, p.gone, p.sit, p.name, p.look, p.buys, p.chips + p.total])]); if (k === spareWas) return; spareWas = k; // every guest keeps a copy without cards, in case this browser disappears
+    if (links.size) { const b = { t: 'spare', ...table.backup() }; for (const l of links.values()) if (l.conn.open) post(l.conn, b); } };
+  const told = new Set(), news = cid => { if (!start || told.has(cid) || Date.now() - began > 60000) return; told.add(cid); out(cid, { t: 'note', m: `${start.by} now runs the table.${start.cut ? ' The hand was cancelled and all bets were returned.' : ''}` }); }, began = Date.now();
+  // Another browser already runs this room (this one was away for too long): join it as a guest.
+  const stepDown = () => { if (dead) return; dead = true; worker.terminate(); store.set(saveKey, null); for (const l of links.values()) post(l.conn, { t: 'moved' }); setTimeout(() => peer.destroy(), 300); becomeGuest(room); };
+  const drop = cid => { if (links.delete(cid) && !dead) { table.drop(cid); if (took?.cid === cid) took.ok(false); } };
   const wire = p => {
     p.on('connection', conn => { const cid = conn.connectionId + ':' + uid().slice(0, 6); links.set(cid, { conn, seen: Date.now() });
-      conn.on('data', m => { const l = links.get(cid); if (!l) return; l.seen = Date.now(); if (JSON.stringify(m).length < 20000) table.handle(cid, m); }); conn.on('close', () => drop(cid)); conn.on('error', () => drop(cid)); });
+      conn.on('data', m => { const l = links.get(cid); if (!l) return; l.seen = Date.now(); if (frozen) { if (m?.t === 'took' && took?.cid === cid) took.ok(true); return; } if (JSON.stringify(m).length < 20000) { table.handle(cid, m); if (m?.t === 'join') news(cid); } }); conn.on('close', () => drop(cid)); conn.on('error', () => drop(cid)); });
+    p.on('error', e => { if (e.type === 'unavailable-id') stepDown(); });
     p.on('disconnected', () => setTimeout(() => { if (!dead && !p.destroyed) try { p.reconnect(); } catch {} }, 2000)); };
   if (peer) wire(peer);
   // A worker keeps time even while this tab is in the background.
   const worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),200)'], { type: 'text/javascript' })));
-  worker.onmessage = () => { table.tick(); const now = Date.now(); for (const [cid, l] of links) if (now - l.seen > 16000) { l.conn.close(); drop(cid); } };
-  return { kind: online ? 'host' : 'solo', table, send: m => table.handle('me', m), close() { dead = true; worker.terminate(); if (online) store.set(saveKey, null); for (const l of links.values()) { try { l.conn.send({ t: 'err', fatal: true, m: 'The host closed the room.' }); } catch {} } setTimeout(() => peer?.destroy(), 400); } };
+  worker.onmessage = () => { if (frozen) return; table.tick(); const now = Date.now(); for (const [cid, l] of links) if (now - l.seen > 16000) { l.conn.close(); drop(cid); } };
+  // The host leaves and `seat` goes on with the table. If their browser doesn't answer, nothing changes here.
+  async function handOver(seat) {
+    const q = table.at(seat), cid = [...table.conns].find(([c, id]) => id === q?.id && links.has(c))?.[0]; if (!cid || frozen || dead) return false;
+    const keep = structuredClone(table.S), seats = table.S.players.filter(p => !p.bot && p.on && !p.gone && p.id !== table.S.host).map(p => p.seat); frozen = true;
+    const ok = await new Promise(done => { took = { cid, ok: done }; setTimeout(done, 7000, false); post(links.get(cid).conn, { t: 'take', S: table.handOver(q), seats, now: Date.now() }); }); took = null;
+    if (!ok) { table.S = keep; table.ev = []; frozen = false; table.push(); return false; }
+    dead = true; worker.terminate(); store.set(saveKey, null); for (const [c, l] of links) if (c !== cid) post(l.conn, { t: 'moved', name: q.name }); setTimeout(() => peer.destroy(), 300); return true;
+  }
+  return { kind: online ? 'host' : 'solo', table, handOver, send: m => { if (frozen || dead) return; table.handle('me', m); if (m.t === 'join') news('me'); }, close() { if (dead) return; dead = true; worker.terminate(); if (online) store.set(saveKey, null); for (const l of links.values()) { try { l.conn.send({ t: 'err', fatal: true, m: 'The host closed the room.' }); } catch {} } setTimeout(() => peer?.destroy(), 400); } };
+}
+// Messages between browsers can't be bigger than 16 KB, so big ones travel in pieces.
+function post(conn, m) { try { const s = JSON.stringify(m); if (s.length < 5000 || new TextEncoder().encode(s).length < 15000) return conn.send(m); const id = uid().slice(0, 8), n = Math.ceil(s.length / 4000); for (let i = 0; i < n; i++) conn.send({ t: 'part', id, i, n, d: s.slice(i * 4000, i * 4000 + 4000) }); } catch {} }
+function joiner() { let id = '', got = []; return m => { if (m?.t !== 'part') return m; if (m.id !== id) { id = m.id; got = []; } got[m.i] = m.d; if (Object.keys(got).length < m.n) return null; try { return JSON.parse(got.join('')); } catch { return null; } finally { got = []; id = ''; } }; }
+const pause = ms => new Promise(r => setTimeout(r, ms));
+// This browser continues a table that another one was running.
+async function becomeHost(start) {
+  const room = me.room, wait = net = { kind: 'peer', send() {}, close() { wait.off = true; } }; status('You now run the table. One moment…'); let h = null;
+  for (let i = 0; i < 25 && !h && !wait.off; i++) try { h = await hostTable(room, true, start); } catch { await pause(1000); }
+  if (wait.off) return h?.close(); if (!h) { net = null; return leave('The room is gone. The host may have closed it.'); }
+  net = h; me.mode = 'create'; link.heard = 0; session.set({ mode: 'create', room, name: me.name }); net.send(hello()); buildTools();
+}
+async function becomeGuest(room) { // the other way round: the table moved while this browser was away
+  const wait = net = { kind: 'peer', send() {}, close() { wait.off = true; } }; status('Connection lost. Reconnecting…'); let g = null;
+  for (let i = 0; i < 6 && !g && !wait.off; i++) try { g = await joinPeer(room, hello); } catch { await pause(2000); }
+  if (wait.off) return g?.close(); if (!g) { net = null; return leave('The room is gone. The host may have closed it.'); }
+  net = g; me.mode = 'join'; session.set({ mode: 'join', room, name: me.name }); buildTools();
+}
+async function hostOrReturn(room) { // the host reloaded or came back: usually the room is still theirs, but a friend may have taken over
+  const mine = !!store.get('table:' + room);
+  for (let i = 0; ; i++) try { return await hostTable(room, true); } catch (e) {
+    if (!e.taken || !mine || i >= 9) throw e; status('Taking your room back…');
+    try { const g = await joinPeer(room, hello, true); store.set('table:' + room, null); me.mode = 'join'; return g; } catch {} await pause(2500); }
 }
 const peerId = room => 'holdem-night-' + room;
-async function openPeer(room, tries = 0) { // claims the room ID on the signalling service
+async function openPeer(room, tries = 0, wait = false) { // claims the room ID on the signalling service
   if (!window.Peer) await script(PEER_URL);
   return new Promise((ok, no) => { const p = new Peer(peerId(room), PEER_OPTIONS); let open = false; const t = setTimeout(() => { if (!open) { p.destroy(); no(Error('The connection service did not answer. Try again, or practice against bots for now.')); } }, 15000);
     p.on('open', () => { if (!open) { open = true; clearTimeout(t); ok(p); } });
-    p.on('error', e => { if (open) return; clearTimeout(t); p.destroy(); if (e.type === 'unavailable-id') { if (tries < 8 && store.get('table:' + room)) { status('Taking your room back…'); setTimeout(() => openPeer(room, tries + 1).then(ok, no), 4000); } else no(Error(`Room ${room} is already open. Use “Join room”, or pick another ID.`)); } else no(Error('Could not reach the connection service. Check your internet connection.')); }); });
+    p.on('error', e => { if (open) return; clearTimeout(t); p.destroy(); if (e.type === 'unavailable-id') { if (wait && tries < 25) setTimeout(() => openPeer(room, tries + 1, true).then(ok, no), 1000); else no(Object.assign(Error(`Room ${room} is already open. Use “Join room”, or pick another ID.`), { taken: true })); } else no(Error('Could not reach the connection service. Check your internet connection.')); }); });
 }
-async function joinPeer(room, hello) {
+async function joinPeer(room, hello, once = false) {
   if (!window.Peer) await script(PEER_URL);
-  let dead = false, conn = null, peer = null, seen = Date.now(), ever = false, fails = 0;
-  const connect = () => new Promise((ok, no) => { peer?.destroy(); peer = new Peer(PEER_OPTIONS); const mine = peer; const t = setTimeout(() => { mine.destroy(); no(Error('No connection to the host. Their network or yours may block direct connections.')); }, 15000);
-    mine.on('error', e => { clearTimeout(t); no(Error(e.type === 'peer-unavailable' ? `No open room called ${room}. Check the ID, or create it.` : 'Could not reach the room. Check your internet connection.')); });
-    mine.on('open', () => { const c = mine.connect(peerId(room), { reliable: true, serialization: 'json' }); c.on('open', () => { clearTimeout(t); conn = c; seen = Date.now(); c.send(hello()); c.send(pingNow()); ok(); }); c.on('data', m => { seen = Date.now(); if (!dead && conn === c) receive(m); }); }); });
-  try { await connect(); } catch (e) { if (e.message.startsWith('No open room')) throw e; await connect(); } ever = true; // a first attempt can fail by chance, so try twice
-  const again = async () => { if (dead || busy) return; busy = true; status('Connection lost. Reconnecting…'); try { await connect(); fails = 0; } catch { fails++; } busy = false; if (fails > 20 && !dead) leave('The room is gone. The host may have closed it.'); }; let busy = false;
+  let dead = false, conn = null, peer = null, seen = Date.now(), ever = false, fails = 0, spare = null, lost = 0, absent = 0, whole = joiner();
+  const quit = () => { dead = true; clearInterval(timer); setTimeout(() => peer?.destroy(), 500); };
+  const connect = () => new Promise((ok, no) => { peer?.destroy(); peer = new Peer(PEER_OPTIONS); const mine = peer; const t = setTimeout(() => { mine.destroy(); no(Error('No connection to the host. Their network or yours may block direct connections.')); }, once ? 5000 : 15000);
+    mine.on('error', e => { clearTimeout(t); no(Object.assign(Error(e.type === 'peer-unavailable' ? `No open room called ${room}. Check the ID, or create it.` : 'Could not reach the room. Check your internet connection.'), { absent: e.type === 'peer-unavailable' })); });
+    mine.on('open', () => { const c = mine.connect(peerId(room), { reliable: true, serialization: 'json' }); c.on('open', () => { clearTimeout(t); conn = c; seen = Date.now(); c.send(hello()); c.send(pingNow()); ok(); }); c.on('data', x => { seen = Date.now(); if (dead || conn !== c) return; const m = whole(x); if (!m) return;
+        if (m.t === 'spare') spare = { ...m, shift: Date.now() - m.now };
+        else if (m.t === 'moved') { status(m.name ? `${m.name} now runs the table. Reconnecting…` : 'Connection lost. Reconnecting…'); conn = null; lost = Date.now() + 8000; absent = 0; setTimeout(again, 1500); }
+        else if (m.t === 'take') { c.send({ t: 'took' }); quit(); becomeHost({ S: m.S, shift: Date.now() - m.now, seats: m.seats, by: me.name }); }
+        else receive(m); }); }); });
+  try { await connect(); } catch (e) { if (once) { dead = true; peer?.destroy(); } if (once || e.message.startsWith('No open room')) throw e; await connect(); } ever = true; // a first attempt can fail by chance, so try twice
+  const again = async () => { if (dead || busy) return; busy = true; if (!status.on) status('Connection lost. Reconnecting…'); lost ||= Date.now();
+    try { await connect(); fails = absent = lost = 0; } catch (e) { fails++; absent = e.absent ? absent + 1 : 0; }
+    // Nobody runs the room any more. The first player in line claims it after a while (the host may just be reloading), the next ones a bit later.
+    const turn = spare ? spare.next.indexOf(Holdem.hide(me?.token || '')) : -1;
+    if (!dead && absent >= 2 && turn >= 0 && Date.now() - lost > 9500 + turn * 6000) try { const p = await openPeer(room); if (dead) p.destroy(); else { quit(); const S = spare.S, gone = S.players.find(q => q.id === S.host); S.host = spare.next[turn]; becomeHost({ S, shift: spare.shift, peer: p, by: me.name, cut: spare.cut, seats: S.players.filter(q => spare.next.includes(q.id)).map(q => q.seat) }); } } catch { absent = 0; }
+    busy = false; if (fails > 40 && !dead) return leave('The room is gone. The host may have closed it.'); if (fails && !dead) setTimeout(again, 400); }; let busy = false;
   const timer = setInterval(() => { if (busy) return; if (conn?.open) try { conn.send(pingNow()); } catch {} if (!conn?.open || Date.now() - seen > 12000) again(); }, 2500);
-  return { kind: 'peer', wake() { if (!conn?.open || Date.now() - seen > 6000) again(); }, send: m => conn?.open && conn.send(m), close() { dead = true; clearInterval(timer); setTimeout(() => peer?.destroy(), 300); } };
+  return { kind: 'peer', wake() { if (!conn?.open || Date.now() - seen > 6000) again(); }, send: m => conn?.open && conn.send(m), close: quit };
 }
 async function joinServer(room, hello, create) { // used when the page is served by server.js
   const cid = uid(); let es, dead = false, queue = Promise.resolve();
@@ -89,17 +136,17 @@ async function joinServer(room, hello, create) { // used when the page is served
   return { kind: 'server', send: post, close() { dead = true; clearInterval(timer); es.close(); } };
 }
 
-const hello = () => ({ t: 'join', name: me.name, token: me.token, look: me.look });
+const hello = () => ({ t: 'join', name: me.name, token: me.token, look: me.look, pc: !touch });
 async function enter(mode, room, name, resumed = false) { // mode: create | join | solo
   if (net) return; home.busy(true); say(''); Object.assign(link, { rtt: null, heard: 0 }); link.sent.clear();
   const tkey = `token:${room}:${name.toLowerCase()}`; let token = mode === 'solo' ? uid() : store.get(tkey); if (!token) store.set(tkey, token = uid());
   let look = store.get('look'); if (look === null || look === undefined) store.set('look', look = Math.floor(Math.random() * 9)); me = { name, token, look, room, mode }; store.set('name', name);
   try {
     status(mode === 'join' ? 'Joining…' : mode === 'create' ? 'Opening the room…' : '');
-    net = mode === 'solo' ? await hostTable(room, false) : SERVER ? await joinServer(room, hello, mode === 'create') : mode === 'create' ? await hostTable(room, true) : await joinPeer(room, hello);
+    net = mode === 'solo' ? await hostTable(room, false) : SERVER ? await joinServer(room, hello, mode === 'create') : mode === 'create' ? await hostOrReturn(room) : await joinPeer(room, hello);
     if (net.table) { net.send(hello()); if (mode === 'solo') { for (let i = 0; i < 4; i++) net.send({ t: 'bot', lang: I18N.lang }); } }
-    if (mode !== 'solo') { session.set({ mode, room, name }); history.replaceState(null, '', '#' + room); }
-    status(''); if (mode === 'create' && !resumed) openSettings();
+    if (mode !== 'solo') { session.set({ mode: me.mode, room, name }); history.replaceState(null, '', '#' + room); }
+    status(''); if (me.mode === 'create' && !resumed) openSettings();
   } catch (e) { net = null; status(''); say(e.message); }
   home.busy(false);
 }
@@ -160,6 +207,14 @@ addEventListener('appinstalled', () => { $('#install').hidden = true; });
 $('#install').onclick = async () => { const i = installer; installer = null; $('#install').hidden = true; await i?.prompt(); };
 
 // ---------- every update from the table
+// Everybody all in: the numbers and the name of your hand wait until the new cards have turned, so nothing is given away.
+const TURNED = { 3: 2300, 4: 1950, 5: 2550 }; let seen = 0, odds = null, seenT = 0, heartT = 0; const board = () => V.board.slice(0, seen);
+function allIn(v, prev) {
+  const on = v.run && !v.results, same = prev && prev.hand === v.hand, show = () => { seen = V.board.length; odds = V.run && !V.results ? V.odds : null; };
+  if (on && same && v.board.length > prev.board.length) { clearTimeout(seenT); seenT = setTimeout(() => { seenT = 0; if (!V) return; show(); drawTags(); drawMe(); }, TURNED[v.board.length] || 0); }
+  else if (!on || !seenT) { clearTimeout(seenT); seenT = 0; show(); }
+  if (on && !prev?.run && same) setTimeout(() => V?.run && caption('All in'), 350);
+  const beat = on && !v.paused; if (beat && !heartT) heartT = setInterval(() => { if (!V?.run || V.results || V.paused) { clearInterval(heartT); heartT = 0; } else if (!document.hidden) audio.heart(); }, 1150); }
 let said = -1, shuffleT = 0; const counts = new Map(); // numbers that count up or down instead of jumping
 function count(node, to, make = fmt) { const c = counts.get(node), from = c ? c.now : to; if (c && c.to === to && c.make === make) return; if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { counts.set(node, { now: to, to, make }); node.textContent = make(to); return; } counts.set(node, { now: from, from, to, make, at: performance.now() }); node.textContent = make(from); }
 function tickCounts(now) { for (const [n, c] of counts) { if (!n.isConnected) { if (c.seen) counts.delete(n); continue; } c.seen = true; if (c.at === undefined) continue; const a = Math.min(1, (now - c.at) / 520), v = Math.round(c.from + (c.to - c.from) * (1 - (1 - a) ** 3)); if (v !== c.now) { c.now = v; n.textContent = c.make(v); } if (a >= 1) c.at = undefined; } }
@@ -169,10 +224,10 @@ function onView(v) {
   const prev = V, first = !prev; V = v; if (veiled()) $('#street')?.remove(); document.body.classList.toggle('paused', veiled()); turnEnd = v.left ? performance.now() + v.left : 0;
   if (first) { $('#home').hidden = $('#ver').hidden = $('#lang').hidden = true; $('#top').hidden = false; if (scene) { scene.orbit = false; } buildTools(); relayout?.(); keepAwake(); }
   if (prev && (prev.isHost !== v.isHost || prev.paused !== v.paused || prev.phase !== v.phase)) buildTools();
-  scene?.sync(v); voice.sync(v.players, v.you); if (prev && !first) for (const p of v.players) { const was = prev.players.find(q => q.seat === p.seat); if (was && !!was.voice !== !!p.voice && p.seat !== v.you && voice.on) audio.play(p.voice ? 'join' : 'leave', { vary: 0 }); }
-  for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check' || e.a === 'allin') audio[e.a](side); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
+  allIn(v, prev); scene?.sync(v); voice.sync(v.players, v.you); if (prev && !first) for (const p of v.players) { const was = prev.players.find(q => q.seat === p.seat); if (was && !!was.voice !== !!p.voice && p.seat !== v.you && voice.on) audio.play(p.voice ? 'join' : 'leave', { vary: 0 }); }
+  for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, v.run ? (e.n === 3 ? 1.4 : e.n === 4 ? 1.5 : 2.1) : .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check' || e.a === 'allin') audio[e.a](side); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
   if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; turnAt = performance.now(); sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn', { at: .25, vary: 0 }); if (touch && navigator.vibrate?.(70)) knock.block(180); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
-  drawInfo(); drawLobby(); drawTags(); drawMe(prev); record(v, prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty && settingsSig() !== settingsWas) drawSettings(); if ($('#player').open) drawPlayer(); knockSync();
+  drawInfo(); drawLobby(); drawTags(); drawMe(prev); record(v, prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty && settingsSig() !== settingsWas) drawSettings(); if ($('#player').open) drawPlayer(); if ($('#leave').open && !handing) drawLeave(); knockSync();
   if (prev && v.phase !== prev.phase) { if (v.phase === 'gameover') { const o = document.querySelector('dialog[open]'); if (!o || o.id === 'stats') openStats(); } else if (prev.phase === 'gameover') { if ($('#stats').open) $('#stats').close(); } else if ($('#stats').open && v.phase === 'over') askReport(); }
 }
 const veiled = () => !!V?.paused && !['lobby', 'gameover', 'wait'].includes(V.phase); // a pause hides cards and chips from everyone, so nobody can use it to study the hand
@@ -183,7 +238,15 @@ const MODE = { nl: 'No limit', pl: 'Pot limit', fl: 'Fixed limit' };
 let levelEnd = 0, relayout = null;
 function drawInfo() { const c = V.cfg, playing = !['lobby', 'gameover'].includes(V.phase); levelEnd = V.levelLeft ? performance.now() + V.levelLeft : 0; $('#info').replaceChildren(...[playing && V.hand ? el('b', {}, el('i', {}, 'Blinds '), `${fmt(V.sb)}/${fmt(V.bb)}`) : el('b', {}, el('i', {}, 'Room '), raw(V.room)), el('span', {}, ...(playing && V.hand ? [tr('Hand {0}', V.hand), net?.kind === 'solo' ? null : el('i', {}, tr(', room {0}', V.room))] : [MODE[c.betting]])), levelEnd ? el('span', { id: 'lvl' }) : null].filter(Boolean)); }
 function buildTools() { const t = (n, label, f, key) => btn(icon(n), f, '', { title: key ? tr(label) + '. ' + tr('Key: {0}', tr(key)) : label, 'aria-label': label, 'data-i': n }); $('#tools').replaceChildren(...[mePlayer() && net?.kind !== 'solo' && t('mic', 'Join the voice chat', pressMic), V.isHost && !['lobby', 'gameover'].includes(V.phase) && t(V.paused ? 'play' : 'pause', V.paused ? 'Resume game' : 'Pause game', () => net.send({ t: 'pause' }), 'Space'), t('eye', 'Change camera', () => { scene.view = scene.view === 'seat' ? 'top' : 'seat'; Object.assign(scene.camAng, { yaw: 0, pitch: 0, zoom: 1 }); }), t('cards', 'Hand rankings', openRanks), t('chat', 'Chat', () => openTalk('chat')), t('hands', 'Previous hands', () => openTalk('hands')), t('gear', 'Settings', openSettings), t('out', 'Leave table', askLeave)].filter(Boolean)); micLook(); drawLog(); }
-let leaveT; function askLeave(e) { const b = e.currentTarget; if (b.dataset.sure) return leave(); b.dataset.sure = 1; b.replaceChildren(tr(net?.kind === 'host' ? 'Close room?' : 'Leave?')); b.classList.add('no'); b.style.background = 'var(--no)'; clearTimeout(leaveT); leaveT = setTimeout(() => V && buildTools(), 3000); }
+// The host chooses who runs the table from now on.
+let heir = -1, handing = false; const heirs = () => net?.kind === 'host' && V ? V.players.filter(p => !p.bot && p.on && p.seat !== V.you) : [];
+function drawLeave() { const D = $('#leave'), list = heirs(); if (!list.length) return D.close(); const best = list.reduce((a, b) => (b.net || 0) < (a.net || 0) || ((b.net || 0) === (a.net || 0) && b.pc && !a.pc) ? b : a); if (!list.some(p => p.seat === heir)) heir = best.seat; const at = document.activeElement?.dataset?.f;
+  D.setAttribute('aria-label', tr('Leave the table?')); D.replaceChildren(el('div', { class: 'dh' }, el('h2', {}, 'Leave the table?'), closeBtn(D)), el('div', { class: 'db' }, el('p', {}, 'The game runs on this device. Choose who runs it from now on.'),
+    el('div', { role: 'radiogroup', 'aria-label': 'New host' }, ...list.map(p => btn([el('span', { class: 'face', css: { '--n': p.look, '--c': p.color } }), el('b', {}, dot(el('span'), p), raw(p.name)), el('i', { class: 'rd' })], () => { heir = p.seat; drawLeave(); }, 'heir', { role: 'radio', 'aria-checked': String(p.seat === heir), 'data-f': 'h' + p.seat, disabled: handing }))),
+    btn(handing ? 'Handing over…' : 'Hand over and leave', passOn, 'go', { disabled: handing, 'data-f': 'pass' }), btn('Close the room for everyone', () => leave(), '', { disabled: handing, 'data-f': 'shut' })));
+  if (at) D.querySelector(`[data-f="${at}"]`)?.focus(); }
+async function passOn() { const name = V.players.find(p => p.seat === heir)?.name, n = net; handing = true; drawLeave(); const ok = await n.handOver(heir); handing = false; if (net !== n) return; if (!ok) { if ($('#leave').open) drawLeave(); return toast(`${name} did not answer. Choose somebody else.`); } net = null; leave(`${name} now runs the table.`); }
+let leaveT; function askLeave(e) { if (heirs().length) { heir = -1; drawLeave(); return oneWindow($('#leave')); } const b = e.currentTarget; if (b.dataset.sure) return leave(); b.dataset.sure = 1; b.replaceChildren(tr(net?.kind === 'host' ? 'Close room?' : 'Leave?')); b.classList.add('no'); b.style.background = 'var(--no)'; clearTimeout(leaveT); leaveT = setTimeout(() => V && buildTools(), 3000); }
 
 const inviteUrl = () => location.href.split('#')[0] + '#' + V.room;
 async function invite() { if (touch && navigator.share) try { return await navigator.share({ title: "Hold'em Night", text: tr('Join my poker table, room {0}', V.room), url: inviteUrl() }); } catch (e) { if (e.name === 'AbortError') return; } copy(inviteUrl()); }
@@ -210,7 +273,7 @@ const trAct = a => { const m = /^(Call|Bet|Raise to) (\d+)$/.exec(a); return m ?
 // D, SB and BB marks that stay for the whole hand
 const places = seat => V.hand && !['lobby', 'gameover', 'wait'].includes(V.phase) ? [seat === V.button && 'D', seat === V.sbSeat && 'SB', seat === V.bbSeat && 'BB'].filter(Boolean) : [];
 const badges = (seat, long) => places(seat).map(k => { const name = { D: 'Dealer', SB: 'Small blind', BB: 'Big blind' }[k]; return el('span', { class: 'pos ' + k.toLowerCase(), title: name }, long ? name : k); });
-function label(p) { const won = V.results && p.won; if (won) return [tr('Wins {0}', fmt(p.won)), 'won']; if (!p.on) return [tr('Offline'), 'fold']; if (p.sit && !p.inHand) return [tr('Sitting out'), 'fold']; if (p.chips === 0 && !p.inHand && V.phase !== 'lobby') return [tr('Out of chips'), 'fold']; return [trAct(p.act), kind(p.act)]; }
+function label(p) { const won = V.results && p.won; if (won) return [tr('Wins {0}', fmt(p.won)), 'won']; if (odds && p.seat in odds) return [odds[p.seat] + '%', odds[p.seat] === Math.max(...Object.values(odds)) ? 'won pct' : 'pct']; if (!p.on) return [tr('Offline'), 'fold']; if (p.sit && !p.inHand) return [tr('Sitting out'), 'fold']; if (p.chips === 0 && !p.inHand && V.phase !== 'lobby') return [tr('Out of chips'), 'fold']; return [trAct(p.act), kind(p.act)]; }
 const NET = [['good', 'Good connection'], ['slow', 'Slow connection'], ['bad', 'Bad connection']], netOf = p => p.bot || !V || net?.kind === 'solo' ? null : !p.on || (p.seat === V.you && linkBad()) ? 2 : p.net ?? null;
 function dot(e, p) { const n = netOf(p), k = n === null ? '' : NET[n][0]; if (e.dataset.k === k + I18N.lang) return e; e.dataset.k = k + I18N.lang; e.className = 'net ' + k; e.hidden = !k; if (k) { e.title = tr(!p.on ? 'Offline' : NET[n][1]); e.setAttribute('role', 'img'); e.setAttribute('aria-label', e.title); } return e; }
 setInterval(() => { const p = V && mePlayer(); if (p) for (const e of document.querySelectorAll('#mine .net, #player .net.mine')) dot(e, p); }, 1000);
@@ -218,7 +281,7 @@ const glow = (seat, c) => { const rs = V.results?.filter(r => r.seat === seat &&
 function drawTags() {
   const box = $('#tags'); for (const [k, t] of tags) if (!V.players.some(p => p.seat === k)) { t.root.remove(); t.bet.remove(); tags.delete(k); }
   for (const p of V.players) { let t = tags.get(p.seat); if (!t) { const nm = el('span'), pos = el('span', { class: 'poss' }), mic = el('span', { class: 'mic' }), nt = el('span'), ch = el('div', { class: 'ch' }), i = el('i'), time = el('div', { class: 'time' }, i), d = el('div', { class: 'do' }), hand = el('div', { class: 'mini' }); t = { hand, mic, nt, nm, pos, ch, i, time, d, plate: el('div', { class: 'plate', role: 'button', tabindex: 0, on: { click: () => openPlayer(p.seat), keydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openPlayer(p.seat); } } } }, el('div', { class: 'nm' }, nt, mic, nm), pos, ch, time, d), bet: el('div', { class: 'bet' }) }; t.root = el('div', { class: 'tag' }, t.plate, hand); box.append(t.bet, t.root); tags.set(p.seat, t); }
-    const hs = JSON.stringify([p.cards, V.results?.map(r => r.cards), prefs.four]); if (t.hs !== hs) { t.hs = hs; const wins = V.results?.some(r => r.seat === p.seat && r.cards); t.hand.replaceChildren(...(p.seat !== V.you && p.cards || []).map(c => cardEl(c, wins ? glow(p.seat, c) : ''))); } t.nm.textContent = p.name; dot(t.nt, p); const about = tr('Statistics of {0}', p.name); if (t.plate.getAttribute('aria-label') !== about) t.plate.setAttribute('aria-label', about); const ps = places(p.seat).join() + I18N.lang; if (t.ps !== ps) { t.ps = ps; t.pos.replaceChildren(...badges(p.seat)); } const ms = p.voice ? p.voice.muted ? 'micoff' : 'mic' : ''; if (t.ms !== ms) { t.ms = ms; t.mic.replaceChildren(...(ms ? [icon(ms)] : [])); } if (p.chips === 0 && p.inHand && !V.results) { counts.delete(t.ch); t.ch.textContent = tr('All in'); } else count(t.ch, p.chips); t.root.style.setProperty('--c', p.color); const [a, k] = label(p); if (said === p.seat && p.seat !== V.you) { t.d.classList.remove('new'); void t.d.offsetWidth; } t.d.textContent = a; t.d.hidden = !a || p.seat === V.you; t.d.className = 'do ' + k + (said === p.seat || k === 'won' ? ' new' : '');
+    const hs = JSON.stringify([p.cards, V.results?.map(r => r.cards), prefs.four]); if (t.hs !== hs) { t.hs = hs; const wins = V.results?.some(r => r.seat === p.seat && r.cards); t.hand.replaceChildren(...(p.seat !== V.you && p.cards || []).map(c => cardEl(c, wins ? glow(p.seat, c) : ''))); } t.nm.textContent = p.name; dot(t.nt, p); const about = tr('Statistics of {0}', p.name); if (t.plate.getAttribute('aria-label') !== about) t.plate.setAttribute('aria-label', about); const ps = places(p.seat).join() + I18N.lang; if (t.ps !== ps) { t.ps = ps; t.pos.replaceChildren(...badges(p.seat)); } const ms = p.voice ? p.voice.muted ? 'micoff' : 'mic' : ''; if (t.ms !== ms) { t.ms = ms; t.mic.replaceChildren(...(ms ? [icon(ms)] : [])); } if (p.chips === 0 && p.inHand && !V.results) { counts.delete(t.ch); t.ch.textContent = tr('All in'); } else count(t.ch, p.chips); t.root.style.setProperty('--c', p.color); const [a, k] = label(p); if (said === p.seat && p.seat !== V.you) { t.d.classList.remove('new'); void t.d.offsetWidth; } t.d.textContent = a; t.d.hidden = !a || p.seat === V.you; t.d.className = 'do ' + k + (said === p.seat || k === 'won' || (k.endsWith('pct') && t.was !== a) ? ' new' : ''); t.was = a;
     t.root.className = 'tag' + (V.turn === p.seat ? ' turn' : '') + (p.folded || !p.on || (V.hand && !p.inHand) ? ' off' : ''); t.root.hidden = p.seat === V.you; t.time.hidden = !(V.turn === p.seat && turnEnd); t.bet.hidden = !p.bet; t.bet.textContent = fmt(p.bet); }
   if (!potTag) box.append(potTag = el('div', { class: 'pot' })); potTag.hidden = !veiled() && (!V.potAll || ['lobby', 'over', 'gameover', 'wait'].includes(V.phase)); const side = V.pots.length > 1 ? V.pots.map((x, i) => tr(i ? 'Side {0}' : 'Main {0}', fmt(x))).join(', ') : V.pot && V.pot !== V.potAll && !compact() ? tr('{0} in the middle', fmt(V.pot)) : ''; const pn = potTag.num ||= el('span'); const was = counts.get(pn)?.to || 0; count(pn, V.potAll, x => tr('Pot {0}', fmt(x))); if (V.potAll > was) { potTag.classList.remove('up'); void potTag.offsetWidth; potTag.classList.add('up'); } potTag.replaceChildren(...(veiled() ? [el('span', {}, 'Game paused')] : [pn, side ? el('small', {}, raw(side)) : '']));
 }
@@ -227,12 +290,12 @@ function drawMe() {
   document.body.classList.toggle('myturn', !!V?.legal && !veiled());
   const p = mePlayer(), root = $('#me'); root.hidden = !p || V.phase === 'lobby' || V.phase === 'gameover';
   const win = V.results?.find(r => r.seat === V.you && r.cards)?.cards || V.results?.find(r => r.cards)?.cards; document.body.classList.toggle('docked', !root.hidden);
-  const said_ = V.board.map(c => cardEl(c).getAttribute('aria-label')).join(', '), bt = $('#boardtext'); if (bt.textContent !== said_) bt.textContent = said_; bt.dataset.n = V.board.length; // for screen readers
+  const said_ = board().map(c => cardEl(c).getAttribute('aria-label')).join(', '), bt = $('#boardtext'); if (bt.textContent !== said_) bt.textContent = said_; bt.dataset.n = seen; // for screen readers
   if (root.hidden) return;
   const [a, k] = label(p); $('#mine').className = (V.turn === p.seat ? 'turn' : '') + (p.folded || (V.hand && !p.inHand) ? ' off' : ''); $('#mine').style.setProperty('--c', p.color);
   $('#mine').replaceChildren(el('div', { class: 'nm' }, dot(el('span'), p), raw(p.name)), el('span', { class: 'poss' }, ...badges(p.seat)), el('div', { class: 'ch' }, p.chips === 0 && p.inHand && !V.results ? 'All in' : fmt(p.chips)), a ? el('div', { class: 'do ' + k + (said === p.seat ? ' new' : '') }, raw(a)) : '', V.turn === p.seat && turnEnd ? el('div', { class: 'time', id: 'mytime' }, el('i')) : '');
   const h = $('#hole'), sig = JSON.stringify([p.cards, win, prefs.four, I18N.lang]); if (h.dataset.sig !== sig) { h.dataset.sig = sig; h.querySelector('.row').replaceChildren(...(p.cards || []).map(c => cardEl(c, (p.shown ? glow(p.seat, c) : '') + (h.dataset.hand !== String(V.hand) ? ' deal' : '')))); }
-  h.dataset.hand = p.cards ? V.hand : ''; h.className = p.folded ? 'out' : ''; $('#rank').textContent = p.cards && !p.folded ? trHand(Holdem.best([...p.cards, ...V.board]).name) : '';
+  h.dataset.hand = p.cards ? V.hand : ''; h.className = p.folded ? 'out' : ''; $('#rank').textContent = p.cards && !p.folded ? trHand(Holdem.best([...p.cards, ...board()]).name) : '';
   drawActs(p);
 }
 let actSig = '', raising = false, actAt = 0;
@@ -280,7 +343,7 @@ function record(v, prev) {
   if (!prev) { chats = []; hands = []; lastLine = 0; try { const k = JSON.parse(sessionStorage.getItem(keepKey())); if (k && net?.kind !== 'solo') ({ chats, hands, lastLine } = k); } catch {} }
   const newest = v.log.at(-1)?.n || 0, my = v.players.find(p => p.seat === v.you); if (newest < lastLine) { chats = []; hands = []; lastLine = 0; } // a new table with the same room ID
   if (v.ev.some(e => e.k === 'hand')) startChips = prev?.players.find(p => p.seat === v.you)?.chips ?? my?.chips ?? 0; let fresh = false;
-  for (const l of v.log) { if (l.n <= lastLine) continue; fresh = true; if (l.k === 'chat' || l.k === 'info') { chats.push(l); if (l.k === 'chat' && l.seat !== v.you && prev && ($('#talk').hidden || talkTab !== 'chat')) unread++; } else if (l.k === 'hand') hands.unshift({ hand: v.hand, lines: [], start: startChips, blinds: l.blinds }); else hands[0]?.lines.push(l); }
+  for (const l of v.log) { if (l.n <= lastLine) continue; fresh = true; if (l.k === 'chat' || l.k === 'info') { chats.push(l); if (l.k === 'chat' && l.seat !== v.you && prev && ($('#talk').hidden || talkTab !== 'chat')) unread++; } else if (l.k === 'hand') { if (hands[0]?.hand === v.hand && !hands[0].won) hands.shift(); /* that hand was cancelled when the host disappeared */ hands.unshift({ hand: v.hand, lines: [], start: startChips, blinds: l.blinds }); } else hands[0]?.lines.push(l); }
   lastLine = Math.max(lastLine, newest); chats = chats.slice(-80); hands = hands.slice(0, 40); const h = hands[0];
   if (h && h.hand === v.hand && v.hand) { h.board = v.board; if (my?.cards) h.cards = my.cards; if (v.results && !h.won) { const by = [...new Set(v.results.map(r => r.seat))]; h.won = by.map(s => { const p = v.players.find(q => q.seat === s); return { seat: s, name: p?.name, c: p?.color, amt: p?.won, hand: v.results.find(r => r.seat === s).hand, kick: v.results.find(r => r.seat === s && r.kick !== undefined)?.kick }; }); h.net = my?.inHand ? my.chips - h.start : null; fresh = true; } if (v.results) h.shown = v.players.filter(p => p.seat !== v.you && p.shown && p.cards).map(p => ({ name: p.name, c: p.color, cards: p.cards })); if (v.results && my?.inHand) { h.c = my.color; h.stayed = !my.folded; } }
   if (fresh || v.results) try { sessionStorage.setItem(keepKey(), JSON.stringify({ chats, hands, lastLine })); } catch {}
@@ -457,7 +520,7 @@ function openRanks() { const C = s => s.split(' ').map(x => '23456789TJQKA'.inde
 
 // ---------- 3D loop and camera control
 const place = (n, xy) => { if (n && xy) n.style.transform = `translate(${xy[0].toFixed(1)}px,${xy[1].toFixed(1)}px)`; };
-function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $('#lvl').textContent = tr(compact() ? 'Up in {0}' : 'Blinds go up in {0}', clockText(Math.max(0, levelEnd - now))); if (!V || !scene) return; const W = innerWidth, half = compact() ? 57 : 66, top = compact() ? (W > innerHeight ? 70 : 88) : 92;
+function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $('#lvl').textContent = tr(compact() ? 'Up in {0}' : 'Blinds go up in {0}', clockText(Math.max(0, levelEnd - now))); if (!V || !scene) return; const W = innerWidth, half = compact() ? 57 : 77, top = compact() ? (W > innerHeight ? 70 : 88) : 92;
   const f = V.span ? Math.max(0, Math.min(1, (turnEnd - now) / V.span)) : 0, low = turnEnd && turnEnd - now < 6000;
   for (const [k, t] of tags) { const l = voice.on ? voice.level(k) : 0; t.plate.classList.toggle('talks', l > .07); scene.talk(k, l); } $('#mine').classList.toggle('talks', voice.on && voice.level('me') > .07);
   tickCounts(now); scene.turnLeft = V.turn >= 0 && turnEnd ? f : 1; const cap = $('#street'); if (cap) { const q = scene.potPos(); place(cap, [q[0] - cap.offsetWidth / 2, q[1] + 48]); }
@@ -467,6 +530,8 @@ function overlay() { const now = performance.now(); if (levelEnd && $('#lvl')) $
   for (let n = 0; n < 3; n++) for (const a of spots) for (const b of spots) { if (a === b || Math.abs(a.p[0] - W / 2) < Math.abs(b.p[0] - W / 2)) continue; const dx = a.p[0] - b.p[0], dy = a.p[1] - b.p[1], x = tw - Math.abs(dx); if (x <= 0 || Math.abs(dy) >= 68) continue; const to = Math.max(half, Math.min(right, a.p[0] + (dx < 0 ? -x : x))); if (Math.abs(to - b.p[0]) >= tw - 1) a.p[0] = to; else if (dy >= 0) a.p[1] = b.p[1] + 68; }
   // and never over the shared cards
   const bb = V.board.length && scene.view === 'seat' ? scene.boardBox() : null; if (bb) for (const t of spots) { const hh = compact() ? 44 : 46, up = t.d.hidden ? 0 : 22, wide = (tw - 3) / 2; if (t.p[0] + wide > bb[0] && t.p[0] - wide < bb[2] && t.p[1] + 8 > bb[1] && t.p[1] - hh - up < bb[3]) t.p[1] = t.p[1] - hh / 2 > (bb[1] + bb[3]) / 2 ? bb[3] + hh + up + 3 : bb[1] - 10; }
+  // open cards go beside the name instead of over the face: on the outer side, or the inner one if there is no room
+  if (W > innerHeight) for (const t of spots) { const n = t.hand.childElementCount; if (!n) { t.root.dataset.cards = ''; continue; } const wide = t.hand.offsetWidth + 8, free = s => { const a = t.p[0] + s * tw / 2, b = a + s * wide, lo = Math.min(a, b), hi = Math.max(a, b); return lo > 4 && hi < W - (land ? 58 : 4) && !(t.p[1] < (land ? 0 : 118) && hi > W - $('#tools').offsetWidth - 16) && !spots.some(o => o !== t && Math.abs(o.p[1] - t.p[1]) < 74 && o.p[0] + tw / 2 > lo && o.p[0] - tw / 2 < hi); }, out = t.p[0] < W / 2 ? -1 : 1, s = free(out) ? out : free(-out) ? -out : 0, k = s < 0 ? 'left' : s ? 'right' : ''; if (t.root.dataset.cards !== k) t.root.dataset.cards = k; } else for (const t of spots) if (t.root.dataset.cards) t.root.dataset.cards = '';
   for (const t of spots) place(t.root, t.p);
   if (potTag && !potTag.hidden) { const p = scene.potPos(); potTag.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,5px)`; } // just below the shared cards
   if (!knockMark.hidden) { const p = scene.potPos(); place(knockMark, [p[0], p[1] + 14 + (potTag && !potTag.hidden ? potTag.offsetHeight : 0)]); }

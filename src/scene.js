@@ -31,7 +31,7 @@ function createScene(THREE, canvas, prefs) {
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ---------- light
-  scene.add(new THREE.HemisphereLight('#e6e2ee', '#6e6258', 1.12));
+  const sky = new THREE.HemisphereLight('#e6e2ee', '#6e6258', 1.12); scene.add(sky);
   const lamp = new THREE.SpotLight('#fff0d6', 165, 24, .72, .5, 1.7); lamp.position.set(0, 8.2, 0); lamp.target.position.set(0, 0, 0);
   lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.0006; lamp.shadow.normalBias = .03; lamp.shadow.camera.near = 2; lamp.shadow.camera.far = 12; scene.add(lamp, lamp.target);
   const fill = new THREE.DirectionalLight('#fff1e4', 1.55); fill.position.set(2, 6, 9); scene.add(fill);
@@ -255,7 +255,9 @@ function createScene(THREE, canvas, prefs) {
     // community cards
     if (!sameHand || v.board.length < board.length) while (board.length) trash(board.pop());
     const fresh = v.board.length - board.length;
-    for (let i = board.length; i < v.board.length; i++) { const c = makeCard(), d = (demo || !sameHand ? 0 : (streetMoved ? .35 : 0) + (i - (v.board.length - fresh)) * .16); setFace(c, v.board[i]); c.position.copy(SHOE); c.quaternion.copy(DOWN()); c.visible = d === 0; tween(.01, () => { c.visible = true; }, null, d); moveCard(c, boardPos(i), UP(), demo ? .01 : .5, d, .55, 1.04 * size()); board.push(c); }
+    for (let i = board.length; i < v.board.length; i++) { const c = makeCard(), d = (demo || !sameHand ? 0 : (streetMoved ? .35 : 0) + (i - (v.board.length - fresh)) * .16); setFace(c, v.board[i]); c.position.copy(SHOE); c.quaternion.copy(DOWN()); c.visible = d === 0; tween(.01, () => { c.visible = true; }, null, d);
+      if (v.run && sameHand && !v.results) { moveCard(c, boardPos(i), DOWN(), .5, d, .4, 1.04 * size()); const n = v.board.length, turnAt = n === 3 ? 1.1 + i * .4 : n === 4 ? 1.3 : 1.7, job = c.userData.job; tween(.01, () => {}, () => { if (c.userData.job === job) moveCard(c, boardPos(i), UP(), n === 5 ? 1.15 : .8, 0, .7, 1.04 * size()); }, turnAt); } // all in: the cards lie face down for a moment and turn slowly
+      else moveCard(c, boardPos(i), UP(), demo ? .01 : .5, d, .55, 1.04 * size()); board.push(c); }
     const win = v.results?.find(r => r.cards)?.cards, kicks = (v.results || []).map(r => r.kick), KICK = '#7fd4ff'; board.forEach((c, i) => { setFace(c, v.board[i]); const hot = !win || win.includes(v.board[i]); c.userData.f.material.color.set(kicks.includes(v.board[i]) ? KICK : hot ? '#fff' : '#8d8598'); if (win && !old?.results) moveCard(c, boardPos(i, hot ? .2 : 0), UP(), .4, .3, 0, 1.04 * size()); });
     if (!win) for (const s of seats.values()) s.cards.forEach(c => c.userData.f.material.color.set('#fff')); else for (const p of v.players) seats.get(p.seat).cards.forEach((c, i) => c.userData.f.material.color.set(p.cards && kicks.includes(p.cards[i]) ? KICK : !p.cards || win.includes(p.cards[i]) || v.results.some(r => r.seat === p.seat && r.cards?.includes(p.cards[i])) ? '#fff' : '#8d8598'));
     // blind discs; heads-up the dealer is also the small blind, so that one moves aside
@@ -273,7 +275,7 @@ function createScene(THREE, canvas, prefs) {
   }
 
   // ---------- camera
-  let turnLeft = 1, focus = 1; let viewMode = 'seat', orbit = false, w = 1, h = 1; const look = V3(0, 1.2, 0), eye = V3(0, 6, 10);
+  let turnLeft = 1, focus = 1, tense = 0; let viewMode = 'seat', orbit = false, w = 1, h = 1; const look = V3(0, 1.2, 0), eye = V3(0, 6, 10);
   function resize() { w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight; const q = prefs.quality === 'low' ? 1 : prefs.quality === 'high' ? 2 : 1.5; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q)); renderer.setSize(w, h, false); camera.aspect = w / h; lamp.castShadow = prefs.quality !== 'low'; if (plain !== (prefs.quality === 'low')) { plain = !plain; for (const o of halos) o.visible = !plain; for (const [m, metal] of glossy) { m.envMap = plain ? null : shine; m.metalness = plain ? Math.min(metal, .25) : metal; m.needsUpdate = true; } } fitKey = ''; setTall(w <= h); }
   // Finds the closest camera distance at which the table and the players fit in the free part of the screen.
   const CENTER = V3(0, TOP, 0), shift = { x: 0, y: 0 }, probe = new THREE.PerspectiveCamera(), safe = { top: 0, bottom: 0, left: 0, right: 0 }; let fitKey = '', fitted;
@@ -288,9 +290,10 @@ function createScene(THREE, canvas, prefs) {
   function aim(dt) {
     let e, l = CENTER, f = { d: 1, x: 0, y: 0 };
     if (orbit) { const t = clock * .05, a = w / h; e = V3(Math.sin(t) * 7.6, 4.7, Math.cos(t) * 3.2 + 6.8); l = V3(a > 1.2 ? h < 520 ? -4.4 : -2.4 : 0, 2.1, a > 1.2 ? 0 : .6); }
-    else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const close = cur && !tall && (cur.results?.some(r => r.cards) || cur.players?.some(p => p.shown && p.inHand && p.seat !== cur.you)) ? .965 : 1; focus += (close - focus) * (calm ? 1 : Math.min(1, dt * 1.6)); const d = f.d * camAng.zoom * focus; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
+    else { const p0 = viewMode === 'top' ? 1.3 : tall ? .98 : .56, p = Math.min(1.45, p0 + camAng.pitch); f = fit(p0); const close = cur?.run && !cur.results && !cur.paused ? (tall ? .95 : .92) : cur && !tall && (cur.results?.some(r => r.cards) || cur.players?.some(p => p.shown && p.inHand && p.seat !== cur.you)) ? .965 : 1; focus += (close - focus) * (calm ? 1 : Math.min(1, dt * 1.6)); const d = f.d * camAng.zoom * focus; e = V3(Math.sin(camAng.yaw) * Math.cos(p) * d, TOP + Math.sin(p) * d, Math.cos(camAng.yaw) * Math.cos(p) * d); }
     const k = calm ? 1 : 1 - Math.exp(-dt * 3.2); eye.lerp(e, k); look.lerp(l, k); shift.x += (f.x - shift.x) * k; shift.y += (f.y - shift.y) * k;
-    { const [x, y] = orbit ? [.86, .9] : CALM[prefs.room] || CALM.mid, k = calm ? 1 : Math.min(1, dt * 1.5), v = calmRoom.value; v.x += (x - v.x) * k; v.y += (y - v.y) * k; }
+    { const [x, y] = orbit ? [.86, .9] : CALM[prefs.room] || CALM.mid, k = calm ? 1 : Math.min(1, dt * 1.5), v = calmRoom.value, dim = 1 - .6 * tense; v.x += (x * dim - v.x) * k; v.y += (y - v.y) * k; }
+    { const to = cur?.run && !cur.results && !cur.paused && !orbit ? 1 : 0; if (tense !== to) { tense += (to - tense) * (calm ? 1 : Math.min(1, dt * 1.8)); if (Math.abs(tense - to) < .004) tense = to; sky.intensity = 1.12 * (1 - .5 * tense); fill.intensity = 1.55 * (1 - .5 * tense); lamp.intensity = 165 * (1 + .12 * tense); barGlow.intensity = 11 * (1 - .8 * tense); } } // everybody all in: the room goes dark and the lamp over the table stays
     ceil.visible = shade.visible = eye.y < H - .5; dust.visible = orbit; camera.setViewOffset(w, h, -shift.x, -shift.y, w, h);
     camera.position.copy(eye); camera.lookAt(look);
   }
@@ -341,7 +344,7 @@ function createScene(THREE, canvas, prefs) {
   const render = () => renderer.render(scene, camera);
   const project = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; };
   setFelt(prefs.felt); resize(); aim(99);
-  return { boardBox() { const k = size(), q = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => project(x * 2.05 * k, TOP + (z < 0 ? .45 : .08) * k, -.12 + z * .5 * k)); return [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))]; }, act: show, talk(seat, level) { const P = seats.get(seat)?.person; if (P) P.talk = level; }, side(seat) { const P = seats.get(seat)?.person; return P ? Math.max(-1, Math.min(1, P.g.position.x / 6)) * .7 : 0; }, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
+  return { boardBox() { const k = size(), q = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => project(x * 2.05 * k, TOP + (z < 0 ? .45 : .08) * k, -.12 + z * .5 * k)); return [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))]; }, act: show, talk(seat, level) { const P = seats.get(seat)?.person; if (P) P.talk = level; }, side(seat) { const P = seats.get(seat)?.person; return P ? Math.max(-1, Math.min(1, P.g.position.x / 6)) * .7 : 0; }, set turnLeft(x) { turnLeft = x; }, setSafe(o) { Object.assign(safe, o); }, get busy() { return anims.length > 0 || (tense > 0 && tense < 1) || bits.length > 0 || [...seats.values()].some(s => s.person?.do); }, sync, resize, step, render, setFelt, camAng, stats: () => renderer.info.render,
     headPos: seat => { const P = seats.get(seat)?.person; return P && project(P.g.position.x, P.headY, P.g.position.z); }, betPos: seat => layout[seat] === undefined ? null : (({ x, z }) => z < 0 ? project(x, TOP + .62, z) : project(x, TOP, z + .34))(betPos(layout[seat])), potPos: () => project(0, TOP, -.12 + .6 * size()),
     recolor() { board.forEach((c, i) => setFace(c, cur.board[i])); for (const p of cur?.players || []) if (p.cards) seats.get(p.seat)?.cards.forEach((c, i) => setFace(c, p.cards[i])); },
     set view(m) { viewMode = m; }, get view() { return viewMode; }, set orbit(b) { orbit = b; } };

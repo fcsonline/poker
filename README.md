@@ -9,7 +9,9 @@ Texas Hold'em in a 3D room, played with friends in the browser. No accounts: pic
 - `index.html` is the whole game. It is a static page, so any static host can serve it.
 - The person who creates a room runs the table in their browser. Friends connect to it directly over WebRTC.
 - [PeerJS](https://peerjs.com) provides the public service that lets browsers find each other by room ID, and a relay for networks that block direct connections.
-- The host's tab has to stay open while you play. The host can reload the page without losing the game.
+- The host can reload the page without losing the game. To leave, the host picks another player, and the whole table moves to their browser, also in the middle of a hand.
+- If the host disappears, the next player in line (computers first, then phones) claims the room ID after a short wait. Everyone keeps a safety copy for this. It holds no cards and no secret keys, so the hand being played is cancelled and its bets go back.
+- A host who comes back later joins as a guest, with the same seat and chips.
 - The host's browser holds the deck, so play with people you trust, and not for real money.
 
 ## Game
@@ -49,6 +51,7 @@ Edit the files in `src/`, then join them into `index.html`:
 python3 build.py
 node test/engine.test.js      # rules tests
 node test/hands.test.js       # compares every poker hand with a second checker
+node test/host.test.js        # moving the table to another browser, and the all-in odds
 node test/length.test.js      # plays whole games and checks the planned length (about a minute)
 ```
 
