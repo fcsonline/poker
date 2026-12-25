@@ -39,7 +39,7 @@ English, French, Spanish, Italian and Catalan. Each player picks their own on th
 
 ## Credits
 
-The people are made with [MakeHuman](http://www.makehumancommunity.org) bodies, clothes, hair and skins, which its community publishes under CC0, reshaped here to look like an animated film (`tools/make_people.py`). The card and chip sounds are from [Kenney's Casino Audio](https://kenney.nl/assets/casino-audio), also CC0. The 3D engine is [three.js](https://threejs.org).
+The people are made with [MakeHuman](http://www.makehumancommunity.org) bodies, clothes, hair and skins, from its [system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), which are CC0. The faces, make-up and evening dresses are made here (`tools/make_people.py`). The card and chip sounds are from [Kenney's Casino Audio](https://kenney.nl/assets/casino-audio), also CC0. The 3D engine is [three.js](https://threejs.org).
 
 ## Change it
 
