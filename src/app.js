@@ -15,7 +15,7 @@ const session = { get() { try { return JSON.parse(sessionStorage.getItem('holdem
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const touch = matchMedia('(pointer: coarse)').matches, compactQ = matchMedia('(max-aspect-ratio: 1/1), (max-height: 520px)'), compact = () => compactQ.matches;
 setLang(store.get('lang'));
-const prefs = { sound: 1, fidget: false, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', quality: 'mid', ...store.get('prefs', {}) };
+const prefs = { sound: 1, fidget: false, four: false, room: 'mid', knock: false, knockMic: true, knockFit: null, felt: '#1a8f68', place: 'bar', quality: 'mid', ...store.get('prefs', {}) };
 
 const cardEl = (c, cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', SUIT_PATH[c & 3]); s.append(p);
   return el('div', { class: 'card ' + cls, role: 'img', 'aria-label': tr('{0} of ' + ['spades', 'hearts', 'diamonds', 'clubs'][c & 3], RANK[c >> 2]), css: { '--k': SUIT_COLORS[prefs.four ? 1 : 0][c & 3] } }, el('b', {}, RANK[c >> 2]), s); };
@@ -416,7 +416,7 @@ const ruleText = (k, x) => { const [, , , list] = GROUPS.find(g => g[2] === k), 
 function drawSettings() {
   const D = $('#settings'), host = V.isHost, was = D.querySelector('.db'), scroll = was?.dataset.tab === tab ? was.scrollTop : 0, focus = document.activeElement?.dataset?.f; if (!settingsDirty) draft = { ...V.cfg }; settingsWas = settingsSig();
   const change = o => { Object.assign(draft, o); settingsDirty = Object.keys(draft).some(k => draft[k] !== V.cfg[k]); drawSettings(); };
-  const pref = (k, x) => { prefs[k] = x; store.set('prefs', prefs); if (k === 'felt') scene?.setFelt(x); if (k === 'quality') scene?.resize(); if (k === 'four') { scene?.recolor(); drawMe(); drawTags(); } drawSettings(); };
+  const pref = (k, x) => { prefs[k] = x; store.set('prefs', prefs); if (k === 'felt') scene?.setFelt(x); if (k === 'place') scene?.setPlace(x); if (k === 'quality') scene?.resize(); if (k === 'four') { scene?.recolor(); drawMe(); drawTags(); } drawSettings(); };
   const words = (t, s) => el('div', { class: 'w' }, el('b', {}, t), s ? el('small', {}, s) : null), block = (t, s, ...body) => el('div', { class: 'set' }, words(t, s), ...body.filter(Boolean)), line = (t, s, control) => { // a switch or a list reacts to the whole row, not only to the small control
     const sw = control.classList.contains('sw'), pick = control.tagName === 'SELECT', d = el('div', { class: 'set line' + (sw || pick ? ' tap' : '') }, words(t, s), control);
     if (sw || pick) d.onclick = e => { if (control.contains(e.target)) return; if (sw) return control.click(); control.focus(); try { control.showPicker(); } catch {} }; return d; };
@@ -437,6 +437,7 @@ function drawSettings() {
   };
   const look = () => { const mine = mePlayer()?.look ?? me?.look;
     return [block('Your player', '', el('div', { class: 'faces', role: 'radiogroup' }, ...Array.from({ length: 9 }, (_, i) => { const by = V.players.find(p => p.look === i && p.seat !== V.you); return btn(by ? el('span', {}, raw(by.name)) : '', () => { store.set('look', i); if (me) me.look = i; net.send({ t: 'look', look: i }); }, '', { role: 'radio', 'aria-checked': String(i === mine), 'aria-label': tr('Player {0}', i + 1), disabled: !!by, 'data-f': 'l' + i, css: { '--n': i } }); }))),
+      block('Place', '', radio('p', [['bar', 'Bar'], ['garage', 'Garage'], ['tournament', 'Tournament']], prefs.place, x => pref('place', x))),
       block('Table felt', '', el('div', { class: 'opts', role: 'radiogroup' }, ...FELTS.map(([c, n]) => btn('', () => pref('felt', c), 'felt', { role: 'radio', 'aria-checked': String(prefs.felt === c), 'aria-label': n, title: n, 'data-f': c, css: { '--s': c } })))),
       block('Room lights', '', radio('r', [['low', 'Dim'], ['mid', 'Soft'], ['high', 'Bright']], prefs.room, x => pref('room', x))),
       line('Four colours', 'Blue diamonds, green clubs', toggle('four', 'Four colours', prefs.four, x => pref('four', x)))]; };
