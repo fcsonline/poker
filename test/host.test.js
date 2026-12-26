@@ -33,6 +33,20 @@ for(let g=0;g<60;g++){const t=mk();for(let i=0;i<4;i++)join(t,i);t.handle('c0',{
  A(last().canSit);t.handle('w',{t:'join',name:'Eye',token:'watch-token-1'});A.equal(t.S.players.length,4);A.equal(last().you,3);A.equal(last().watching.length,0);
  t.handle('x',{t:'join',name:'Bad',token:'watch-token-2',watch:true});t.handle('c0',{t:'kick',guest:t.guests.get('x').n});A.equal(t.guests.size,0);A(out.x.at(-1).fatal);t.handle('x',{t:'join',name:'Bad',token:'watch-token-2',watch:true});A.equal(t.guests.size,0);
  for(let i=0;i<14;i++)t.handle('g'+i,{t:'join',name:'G'+i,token:'guest-token-'+i,watch:true});A.equal(t.guests.size,12);t.drop('g0');A.equal(t.guests.size,11)}
+// a TV screen runs the table: no seat, no cards, and the first player gets the host's buttons
+{const t=mk(),tv='tv-token-000001',V=c=>out[c].filter(m=>m.t==='view').at(-1).v;t.keepHost=true;t.handle('me',{t:'join',token:tv,as:'new'});A.equal(V('me').role,'new');A(V('me').isHost);A.equal(V('me').watching.length,0);
+ t.handle('me',{t:'join',token:tv,as:'tv'});A.equal(V('me').role,'tv');A(V('me').isHost&&V('me').tv&&V('me').tvHost);run(t,40000);A.equal(t.S.host,'watch:'+tv);
+ t.handle('c1',{t:'join',token:'door-token-1',as:'new'});A(!V('c1').isHost);join(t,1);join(t,2);A.equal(t.S.host,'watch:'+tv);A.equal(t.guests.size,1);t.push();A(V('c1').isHost);A(!V('c2').isHost);
+ t.handle('c2',{t:'start'});A.equal(t.S.phase,'lobby');t.handle('c1',{t:'start'});until(t,()=>t.S.phase==='bet');A(V('me').players.every(p=>!p.cards));A.equal(V('me').legal,null);
+ t.handle('c2',{t:'pause'});A(!t.S.paused);t.handle('c1',{t:'pause'});A(t.S.paused);t.handle('me',{t:'pause'});A(!t.S.paused);t.handle('c1',{t:'kick',guest:1});A.equal(t.guests.size,1);
+ t.drop('c1');A(t.view(tok(2)).isHost,'the next phone takes over the buttons');join(t,1);A(t.view(tok(1)).isHost);
+ // the page on the TV reloads: same token, still the host; then it goes for good and a player continues
+ t.drop('me');run(t,30000);A.equal(t.S.host,'watch:'+tv);t.handle('me',{t:'join',token:tv,as:'tv'});A(V('me').isHost);
+ const b=JSON.parse(JSON.stringify(t.backup()));A(!JSON.stringify(b).includes(tv));A.deepEqual(b.next.length,2);b.S.host=b.next[0];const n=mk(b.S);n.keepHost=true;n.adopt({shift:0,seats:[0,1]});join(n,b.next[0]===hide(tok(1))?1:2,'me');A(n.view(n.S.host).isHost);A(!n.view(n.S.host).tvHost);
+ // the same screen without the page running the table (server.js): it may be away for 20 seconds
+ t.keepHost=false;t.drop('me');run(t,15000);A.equal(t.S.host,'watch:'+tv);run(t,8000);A.equal(t.S.host,tok(1));
+ // the person who opened the room picks a seat, or changes their mind after a reload
+ const q=mk();q.handle('me',{t:'join',token:'door-token-2',as:'new'});join(q,3,'c3');A(!q.view(tok(3)).isHost);q.handle('me',{t:'join',token:tok(0),name:'P0'});A.equal(q.S.host,tok(0));q.drop('me');q.handle('me',{t:'join',token:'door-token-3',as:'new'});A.equal(q.S.host,tok(0));q.handle('me',{t:'join',token:'door-token-3',as:'watch',name:'P0'});A.equal(q.S.host,'watch:door-token-3')}
 // everybody all in: the same odds for all, only while cards are still to come
 {const t=mk();for(let i=0;i<3;i++)join(t,i);t.handle('c0',{t:'start'});until(t,()=>t.S.phase==='bet');A.equal(t.view(tok(0)).odds,null);while(t.S.phase==='bet'){const p=t.at(t.S.turn),L=t.legal(p);t.act(p,L.raise?'raise':'call',1e9);if(t.S.phase!=='bet')break}
  const v=t.view(tok(0));A(v.run);A.equal(Object.keys(v.odds).length,3);A.deepEqual(v.odds,t.view(tok(1)).odds);let seen=new Set();until(t,()=>{seen.add(t.S.board.length+':'+!!t.view(tok(0)).odds);return t.S.phase==='over'});A.deepEqual([...seen],['0:true','3:true','4:true','5:false']);}

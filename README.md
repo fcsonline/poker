@@ -20,6 +20,14 @@ You can plan how long the game should last, and the blinds rise to match. No lim
 
 The dealer button always moves to the next active player, so someone can occasionally skip a blind after another player drops out.
 
+## Entering a room, and TV mode
+
+After you create or join a room, a welcome view shows how the game is set up and lets you choose:
+
+- **Play:** take a seat.
+- **Just watch:** see the table without playing.
+- **TV screen:** show the table on a TV or a laptop connected to it. It never receives closed cards. Phones that scan its code show only the player's own cards: press them to look. If the TV created the room, it runs the table, and the first player also gets the host's buttons. Friends elsewhere can join the same game with the normal view.
+
 Anyone can also enter with **Just watch**: up to 12 people see the table without any closed cards, can use the chat, and can take a seat later if the table has room.
 
 ## Voice chat
@@ -67,6 +75,7 @@ node test/length.test.js      # plays whole games and checks the planned length 
 | `src/i18n.js` | Translations |
 | `src/voice.js` | Voice chat |
 | `legal.html` | Terms and privacy, in five languages. Update it when the game stores something new or uses another service |
+| `src/qr.js` | Makes the QR code on the TV screen |
 | `src/news.js` | The "What's new" list, one line per change in five languages |
 | `version.json`, `_config.yml` | GitHub Pages fills in the published commit, shown on the start screen |
 | `src/knock.js` | Experiment: knock twice on the real table to check |

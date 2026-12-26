@@ -56,7 +56,16 @@ h1,h2{font-family:Limelight,Figtree,sans-serif;font-weight:400;margin:0;line-hei
 .join2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.idrow{display:grid;grid-template-columns:1fr auto;gap:8px}
 #msg{color:#ffb3a8;font-weight:700}#msg:empty{display:none}#home p,#msg{min-height:2.9em}#home p:has(+#msg:not(:empty)){display:none}/* a message takes the place of the intro, so the form stays still */
 #terms{font-size:13px;line-height:1.35;color:var(--dim);text-align:center;margin-bottom:-4px}#terms a{color:inherit;font-weight:700;text-underline-offset:3px;display:inline-block;padding:6px 2px;margin:-6px 0;white-space:nowrap}#terms a:hover{color:var(--ink)}
-#practice,#watch,#install{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+#practice,#install{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+
+/* at the door of a room: how the game is set up, a name, and three ways in */
+#welcome{position:absolute;left:clamp(16px,5vw,72px);top:50%;transform:translateY(-50%);width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);border-radius:24px;padding:22px;display:grid;gap:18px;box-shadow:var(--gild),0 24px 60px #00000099;z-index:2}
+.wt{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center}.wt h2{font-size:30px;overflow-wrap:anywhere}.wt .x{padding:0;background:none}
+#facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0;border-radius:14px;overflow:hidden}#facts div{background:var(--raise);padding:9px 6px 8px;display:flex;flex-direction:column-reverse;justify-content:flex-end;text-align:center}#facts dt{color:var(--dim);font-size:13px;line-height:1.2}#facts dd{margin:0;font-weight:800;font-size:17px;line-height:1.3;color:var(--sun);white-space:nowrap}
+#there{margin:10px 2px 0;color:var(--dim);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#enter{display:grid;gap:14px}#enter label{display:grid;gap:6px;font-weight:700}#ways{display:grid;gap:8px}
+#ways button{display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 14px;align-items:center;text-align:left;padding:8px 16px;min-height:60px;line-height:1.25}#ways svg{grid-row:1/3;width:26px;height:26px}#ways b{font-size:17px;align-self:end}#ways small{font-size:14px;font-weight:500;align-self:start;color:var(--dim)}#ways .go small{color:#0b4632}
+#mid{display:none}
 
 /* bar along the top */
 #top{position:absolute;inset:0 0 auto;display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;pointer-events:none;align-items:flex-start}
@@ -213,13 +222,44 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 @media (max-height:520px) and (min-aspect-ratio:1/1){#me{--cw:52px!important}
  .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{width:92px}#mine .nm{font-size:13px}#mine .ch{font-size:14px}#mine .do{font-size:13px}#acts{--h:48px}.btns button{font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
  #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#top{padding-top:calc(4px + env(safe-area-inset-top))}#tools{display:grid;gap:2px 4px;grid-template-rows:repeat(4,44px);grid-auto-flow:column;direction:rtl;justify-items:start}#tools button{direction:ltr;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#hole{position:relative}#dock{display:flex;gap:4px;position:absolute;right:calc(100% + 10px);bottom:0;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}.wait{flex-wrap:nowrap;gap:6px}.wait button{padding:0 9px;font-size:14px;line-height:1.15}#me{z-index:3}#talk{top:8px;right:108px;height:calc(100dvh - 90px)}
- #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 6}#terms{grid-column:1/-1;margin:-6px 0 -8px}#home .join2{display:contents}#home .join2 button{grid-column:span 3;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/9/auto/span 4;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/9}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
+ #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:1/-1}#terms{grid-column:1/-1;margin:-6px 0 -8px}#home .join2{display:contents}#home .join2 button,#practice{grid-column:span 4;padding:0 8px;line-height:1.15;min-height:48px}
+ #welcome{left:50%;top:50%;transform:translate(-50%,-50%);width:min(700px,calc(100vw - 24px));max-height:calc(100dvh - 16px);padding:14px 18px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 20px}.wt{grid-column:1/-1}.wt h2{font-size:24px}#ways button{min-height:50px;padding-block:4px}#enter{gap:10px}#enter input{height:44px}
+ #install{grid-area:1/9/auto/span 4;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/9}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
  #settings .dh{grid-template-columns:minmax(0,1fr) auto;padding:8px 16px 6px}#settings h2{display:none}#settings .tabs{grid-area:1/1}#settings .df{padding:8px 16px}}
 @media (max-height:359px) and (min-aspect-ratio:1/1){#home{padding:14px 20px 16px;gap:12px}#tools{grid-template-rows:repeat(3,44px)}}
 @media (max-width:640px) and (min-aspect-ratio:1/1) and (max-height:520px){#sizer .l{grid-template-columns:40px minmax(0,1fr) 40px 58px;gap:6px}#sizer .q{gap:3px}#sizer .q button{font-size:12px;white-space:nowrap}}
 @media (max-width:620px) and (max-height:520px) and (min-aspect-ratio:1/1){#home{left:16px}#home h1 svg{height:30px}#msg{left:276px;top:12px;font-size:13px;line-height:1.2}}
-@media (max-height:680px) and (max-aspect-ratio:1/1){#home{gap:11px;padding-block:18px 16px}#home p,#msg{font-size:14px;line-height:1.35}}
+@media (max-aspect-ratio:1/1){#welcome{left:50%;top:calc(50% - 28px);transform:translate(-50%,-50%);max-height:calc(100dvh - 136px)}}
+@media (max-height:680px) and (max-aspect-ratio:1/1){#welcome{gap:11px;padding:14px 18px}#ways button{min-height:52px;padding-block:5px}#enter{gap:10px}#facts div{padding-block:6px}#home{gap:11px;padding-block:18px 16px}#home p,#msg{font-size:14px;line-height:1.35}}
 @media (max-width:430px) and (max-aspect-ratio:1/1){body:not(.docked) #tools [data-i=cards]{display:none}}
+
+/* the phone as your hand: the table is on the TV, so here are only your cards */
+.hand #stage,.hand #tags,.hand #street{display:none}
+.hand #ui::before{background:radial-gradient(ellipse at 50% 40%,var(--felt),color-mix(in srgb,var(--felt) 34%,#05070b) 100%)}
+.hand #me{top:calc(64px + env(safe-area-inset-top));grid-template:"row row row" minmax(0,1fr) "rank rank rank" 34px "mine gap dock" auto "acts acts acts" auto/112px 1fr auto;gap:10px;padding-inline:14px;align-items:end}
+.hand #hole{display:contents}.hand #hole .row{grid-area:row;align-self:center;justify-self:center;gap:4vw;pointer-events:auto;touch-action:none;cursor:pointer;perspective:900px;margin-top:84px}
+.hand #hole .row .card{--w:min(39vw,calc((100dvh - 390px)/1.4),210px);transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .26s cubic-bezier(.3,.9,.4,1);animation:none;backface-visibility:visible}
+.hand #hole .row .card>*{backface-visibility:hidden}.hand #hole .row .card::after{content:"";position:absolute;inset:0;border-radius:inherit;transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden;border:calc(var(--w)*.05) solid #fffdf8;background:radial-gradient(circle at 50% 50%,#ffe2a0 0 9%,#a8202f 9.5% 13%,#0000 13.5%),repeating-linear-gradient(45deg,#b32636 0 7px,#c8404c 7px 14px)}
+.hand.peek #hole .row .card{transform:rotateY(0)}.hand.paused #hole .row .card{transform:rotateY(180deg)}
+.hand #rank{grid-area:rank;justify-self:center;align-self:center;margin:0;position:static;transform:none;font-size:17px;max-width:none;visibility:hidden}.hand.peek #rank{visibility:visible}
+.hand #mine{grid-area:mine;width:112px;margin:0 0 0 2px}.hand #dock{grid-area:dock;position:static;display:flex;gap:8px}.hand #dock button{width:48px;height:48px;padding:0;display:grid;place-items:center;background:#0b0e13a6}
+.hand #acts{grid-area:acts;width:100%;max-width:520px;justify-self:center}.hand #acts{--h:60px}.hand #sizer{position:static;box-shadow:none}
+.hand.docked #mid{display:block;position:absolute;left:14px;right:14px;top:calc(72px + env(safe-area-inset-top));text-align:center;pointer-events:none!important}#mid b{display:block;font:400 34px/1.1 Limelight,Figtree,sans-serif}#mid span{display:block;min-height:1.45em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hand #banner{top:calc(66px + env(safe-area-inset-top))!important;width:calc(100vw - 28px);max-width:460px}.hand:has(#banner:not([hidden])) #mid{visibility:hidden}
+@media (min-aspect-ratio:1/1){.hand #me{top:0;grid-template:"row gap2" minmax(0,1fr) "row rank" 30px "row mine" auto "row acts" auto/minmax(0,1fr) min(46vw,440px);gap:8px 20px}.hand #hole .row{margin:0;gap:16px}.hand #hole .row .card{--w:min(20vw,calc((100dvh - 60px)/1.4),240px)}.hand #dock{grid-area:mine;justify-self:end}.hand #mine{justify-self:start}.hand.docked #mid{left:auto;width:min(46vw,440px);top:calc(56px + env(safe-area-inset-top))}.hand #tools{display:flex;direction:ltr}.hand #banner{left:auto;right:14px;transform:none;animation:none;width:min(46vw,440px);max-width:none}}
+@media (min-aspect-ratio:1/1) and (max-height:340px){#mid b{font-size:24px}}
+
+/* the TV screen: read from the sofa, so everything grows with the screen */
+.tv{--u:calc(100vh/720)}.tv.idle{cursor:none}.tv #tools{transition:opacity .4s}.tv.idle #tools{opacity:0;pointer-events:none}
+.tv #info{padding:calc(9*var(--u)) calc(18*var(--u));border-radius:calc(14*var(--u))}.tv #info b{font-size:calc(24*var(--u))}.tv #info span{font-size:calc(17*var(--u))}.tv #info i{display:inline}
+.tv .tag{width:calc(150*var(--u));margin:calc(-54*var(--u)) 0 0 calc(-75*var(--u))}.tv .tag .plate{padding:calc(4*var(--u)) calc(8*var(--u));border-radius:calc(13*var(--u))}.tv .tag .nm{font-size:calc(18*var(--u))}.tv .tag .ch{font-size:calc(22*var(--u))}.tv .tag .do{font-size:calc(17*var(--u));padding:0 calc(10*var(--u))}.tv .tag .do.pct{font-size:calc(24*var(--u))}.tv .tag .pos{font-size:calc(14*var(--u))}.tv .mini .card{--w:calc(50*var(--u))}.tv .bet{font-size:calc(18*var(--u))}.tv .pot{font-size:calc(26*var(--u));padding:calc(2*var(--u)) calc(18*var(--u))}.tv .pot small{font-size:calc(16*var(--u))}.tv .tag .say{font-size:calc(17*var(--u));max-width:calc(240*var(--u))}
+.tv #banner{font-size:calc(19*var(--u));padding:calc(12*var(--u)) calc(30*var(--u))}.tv #banner b{font-size:calc(38*var(--u))}.tv #street{font-size:calc(46*var(--u))}.tv #toast{font-size:calc(18*var(--u))}.tv .kk{font-size:calc(17*var(--u))}
+.tv #lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(860*var(--u)),94vw);max-height:94vh;padding:calc(30*var(--u));grid-template-columns:auto minmax(0,1fr);gap:calc(34*var(--u));font-size:calc(17*var(--u));align-items:center}
+.tv #lobby h2{font-size:calc(44*var(--u))}.tv #lobby p{font-size:calc(18*var(--u))}.tv .qr{display:grid;gap:calc(12*var(--u));text-align:center;font-weight:800;font-size:calc(22*var(--u))}.tv .qr svg{display:block;width:calc(330*var(--u));height:calc(330*var(--u));background:#fff;border-radius:calc(16*var(--u))}.tv .qr small{font-size:calc(16*var(--u));color:var(--dim);font-weight:700}.tv .side{display:grid;gap:calc(14*var(--u));min-width:0}.tv .side .go{min-height:calc(56*var(--u));font-size:calc(20*var(--u))}.tv .side .two button{min-height:max(44px,calc(44*var(--u)));font-size:calc(16*var(--u))}
+.tv #who{grid-template-columns:1fr 1fr}.tv #who li{min-height:calc(40*var(--u));padding-right:10px}.tv #who li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tv #who button{display:none}
+@media (max-width:380px),(max-height:380px){#facts dd{font-size:15px;letter-spacing:-.01em}#facts dt{font-size:12px}#facts div{padding:6px 2px 5px}}
+@media (max-height:660px) and (max-aspect-ratio:1/1){#welcome{gap:9px;max-height:calc(100dvh - 124px)}.wt h2{font-size:25px}#there{margin-top:6px}#ways button{min-height:48px;padding-block:3px}#enter input{height:44px}}
+@media (max-height:600px) and (max-aspect-ratio:1/1),(max-height:350px) and (min-aspect-ratio:1/1){#ways small{display:none}#ways svg{grid-row:auto}#ways b{align-self:center}#ways button{min-height:44px}#ways{gap:6px}#enter{gap:8px}#welcome{gap:8px}}
 </style>
 </head>
 <body>
@@ -230,12 +270,16 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
     <h1 aria-label="Hold'em Night"><!--TITLE--></h1>
     <p data-t>Pick a room ID, send it to your friends and play. No account needed.</p>
     <div id="msg" role="alert"></div>
-    <label for="name"><span data-t>Your name</span><input type="text" id="name" maxlength="14" autocomplete="nickname"></label>
     <label for="room"><span data-t>Room ID</span><span class="idrow"><input type="text" id="room" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. FRIDAY-7"><button type="button" id="dice" data-t>Random</button></span></label>
     <div class="join2"><button type="button" class="go" id="create" data-t>Create room</button><button type="button" class="sun" id="join" data-t>Join room</button></div>
-    <div class="join2 more"><button type="button" id="practice" data-t>Practice</button><button type="button" id="watch" data-t>Just watch</button></div>
+    <button type="button" id="practice" data-t>Practice against bots</button>
     <button type="button" id="install" data-t hidden>Install app</button>
     <div id="terms"><span data-t>Just for fun, never for real money.</span> <a href="legal.html" target="_blank" rel="noopener" data-t>Terms and privacy</a></div>
+  </form>
+  <form id="welcome" hidden>
+    <div class="wt"><h2></h2><button type="button" class="x">✕</button></div>
+    <div id="about"><dl id="facts"></dl><p id="there"></p></div>
+    <div id="enter"><label for="name"><span data-t>Your name</span><input type="text" id="name" maxlength="14" autocomplete="nickname"></label><div id="ways"></div></div>
   </form>
   <div id="glow" aria-hidden="true"></div>
   <select id="lang" aria-label="Language"></select>
@@ -243,6 +287,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
   <div id="top" hidden><div id="info"></div><div id="tools"></div></div>
   <section id="lobby" hidden></section>
   <div id="watching" hidden></div>
+  <div id="mid" aria-live="polite"></div>
   <div id="me" hidden><div id="mine"></div><div id="hole"><div id="dock"></div><div id="boardtext" class="sr" aria-live="polite"></div><div id="rank"></div><div class="row"></div></div><div id="acts"></div></div>
   <section id="talk" hidden aria-label="Chat"><div id="talktabs" role="tablist"></div><div id="log" aria-live="polite"></div><div id="quick"></div><form><input type="text" id="chat" maxlength="160" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button class="sun" data-t>Send</button></form></section>
   <div id="banner" role="status" hidden></div><div id="toast" role="status" hidden></div>
@@ -263,6 +308,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 /*VOICE*/
 /*KNOCK*/
 /*NEWS*/
+/*QR*/
 /*HUMANS*/
 /*PEOPLE*/
 /*ROOMS*/
