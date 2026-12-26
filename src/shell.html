@@ -55,7 +55,7 @@ h1,h2{font-family:Limelight,Figtree,sans-serif;font-weight:400;margin:0;line-hei
 #home label{display:grid;gap:6px;font-weight:700}
 .join2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.idrow{display:grid;grid-template-columns:1fr auto;gap:8px}
 #msg{color:#ffb3a8;font-weight:700}#msg:empty{display:none}#home p,#msg{min-height:2.9em}#home p:has(+#msg:not(:empty)){display:none}/* a message takes the place of the intro, so the form stays still */
-#practice,#install{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+#practice,#watch,#install{background:none;box-shadow:inset 0 0 0 2px var(--line)}
 
 /* bar along the top */
 #top{position:absolute;inset:0 0 auto;display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;pointer-events:none;align-items:flex-start}
@@ -125,7 +125,9 @@ input[type=range]{width:100%;accent-color:var(--sun);height:36px;margin:0}
 #lobby,#banner{box-shadow:var(--gild),0 24px 60px #000a!important}
 #lobby{position:absolute;left:clamp(12px,4vw,56px);top:50%;transform:translateY(-50%);width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 150px);overflow:auto;background:var(--panel);border-radius:24px;padding:22px;display:grid;gap:14px;box-shadow:0 24px 60px #00000099}
 #lobby h2{font-size:30px}#lobby>.go{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--panel);z-index:1}#lobby code{font:800 17px Figtree,sans-serif}#lobby p{margin:0;color:var(--dim);font-size:15px}
-#who{display:grid;gap:6px;margin:0;padding:0;list-style:none}#who li{display:flex;align-items:center;gap:10px;background:var(--raise);border-radius:12px;padding:0 6px 0 12px;min-height:44px;font-weight:700}#who i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}#who small{color:var(--dim);margin-left:auto;padding-right:8px}#who button{min-height:36px;padding:0 10px;font-size:14px;background:none;color:#ffb3a8}
+#who{display:grid;gap:6px;margin:0;padding:0;list-style:none}#who li{display:flex;align-items:center;gap:10px;background:var(--raise);border-radius:12px;padding:0 6px 0 12px;min-height:44px;font-weight:700}#who i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}#who small{color:var(--dim);margin-left:auto;padding-right:8px}#who .guest svg{width:16px;height:16px;margin:0 -1px;fill:none;stroke:var(--dim);flex:none}#info em{font-style:normal;margin-left:9px;display:inline-flex;align-items:center;gap:4px;vertical-align:top}#info em svg{width:15px;height:15px}
+#watching{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;background:#1a2028ee;border-radius:16px;padding:6px 6px 6px 16px;min-height:56px;font-weight:700;white-space:nowrap}#watching[hidden]{display:none}#watching svg{width:20px;height:20px}#watching span:last-child{padding-right:12px}#watching button{padding:0 18px}
+#who button{min-height:36px;padding:0 10px;font-size:14px;background:none;color:#ffb3a8}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* chat and history */
@@ -210,7 +212,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 @media (max-height:520px) and (min-aspect-ratio:1/1){#me{--cw:52px!important}
  .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{width:92px}#mine .nm{font-size:13px}#mine .ch{font-size:14px}#mine .do{font-size:13px}#acts{--h:48px}.btns button{font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
  #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#top{padding-top:calc(4px + env(safe-area-inset-top))}#tools{display:grid;gap:2px 4px;grid-template-rows:repeat(4,44px);grid-auto-flow:column;direction:rtl;justify-items:start}#tools button{direction:ltr;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#hole{position:relative}#dock{display:flex;gap:4px;position:absolute;right:calc(100% + 10px);bottom:0;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}.wait{flex-wrap:nowrap;gap:6px}.wait button{padding:0 9px;font-size:14px;line-height:1.15}#me{z-index:3}#talk{top:8px;right:108px;height:calc(100dvh - 90px)}
- #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 3}#home .join2{display:contents}#home .join2 button,#practice{grid-column:span 2;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/5/auto/span 2;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/5}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
+ #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 6}#home .join2{display:contents}#home .join2 button{grid-column:span 3;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/9/auto/span 4;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/9}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
  #settings .dh{grid-template-columns:minmax(0,1fr) auto;padding:8px 16px 6px}#settings h2{display:none}#settings .tabs{grid-area:1/1}#settings .df{padding:8px 16px}}
 @media (max-height:359px) and (min-aspect-ratio:1/1){#home{padding:14px 20px 16px;gap:12px}#tools{grid-template-rows:repeat(3,44px)}}
 @media (max-width:640px) and (min-aspect-ratio:1/1) and (max-height:520px){#sizer .l{grid-template-columns:40px minmax(0,1fr) 40px 58px;gap:6px}#sizer .q{gap:3px}#sizer .q button{font-size:12px;white-space:nowrap}}
@@ -229,7 +231,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
     <label for="name"><span data-t>Your name</span><input type="text" id="name" maxlength="14" autocomplete="nickname"></label>
     <label for="room"><span data-t>Room ID</span><span class="idrow"><input type="text" id="room" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. FRIDAY-7"><button type="button" id="dice" data-t>Random</button></span></label>
     <div class="join2"><button type="button" class="go" id="create" data-t>Create room</button><button type="button" class="sun" id="join" data-t>Join room</button></div>
-    <button type="button" id="practice" data-t>Practice against bots</button>
+    <div class="join2 more"><button type="button" id="practice" data-t>Practice</button><button type="button" id="watch" data-t>Just watch</button></div>
     <button type="button" id="install" data-t hidden>Install app</button>
   </form>
   <div id="glow" aria-hidden="true"></div>
@@ -237,6 +239,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
   <button type="button" id="ver"></button>
   <div id="top" hidden><div id="info"></div><div id="tools"></div></div>
   <section id="lobby" hidden></section>
+  <div id="watching" hidden></div>
   <div id="me" hidden><div id="mine"></div><div id="hole"><div id="dock"></div><div id="boardtext" class="sr" aria-live="polite"></div><div id="rank"></div><div class="row"></div></div><div id="acts"></div></div>
   <section id="talk" hidden aria-label="Chat"><div id="talktabs" role="tablist"></div><div id="log" aria-live="polite"></div><div id="quick"></div><form><input type="text" id="chat" maxlength="160" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button class="sun" data-t>Send</button></form></section>
   <div id="banner" role="status" hidden></div><div id="toast" role="status" hidden></div>

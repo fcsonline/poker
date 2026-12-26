@@ -55,7 +55,7 @@ h1,h2{font-family:Limelight,Figtree,sans-serif;font-weight:400;margin:0;line-hei
 #home label{display:grid;gap:6px;font-weight:700}
 .join2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.idrow{display:grid;grid-template-columns:1fr auto;gap:8px}
 #msg{color:#ffb3a8;font-weight:700}#msg:empty{display:none}#home p,#msg{min-height:2.9em}#home p:has(+#msg:not(:empty)){display:none}/* a message takes the place of the intro, so the form stays still */
-#practice,#install{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+#practice,#watch,#install{background:none;box-shadow:inset 0 0 0 2px var(--line)}
 
 /* bar along the top */
 #top{position:absolute;inset:0 0 auto;display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;pointer-events:none;align-items:flex-start}
@@ -125,7 +125,9 @@ input[type=range]{width:100%;accent-color:var(--sun);height:36px;margin:0}
 #lobby,#banner{box-shadow:var(--gild),0 24px 60px #000a!important}
 #lobby{position:absolute;left:clamp(12px,4vw,56px);top:50%;transform:translateY(-50%);width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 150px);overflow:auto;background:var(--panel);border-radius:24px;padding:22px;display:grid;gap:14px;box-shadow:0 24px 60px #00000099}
 #lobby h2{font-size:30px}#lobby>.go{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--panel);z-index:1}#lobby code{font:800 17px Figtree,sans-serif}#lobby p{margin:0;color:var(--dim);font-size:15px}
-#who{display:grid;gap:6px;margin:0;padding:0;list-style:none}#who li{display:flex;align-items:center;gap:10px;background:var(--raise);border-radius:12px;padding:0 6px 0 12px;min-height:44px;font-weight:700}#who i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}#who small{color:var(--dim);margin-left:auto;padding-right:8px}#who button{min-height:36px;padding:0 10px;font-size:14px;background:none;color:#ffb3a8}
+#who{display:grid;gap:6px;margin:0;padding:0;list-style:none}#who li{display:flex;align-items:center;gap:10px;background:var(--raise);border-radius:12px;padding:0 6px 0 12px;min-height:44px;font-weight:700}#who i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}#who small{color:var(--dim);margin-left:auto;padding-right:8px}#who .guest svg{width:16px;height:16px;margin:0 -1px;fill:none;stroke:var(--dim);flex:none}#info em{font-style:normal;margin-left:9px;display:inline-flex;align-items:center;gap:4px;vertical-align:top}#info em svg{width:15px;height:15px}
+#watching{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;background:#1a2028ee;border-radius:16px;padding:6px 6px 6px 16px;min-height:56px;font-weight:700;white-space:nowrap}#watching[hidden]{display:none}#watching svg{width:20px;height:20px}#watching span:last-child{padding-right:12px}#watching button{padding:0 18px}
+#who button{min-height:36px;padding:0 10px;font-size:14px;background:none;color:#ffb3a8}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* chat and history */
@@ -210,7 +212,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 @media (max-height:520px) and (min-aspect-ratio:1/1){#me{--cw:52px!important}
  .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{width:92px}#mine .nm{font-size:13px}#mine .ch{font-size:14px}#mine .do{font-size:13px}#acts{--h:48px}.btns button{font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
  #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#top{padding-top:calc(4px + env(safe-area-inset-top))}#tools{display:grid;gap:2px 4px;grid-template-rows:repeat(4,44px);grid-auto-flow:column;direction:rtl;justify-items:start}#tools button{direction:ltr;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#hole{position:relative}#dock{display:flex;gap:4px;position:absolute;right:calc(100% + 10px);bottom:0;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}.wait{flex-wrap:nowrap;gap:6px}.wait button{padding:0 9px;font-size:14px;line-height:1.15}#me{z-index:3}#talk{top:8px;right:108px;height:calc(100dvh - 90px)}
- #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 3}#home .join2{display:contents}#home .join2 button,#practice{grid-column:span 2;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/5/auto/span 2;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/5}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
+ #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 6}#home .join2{display:contents}#home .join2 button{grid-column:span 3;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/9/auto/span 4;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/9}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
  #settings .dh{grid-template-columns:minmax(0,1fr) auto;padding:8px 16px 6px}#settings h2{display:none}#settings .tabs{grid-area:1/1}#settings .df{padding:8px 16px}}
 @media (max-height:359px) and (min-aspect-ratio:1/1){#home{padding:14px 20px 16px;gap:12px}#tools{grid-template-rows:repeat(3,44px)}}
 @media (max-width:640px) and (min-aspect-ratio:1/1) and (max-height:520px){#sizer .l{grid-template-columns:40px minmax(0,1fr) 40px 58px;gap:6px}#sizer .q{gap:3px}#sizer .q button{font-size:12px;white-space:nowrap}}
@@ -229,7 +231,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
     <label for="name"><span data-t>Your name</span><input type="text" id="name" maxlength="14" autocomplete="nickname"></label>
     <label for="room"><span data-t>Room ID</span><span class="idrow"><input type="text" id="room" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. FRIDAY-7"><button type="button" id="dice" data-t>Random</button></span></label>
     <div class="join2"><button type="button" class="go" id="create" data-t>Create room</button><button type="button" class="sun" id="join" data-t>Join room</button></div>
-    <button type="button" id="practice" data-t>Practice against bots</button>
+    <div class="join2 more"><button type="button" id="practice" data-t>Practice</button><button type="button" id="watch" data-t>Just watch</button></div>
     <button type="button" id="install" data-t hidden>Install app</button>
   </form>
   <div id="glow" aria-hidden="true"></div>
@@ -237,6 +239,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
   <button type="button" id="ver"></button>
   <div id="top" hidden><div id="info"></div><div id="tools"></div></div>
   <section id="lobby" hidden></section>
+  <div id="watching" hidden></div>
   <div id="me" hidden><div id="mine"></div><div id="hole"><div id="dock"></div><div id="boardtext" class="sr" aria-live="polite"></div><div id="rank"></div><div class="row"></div></div><div id="acts"></div></div>
   <section id="talk" hidden aria-label="Chat"><div id="talktabs" role="tablist"></div><div id="log" aria-live="polite"></div><div id="quick"></div><form><input type="text" id="chat" maxlength="160" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button class="sun" data-t>Send</button></form></section>
   <div id="banner" role="status" hidden></div><div id="toast" role="status" hidden></div>
@@ -263,7 +266,7 @@ var Holdem = (() => {
     es: { women: ['Lucía','Carmen','Marta','Paula','Elena','Rocío'], men: ['Álvaro','Javier','Pablo','Diego','Sergio','Rubén'] },
     it: { women: ['Giulia','Chiara','Francesca','Sofia','Martina','Alessia'], men: ['Marco','Luca','Matteo','Lorenzo','Davide','Enzo'] },
     ca: { women: ['Laia','Núria','Mireia','Berta','Aina','Queralt'], men: ['Pau','Biel','Jordi','Arnau','Oriol','Martí'] } };
-  const SEATS = 9;
+  const SEATS = 9, GUESTS = 12;
   const DEFAULTS = { chips: 1000, sb: 5, ante: 'none', levelMin: 0, total: 0, time: 30, bank: 30, betting: 'nl',
     rebuys: 'unlimited', maxPlayers: 9, late: true, showAll: false, pause: 6 };
 
@@ -381,7 +384,7 @@ var Holdem = (() => {
 
   class Table {
     constructor(room, out, saved, now = Date.now) {
-      this.out = out; this.now = now; this.conns = new Map(); this.ev = [];
+      this.out = out; this.now = now; this.conns = new Map(); this.guests = new Map(); this.ev = []; // guests: connection -> who is only watching
       this.S = saved || { room, cfg: { ...DEFAULTS }, nextCfg: null, phase: 'lobby', hand: 0, players: [], board: [], deck: [],
         button: -1, host: null, turn: -1, turnId: 0, street: 0, bet: 0, minRaise: 0, raises: 0, dead: 0, aggr: -1, results: null, paused: false,
         wake: 0, deadline: 0, levelStart: 0, sb: 0, bb: 0, level: 0, log: [], left: {}, banned: [] };
@@ -398,7 +401,7 @@ var Holdem = (() => {
     get inHand() { return ['bet', 'gather', 'deal', 'show'].includes(this.S.phase); }
     collected() { return this.S.dead + this.S.players.reduce((s, p) => s + p.total - p.bet, 0); }
     potAll() { return this.S.dead + this.S.players.reduce((s, p) => s + p.total, 0); }
-    say(kind, seat, m, more) { this.S.log.push({ k: kind, seat, m, ...more, name: this.at(seat)?.name, c: this.at(seat)?.color, n: (this.S.logN = (this.S.logN || 0) + 1) }); if (this.S.log.length > 60) this.S.log.shift(); }
+    say(kind, seat, m, more) { this.S.log.push({ k: kind, seat, m, ...more, name: this.at(seat)?.name ?? more?.name, c: this.at(seat)?.color, n: (this.S.logN = (this.S.logN || 0) + 1) }); if (this.S.log.length > 60) this.S.log.shift(); }
     emit(k, o = {}) { this.ev.push({ k, ...o }); }
 
     // ---------- messages from people
@@ -412,7 +415,11 @@ var Holdem = (() => {
       if (m.t === 'join') return this.join(cid, m);
       if (m.t === 'report') return this.conns.has(cid) ? this.out(cid, { t: 'report', r: this.report() }) : undefined;
       const p = S.players.find(x => x.id === this.conns.get(cid));
-      if (!p) return;
+      if (!p) { // somebody who is watching may talk and go, nothing else
+        const g = this.guests.get(cid); if (!g) return;
+        if (m.t === 'chat') { const s = text(m.m, 160); if (!s) return; this.say('chat', -1, s, { name: g.name }); this.emit('chat', { seat: -1, m: s }); return this.push(); }
+        if (m.t === 'leave') this.drop(cid); return;
+      }
       const host = p.id === S.host;
       switch (m.t) {
         case 'act': if (S.phase === 'bet' && !S.paused && S.turn === p.seat && m.turnId === S.turnId) { p.misses = 0; this.act(p, m.a, m.to); } break;
@@ -430,7 +437,7 @@ var Holdem = (() => {
         case 'look': if (Number.isInteger(m.look) && m.look >= 0 && m.look < 9 && !S.players.some(q => q !== p && q.look === m.look)) p.look = m.look; break;
         case 'finish': if (!host || ['lobby', 'gameover'].includes(S.phase)) return; if (S.phase === 'wait') this.end(); else if (!S.last) { S.last = true; this.say('info', -1, 'The game ends after this hand'); for (const c of this.conns.keys()) this.out(c, { t: 'note', m: 'The game ends after this hand' }); } break;
         case 'botlang': if (host && S.phase === 'lobby') for (const b of S.players) if (b.bot) { b.name = ''; b.name = this.botName(b.look, m.lang); } break; // the host changed language before the game
-        case 'kick': { const q = this.at(m.seat); if (host && q && q !== p) { for (const [c, id] of this.conns) if (id === q.id) { this.out(c, { t: 'err', fatal: true, m: 'The host removed you from the room.' }); this.conns.delete(c); } if (!q.bot) S.banned.push(q.id); this.remove(q); } break; }
+        case 'kick': if (host && m.guest) { for (const [c, g] of this.guests) if (g.n === m.guest) { S.banned.push(g.token); this.out(c, { t: 'err', fatal: true, m: 'The host removed you from the room.' }); this.drop(c); } return; } { const q = this.at(m.seat); if (host && q && q !== p) { for (const [c, id] of this.conns) if (id === q.id) { this.out(c, { t: 'err', fatal: true, m: 'The host removed you from the room.' }); this.conns.delete(c); } if (!q.bot) S.banned.push(q.id); this.remove(q); } break; }
         case 'pause': if (host) { S.paused = !S.paused; this.say('info', -1, S.paused ? 'Game paused' : 'Game resumed'); } break;
         default: return;
       }
@@ -448,18 +455,22 @@ var Holdem = (() => {
         if (p.autoSit) p.sit = p.autoSit = false;
         p.on = true; p.pc = !!m.pc; p.name = name; p.misses = 0; delete p.heard; delete p.rtt;
       } else {
-        const running = S.phase !== 'lobby';
-        const seated = S.players.filter(x => !x.gone).length;
-        const why = seated >= S.cfg.maxPlayers || S.players.length >= SEATS ? 'The table is full, so you are watching.' : running && (!S.cfg.late || (this.halfway() && !S.left[token])) ? 'This game is closed to new players, so you are watching.' : '';
-        if (why) { this.conns.set(cid, 'watch:' + token); this.out(cid, { t: 'note', m: why }); return this.push(); }
+        const why = this.noSeat(token);
+        if (m.watch || why) { // to watch, by choice or because there is no seat
+          if (!this.guests.has(cid) && this.guests.size >= GUESTS) return this.out(cid, { t: 'err', fatal: true, m: 'Too many people are watching this table.' });
+          if (!m.watch) this.out(cid, { t: 'note', m: why }); if (![...this.guests.values()].some(g => g.token === token) && !this.known?.has(token)) this.say('info', -1, 'is watching', { name }); (this.known ||= new Set()).add(token);
+          this.guests.set(cid, { n: this.guestN = (this.guestN || 0) + 1, name, token }); this.conns.set(cid, 'watch:' + token); return this.push();
+        }
         p = this.seat({ id: token, name, on: true, pc: !!m.pc, look: Math.abs(m.look | 0) % 9, ...S.left[token] }); // coming back keeps the same chips
         delete S.left[token];
         this.say('info', p.seat, 'joined');
       }
-      this.conns.set(cid, token);
+      this.guests.delete(cid); this.conns.set(cid, token);
       if (!S.host) S.host = token;
       this.push();
     }
+    noSeat(token) { const S = this.S; // why somebody new can't sit down now
+      return S.players.filter(x => !x.gone).length >= S.cfg.maxPlayers || S.players.length >= SEATS ? 'The table is full, so you are watching.' : S.phase !== 'lobby' && (!S.cfg.late || (this.halfway() && !S.left[token])) ? 'This game is closed to new players, so you are watching.' : ''; }
     seat(o) {
       const S = this.S; let seat = 0;
       // spread people out: the free seat after the last one, then the first gap
@@ -486,7 +497,7 @@ var Holdem = (() => {
       this.seat({ id: 'bot-' + name + rnd(1e9), name, bot: true, on: true, look });
     }
     drop(cid) {
-      const id = this.conns.get(cid); this.conns.delete(cid);
+      const id = this.conns.get(cid); this.conns.delete(cid); if (this.guests.delete(cid)) return this.push();
       const p = this.S.players.find(x => x.id === id);
       if (p) { p.on = false; p.voice = null; p.offAt = this.now(); this.push(); }
     }
@@ -795,7 +806,7 @@ var Holdem = (() => {
         left: S.phase === 'bet' && S.deadline ? Math.max(0, (S.paused ? S.deadline - this.last : S.deadline - now)) : 0, span: S.span || 0, inBank: !!S.inBank, results: S.results, finalPot: S.finalPot || 0,
         gameLeft: S.cfg.total && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.gameStart + S.cfg.total * 60000 - now) : 0,
         levelLeft: S.cfg.total ? (!['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.autoAt - now) : 0) : S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
-        champion: S.phase === 'gameover' ? S.champion : -1, watchers: [...this.conns.values()].filter(v => String(v).startsWith('watch:')).length,
+        champion: S.phase === 'gameover' ? S.champion : -1, watching: [...this.guests.values()].map(g => ({ n: g.n, name: g.name })), canSit: !me && !this.noSeat(String(id).replace(/^watch:/, '')),
         pots: this.inHand && S.street > 0 ? this.pots(p => p.total - p.bet).map(p => p.amt) : [], log: S.log.slice(-30), ev: this.ev,
         run: !!S.run && ['gather', 'over'].includes(S.phase), odds: this.chances(), legal: me && S.phase === 'bet' && S.turn === me.seat ? this.legal(me) : null, canRebuy: !!me && this.canRebuy(me),
         players: S.players.filter(p => !p.gone || p.inHand).map(p => ({ seat: p.seat, name: p.name, color: p.color, look: p.look, chips: p.chips, bet: p.bet, inHand: p.inHand, folded: p.folded, act: p.act,
@@ -829,7 +840,7 @@ const TEXTS = [
   ['Random', 'Au hasard', 'Al azar', 'A caso', 'A l\'atzar'],
   ['Create room', 'Créer', 'Crear sala', 'Crea stanza', 'Crear sala'],
   ['Join room', 'Rejoindre', 'Entrar', 'Entra', 'Entrar'],
-  ['Practice against bots', 'S\'entraîner contre des bots', 'Practicar contra bots', 'Allenati contro i bot', 'Practicar contra bots'],
+  ['Practice', 'S\'entraîner', 'Practicar', 'Allenati', 'Practicar'],
   ['Install app', 'Installer l\'application', 'Instalar la app', 'Installa l\'app', 'Instal·lar l\'app'],
   ['Language', 'Langue', 'Idioma', 'Lingua', 'Idioma'],
   
@@ -1030,6 +1041,8 @@ const TEXTS = [
   ['Betting', 'Mises', 'Apuestas', 'Puntate', 'Apostes'], ['No limit', 'No limit', 'Sin límite', 'No limit', 'Sense límit'], ['Pot limit', 'Pot limit', 'Límite del bote', 'Pot limit', 'Límit del pot'], ['Fixed limit', 'Limite fixe', 'Límite fijo', 'Limite fisso', 'Límit fix'],
   ['Buy in again', 'Rachats', 'Recompra', 'Ricompra', 'Recompra'], ['Not allowed', 'Interdit', 'No permitida', 'Non permessa', 'No permesa'], ['Once', 'Une fois', 'Una vez', 'Una volta', 'Una vegada'], ['Any time', 'Toujours', 'Siempre', 'Sempre', 'Sempre'], ['Seats', 'Places', 'Asientos', 'Posti', 'Seients'], 
   ['Joining late', 'Arrivée en cours', 'Entrar a mitad', 'Ingresso in corso', 'Entrar a mitges'], ['New players mid-game', 'Nouveaux joueurs pendant la partie', 'Jugadores nuevos con la partida empezada', 'Nuovi giocatori a partita iniziata', 'Jugadors nous amb la partida començada'], ['Allowed', 'Autorisée', 'Permitido', 'Permesso', 'Permès'], ['Watch only', 'Spectateur seulement', 'Solo mirar', 'Solo guardare', 'Només mirar'], ['Losing hands', 'Mains perdantes', 'Manos perdedoras', 'Mani perdenti', 'Mans perdedores'], ['May stay hidden', 'Peuvent rester cachées', 'Pueden ocultarse', 'Possono restare coperte', 'Es poden amagar'], ['Always shown', 'Toujours montrées', 'Siempre visibles', 'Sempre mostrate', 'Sempre visibles'], ['Pause between hands', 'Pause entre les mains', 'Pausa entre manos', 'Pausa tra le mani', 'Pausa entre mans'], 
+  ['Just watch', 'Regarder', 'Solo mirar', 'Solo guardare', 'Només mirar'], ['You are watching', 'Vous regardez', 'Estás mirando', 'Stai guardando', 'Estàs mirant'], ['Take a seat', 'Prendre place', 'Sentarse', 'Siediti', 'Seure'], ['watching', 'spectateur', 'mirando', 'sta guardando', 'mirant'], ['is watching', 'regarde la partie', 'está mirando', 'sta guardando', 'està mirant'],
+  ['Too many people are watching this table.', 'Trop de spectateurs à cette table.', 'Hay demasiada gente mirando esta mesa.', 'Troppi spettatori a questo tavolo.', 'Hi ha massa gent mirant aquesta taula.'],
   ['Place', 'Lieu', 'Lugar', 'Luogo', 'Lloc'], ['Bar', 'Bar', 'Bar', 'Bar', 'Bar'], ['Garage', 'Garage', 'Garaje', 'Garage', 'Garatge'],
   ['On', 'Oui', 'Sí', 'Sì', 'Sí'], ['Off', 'Non', 'No', 'No', 'No'], ['Sound', 'Son', 'Sonido', 'Suoni', 'So'], ['Four colours', 'Quatre couleurs', 'Cuatro colores', 'Quattro colori', 'Quatre colors'], ['Blue diamonds, green clubs', 'Carreaux bleus, trèfles verts', 'Diamantes azules, tréboles verdes', 'Quadri blu, fiori verdi', 'Diamants blaus, trèvols verds'], ['Table felt', 'Tapis de la table', 'Tapete', 'Panno del tavolo', 'Tapet'], ['Green', 'Vert', 'Verde', 'Verde', 'Verd'], ['Blue', 'Bleu', 'Azul', 'Blu', 'Blau'], ['Red', 'Rouge', 'Rojo', 'Rosso', 'Vermell'], ['Purple', 'Violet', 'Morado', 'Viola', 'Lila'], ['Charcoal', 'Anthracite', 'Gris oscuro', 'Antracite', 'Gris fosc'],
   ['Graphics', 'Graphismes', 'Gráficos', 'Grafica', 'Gràfics'], ['Lower is easier on phones', 'Moins haut, plus fluide sur téléphone', 'Más bajo va mejor en móviles', 'Più bassa è più fluida sui telefoni', 'Més baix va millor als mòbils'], ['Light', 'Légers', 'Ligeros', 'Leggera', 'Lleugers'], ['Normal', 'Normaux', 'Normales', 'Normale', 'Normals'], ['Sharp', 'Nets', 'Nítidos', 'Nitida', 'Nítids'], ['Your player', 'Votre joueur', 'Tu jugador', 'Il tuo giocatore', 'El teu jugador'], ['Shown from the next time you join', 'Visible à votre prochaine partie', 'Se verá la próxima vez que entres', 'Visibile dal prossimo ingresso', 'Es veurà la pròxima vegada que entris'], ['Change look', 'Changer d\'apparence', 'Cambiar aspecto', 'Cambia aspetto', 'Canviar l\'aspecte'], ['You get a new look the next time you join.', 'Vous aurez une nouvelle apparence à votre prochaine partie.', 'Tendrás un aspecto nuevo la próxima vez que entres.', 'Avrai un nuovo aspetto al prossimo ingresso.', 'Tindràs un aspecte nou la pròxima vegada que entris.'],
@@ -1223,6 +1236,7 @@ function createKnock({ sound, shared, onDouble, onKnock }) { // shared(): the mi
 /* What's new, shown in the game. Newest first: [date, [English, French, Spanish, Italian, Catalan], …more changes that day]. */
 const NEWS = [
   ['2026-12-26',
+    ['Come and just watch: enter a room without playing, chat with the table and take a seat whenever you like', 'Venez en spectateur : entrez dans une salle sans jouer, discutez avec la table et prenez place quand vous voulez', 'Ven solo a mirar: entra en una sala sin jugar, chatea con la mesa y siéntate cuando quieras', 'Vieni solo a guardare: entra in una stanza senza giocare, chatta con il tavolo e siediti quando vuoi', 'Vine només a mirar: entra en una sala sense jugar, xateja amb la taula i seu quan vulguis'],
     ['Choose where you play: a glamour bar, a secret garage full of smoke, or an international tournament with an audience. In Settings, Look', 'Choisissez où jouer : un bar chic, un garage secret enfumé ou un tournoi international avec du public. Dans Réglages, Aspect', 'Elige dónde jugar: un bar con glamour, un garaje secreto lleno de humo o un torneo internacional con público. En Ajustes, Aspecto', 'Scegli dove giocare: un bar glamour, un garage segreto pieno di fumo o un torneo internazionale con il pubblico. In Impostazioni, Aspetto', 'Tria on jugues: un bar amb glamur, un garatge secret ple de fum o un torneig internacional amb públic. A Configuració, Aspecte']],
   ['2026-12-25',
     ['The host can leave: hand the table over to a friend, even in the middle of a hand', 'L\'hôte peut partir : confiez la table à un ami, même au milieu d\'une main', 'El anfitrión puede irse: cede la mesa a un amigo, incluso a mitad de una mano', 'L\'host può andarsene: cedi il tavolo a un amico, anche a metà mano', 'L\'amfitrió pot marxar: cedeix la taula a un amic, fins i tot a mitja mà'],
@@ -2070,7 +2084,7 @@ async function becomeGuest(room) { // the other way round: the table moved while
   const wait = net = { kind: 'peer', send() {}, close() { wait.off = true; } }; status('Connection lost. Reconnecting…'); let g = null;
   for (let i = 0; i < 6 && !g && !wait.off; i++) try { g = await joinPeer(room, hello); } catch { await pause(2000); }
   if (wait.off) return g?.close(); if (!g) { net = null; return leave('The room is gone. The host may have closed it.'); }
-  net = g; me.mode = 'join'; session.set({ mode: 'join', room, name: me.name }); buildTools();
+  net = g; me.mode = me.watch ? 'watch' : 'join'; session.set({ mode: me.mode, room, name: me.name }); buildTools();
 }
 async function hostOrReturn(room) { // the host reloaded or came back: usually the room is still theirs, but a friend may have taken over
   const mine = !!store.get('table:' + room);
@@ -2115,13 +2129,15 @@ async function joinServer(room, hello, create) { // used when the page is served
   return { kind: 'server', send: post, close() { dead = true; clearInterval(timer); es.close(); } };
 }
 
-const hello = () => ({ t: 'join', name: me.name, token: me.token, look: me.look, pc: !touch });
-async function enter(mode, room, name, resumed = false) { // mode: create | join | solo
+const hello = () => ({ t: 'join', name: me.name, token: me.token, look: me.look, pc: !touch, watch: me.watch || undefined });
+const seatToken = (room, name) => { const k = `token:${room}:${name.toLowerCase()}`; let t = store.get(k); if (!t) store.set(k, t = uid()); return t; };
+function sitDown() { if (!net || !me || V?.you >= 0) return; me.watch = false; me.mode = 'join'; me.token = seatToken(me.room, me.name); session.set({ mode: 'join', room: me.room, name: me.name }); net.send(hello()); } // from watching to playing
+async function enter(mode, room, name, resumed = false) { // mode: create | join | watch | solo
   if (net) return; home.busy(true); say(''); Object.assign(link, { rtt: null, heard: 0 }); link.sent.clear();
-  const tkey = `token:${room}:${name.toLowerCase()}`; let token = mode === 'solo' ? uid() : store.get(tkey); if (!token) store.set(tkey, token = uid());
-  let look = store.get('look'); if (look === null || look === undefined) store.set('look', look = Math.floor(Math.random() * 9)); me = { name, token, look, room, mode }; store.set('name', name);
+  const token = mode === 'solo' || mode === 'watch' ? uid() : seatToken(room, name);
+  let look = store.get('look'); if (look === null || look === undefined) store.set('look', look = Math.floor(Math.random() * 9)); me = { name, token, look, room, mode, watch: mode === 'watch' }; store.set('name', name);
   try {
-    status(mode === 'join' ? 'Joining…' : mode === 'create' ? 'Opening the room…' : '');
+    status(mode === 'join' || mode === 'watch' ? 'Joining…' : mode === 'create' ? 'Opening the room…' : '');
     net = mode === 'solo' ? await hostTable(room, false) : SERVER ? await joinServer(room, hello, mode === 'create') : mode === 'create' ? await hostOrReturn(room) : await joinPeer(room, hello);
     if (net.table) { net.send(hello()); if (mode === 'solo') { for (let i = 0; i < 4; i++) net.send({ t: 'bot', lang: I18N.lang }); } }
     if (mode !== 'solo') { session.set({ mode: me.mode, room, name }); history.replaceState(null, '', '#' + room); }
@@ -2170,11 +2186,11 @@ addEventListener('click', () => { if (V && prefs.knock && !knock.running && !kno
 for (const e of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(e, x => { if (x.pointerType !== 'mouse' || e !== 'pointermove') knock.block(450); }, { passive: true, capture: true });
 let toastT; function toast(t) { $('#toast').textContent = trMessage(t); $('#toast').hidden = !t; clearTimeout(toastT); if (t) toastT = setTimeout(() => $('#toast').hidden = true, 4200); }
 function status(t) { if (t) { clearTimeout(toastT); $('#toast').textContent = trMessage(t); $('#toast').hidden = false; status.on = true; } else if (status.on) { $('#toast').hidden = true; status.on = false; } }
-const home = { busy(b) { for (const id of ['create', 'join', 'practice']) $('#' + id).disabled = b; } };
+const home = { busy(b) { for (const id of ['create', 'join', 'watch', 'practice']) $('#' + id).disabled = b; } };
 const randomRoom = () => { const w = ['RIVER', 'ACES', 'FLOP', 'LUCKY', 'BLUFF', 'KINGS', 'TURN', 'SPADE'], a = crypto.getRandomValues(new Uint32Array(2)); return w[a[0] % w.length] + '-' + (1000 + a[1] % 9000); };
 $('#name').value = store.get('name', ''); $('#room').value = cleanRoom(decodeURIComponent(location.hash.slice(1))); $('#dice').onclick = () => { $('#room').value = randomRoom(); };
 const go = mode => { const name = $('#name').value.trim().slice(0, 14), room = mode === 'solo' ? 'PRACTICE' : cleanRoom($('#room').value); if (mode !== 'solo' && !name) { say('Type your name first.'); return $('#name').focus(); } if (room.length < 3) { say('The room ID needs at least three letters or numbers.'); return $('#room').focus(); } $('#room').value = mode === 'solo' ? $('#room').value : room; enter(mode, room, name || tr('You')); };
-$('#create').onclick = () => go('create'); $('#join').onclick = () => go('join'); $('#practice').onclick = () => go('solo'); $('#home').onsubmit = e => { e.preventDefault(); go('join'); };
+$('#create').onclick = () => go('create'); $('#join').onclick = () => go('join'); $('#watch').onclick = () => go('watch'); $('#practice').onclick = () => go('solo'); $('#home').onsubmit = e => { e.preventDefault(); go('join'); };
 addEventListener('hashchange', () => { if (!net) $('#room').value = cleanRoom(decodeURIComponent(location.hash.slice(1))); });
 const DEMO = { room: '', you: -1, hand: 1, street: 3, phase: 'demo', board: [48, 45, 41, 38, 32], pot: 1840, button: 3, sb: 10, turn: 4, results: null, players: ['#ef5b5b', '#3f8efc', '#f6b93b', '#2fbf8f', '#a66cff', '#ff8a3d', '#ec6fb0'].map((color, i) => ({ seat: i, color, look: [3, 4, 5, 6, 7, 1, 2][i], chips: [1460, 820, 2310, 640, 1975, 1180, 930][i], bet: [0, 120, 0, 120, 0, 0, 0][i], n: 2, inHand: true, folded: i === 0 || i === 5, on: true, cards: null })) };
 function showHome() { document.body.classList.remove('paused', 'myturn'); $('#ver').hidden = $('#lang').hidden = false; $('#home').hidden = false; for (const s of ['#top', '#lobby', '#me', '#talk', '#banner']) $(s).hidden = true; $('#tags').replaceChildren(); tags.clear(); potTag = null; if (scene) { scene.orbit = true; scene.sync(DEMO, true); } }
@@ -2200,11 +2216,13 @@ function tickCounts(now) { for (const [n, c] of counts) { if (!n.isConnected) { 
 function caption(t) { $('#street')?.remove(); if (!t || !scene) return; const n = el('div', { id: 'street' }, t); $('#ui').append(n); place(n, [-999, 0]); n.dataset.w = 1; setTimeout(() => n.remove(), 1500); }
 const tags = new Map(); let potTag = null, scene = null, plan = '', sizeTo = 0, lastTurn = -1, unread = 0, bannerT, lowBeep = 0;
 function onView(v) {
+  v.watching ||= []; // a host with an older version
   const prev = V, first = !prev; V = v; if (veiled()) $('#street')?.remove(); document.body.classList.toggle('paused', veiled()); turnEnd = v.left ? performance.now() + v.left : 0;
   if (first) { $('#home').hidden = $('#ver').hidden = $('#lang').hidden = true; $('#top').hidden = false; if (scene) { scene.orbit = false; } buildTools(); relayout?.(); keepAwake(); }
   if (prev && (prev.isHost !== v.isHost || prev.paused !== v.paused || prev.phase !== v.phase)) buildTools();
+  if (prev && prev.you < 0 !== v.you < 0) { buildTools(); relayout?.(); }
   allIn(v, prev); scene?.sync(v); voice.sync(v.players, v.you); if (prev && !first) for (const p of v.players) { const was = prev.players.find(q => q.seat === p.seat); if (was && !!was.voice !== !!p.voice && p.seat !== v.you && voice.on) audio.play(p.voice ? 'join' : 'leave', { vary: 0 }); }
-  for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, v.run ? (e.n === 3 ? 1.4 : e.n === 4 ? 1.5 : 2.1) : .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check') audio[e.a](side); else if (e.a === 'allin') audio.allin(side, e.seat === v.you ? 0 : .35); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
+  for (const e of v.ev) { if (e.k === 'hand') { audio.deal(v.players.filter(p => p.n).length * 2); plan = ''; } if (e.k === 'board') { if (prev?.players.some(p => p.bet)) audio.gather(); audio.board(e.n === 3 ? 3 : 1, v.run ? (e.n === 3 ? 1.4 : e.n === 4 ? 1.5 : 2.1) : .35); if (plan) plan = plan === 'fold' ? 'fold' : ''; } if (e.k === 'act') { scene?.act(e.seat, e.a); said = e.seat; } if (e.k === 'board') caption(['Flop', 'Turn', 'River'][e.n - 3]); if (e.k === 'act') { const side = e.seat === v.you ? 0 : scene?.side(e.seat) || 0; if (e.a === 'fold' || e.a === 'check') audio[e.a](side); else if (e.a === 'allin') audio.allin(side, e.seat === v.you ? 0 : .35); else audio.bet((v.potAll - (prev?.potAll || 0)) / (prev?.potAll || 1), side); } if (e.k === 'win' && v.results?.[0]) { const s = v.results[0].seat; audio.win(s === v.you ? 0 : scene?.side(s) || 0, v.results.some(r => r.seat === v.you)); clearTimeout(shuffleT); shuffleT = setTimeout(() => V?.phase === 'over' && !V.paused && audio.play('shuffle', { vol: .75 }), Math.max(1800, v.cfg.pause * 1000 - 1900)); } if (e.k === 'chat') { bubble(e.seat, e.m); if (e.seat !== v.you || e.seat < 0) audio.play('pop', { vary: .02 }); } if (e.k === 'bank' && e.seat === v.you) audio.play('bank', { vary: 0 }), toast('Time is up. You are now using your time bank.'); }
   if (v.legal && v.turnId !== lastTurn) { lastTurn = v.turnId; turnAt = performance.now(); sizeTo = v.legal.min; raising = false; if (plan) { const L = v.legal, p = plan; plan = ''; const a = p === 'fold' ? (L.check ? 'check' : 'fold') : (L.check ? 'check' : 'call'); setTimeout(() => act(a), 350); } else { audio.play('turn', { at: .25, vary: 0 }); if (touch && navigator.vibrate?.(70)) knock.block(180); } document.title = tr('Your turn!'); } else if (!v.legal) document.title = "Hold'em Night: " + v.room;
   drawInfo(); drawLobby(); drawTags(); drawMe(prev); record(v, prev); drawLog(); drawBanner(prev); said = -1; if ($('#settings').open && !settingsDirty && settingsSig() !== settingsWas) drawSettings(); if ($('#player').open) drawPlayer(); if ($('#leave').open && !handing) drawLeave(); knockSync();
   if (prev && v.phase !== prev.phase) { if (v.phase === 'gameover') { const o = document.querySelector('dialog[open]'); if (!o || o.id === 'stats') openStats(); } else if (prev.phase === 'gameover') { if ($('#stats').open) $('#stats').close(); } else if ($('#stats').open && v.phase === 'over') askReport(); }
@@ -2215,7 +2233,7 @@ const mePlayer = () => V?.players.find(p => p.seat === V.you);
 const clockText = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const MODE = { nl: 'No limit', pl: 'Pot limit', fl: 'Fixed limit' };
 let levelEnd = 0, relayout = null;
-function drawInfo() { const c = V.cfg, playing = !['lobby', 'gameover'].includes(V.phase); levelEnd = V.levelLeft ? performance.now() + V.levelLeft : 0; $('#info').replaceChildren(...[playing && V.hand ? el('b', {}, el('i', {}, 'Blinds '), `${fmt(V.sb)}/${fmt(V.bb)}`) : el('b', {}, el('i', {}, 'Room '), raw(V.room)), el('span', {}, ...(playing && V.hand ? [tr('Hand {0}', V.hand), net?.kind === 'solo' ? null : el('i', {}, tr(', room {0}', V.room))] : [MODE[c.betting]])), levelEnd ? el('span', { id: 'lvl' }) : null].filter(Boolean)); }
+function drawInfo() { const c = V.cfg, playing = !['lobby', 'gameover'].includes(V.phase); levelEnd = V.levelLeft ? performance.now() + V.levelLeft : 0; $('#info').replaceChildren(...[playing && V.hand ? el('b', {}, el('i', {}, 'Blinds '), `${fmt(V.sb)}/${fmt(V.bb)}`) : el('b', {}, el('i', {}, 'Room '), raw(V.room)), el('span', {}, ...(playing && V.hand ? [tr('Hand {0}', V.hand), net?.kind === 'solo' ? null : el('i', {}, tr(', room {0}', V.room)), V.watching.length ? el('em', { title: V.watching.map(g => g.name).join(', '), 'aria-label': V.watching.length === 1 ? tr('1 person is watching.') : tr('{0} people are watching.', V.watching.length) }, icon('eye'), String(V.watching.length)) : null] : [MODE[c.betting]])), levelEnd ? el('span', { id: 'lvl' }) : null].filter(Boolean)); }
 function buildTools() { const t = (n, label, f, key) => btn(icon(n), f, '', { title: key ? tr(label) + '. ' + tr('Key: {0}', tr(key)) : label, 'aria-label': label, 'data-i': n }); $('#tools').replaceChildren(...[mePlayer() && net?.kind !== 'solo' && t('mic', 'Join the voice chat', pressMic), V.isHost && !['lobby', 'gameover'].includes(V.phase) && t(V.paused ? 'play' : 'pause', V.paused ? 'Resume game' : 'Pause game', () => net.send({ t: 'pause' }), 'Space'), t('eye', 'Change camera', () => { scene.view = scene.view === 'seat' ? 'top' : 'seat'; Object.assign(scene.camAng, { yaw: 0, pitch: 0, zoom: 1 }); }), t('cards', 'Hand rankings', openRanks), t('chat', 'Chat', () => openTalk('chat')), t('hands', 'Previous hands', () => openTalk('hands')), t('gear', 'Settings', openSettings), t('out', 'Leave table', askLeave)].filter(Boolean)); micLook(); drawLog(); }
 // The host chooses who runs the table from now on.
 let heir = -1, handing = false; const heirs = () => net?.kind === 'host' && V ? V.players.filter(p => !p.bot && p.on && p.seat !== V.you) : [];
@@ -2239,12 +2257,12 @@ function drawLobby() {
     v.phase === 'wait' ? el('p', {}, 'The next hand starts when two players with chips are ready.') : el('p', {}, tr('{0} chips each, blinds {1}/{2}, {3}, {4}.', fmt(c.chips), fmt(c.sb), fmt(c.sb * 2), tr(MODE[c.betting]).toLowerCase(), c.time ? tr('{0} seconds per turn', c.time) : tr('no turn timer')) + (c.total ? ' ' + tr('It should last about {0}.', hours(c.total)) : '')),
     !solo && !over && inviteRow(),
     touch && net?.kind === 'host' && !over && el('p', {}, 'The game runs on your phone, so keep this page open while you play. A computer is the better host if you have one.'),
-    el('ul', { id: 'who' }, ...v.players.map(p => el('li', { css: { '--c': p.color } }, el('i'), el('span', {}, dot(el('span'), p), raw(p.name)), el('small', {}, [p.host && 'host', p.seat === v.you && 'you', p.bot && 'bot', !p.on && 'offline'].filter(Boolean).map(x => tr(x)).join(', ')), v.isHost && p.seat !== v.you ? btn('Remove', () => net.send({ t: 'kick', seat: p.seat })) : null))),
-    v.watchers ? el('p', {}, v.watchers === 1 ? '1 person is watching.' : tr('{0} people are watching.', v.watchers)) : null,
+    el('ul', { id: 'who' }, ...v.players.map(p => el('li', { css: { '--c': p.color } }, el('i'), el('span', {}, dot(el('span'), p), raw(p.name)), el('small', {}, [p.host && 'host', p.seat === v.you && 'you', p.bot && 'bot', !p.on && 'offline'].filter(Boolean).map(x => tr(x)).join(', ')), v.isHost && p.seat !== v.you ? btn('Remove', () => net.send({ t: 'kick', seat: p.seat })) : null)),
+      ...v.watching.map(g => el('li', { class: 'guest' }, icon('eye'), el('span', {}, raw(g.name)), el('small', {}, 'watching'), v.isHost ? btn('Remove', () => net.send({ t: 'kick', guest: g.n })) : null))),
     v.isHost && v.phase !== 'wait' ? el('div', { class: 'two' }, btn('Add bot', () => net.send({ t: 'bot', lang: I18N.lang }), '', { 'data-k': 'bot', disabled: n >= c.maxPlayers }), btn('Settings', openSettings)) : null,
     v.phase === 'wait' && v.hand ? el('div', { class: 'two' }, btn('Game statistics', openStats, '', { 'data-k': 'sum' }), v.isHost ? btn('End the game', () => net.send({ t: 'finish' }), 'sun', { 'data-k': 'end' }) : null) : null,
     over ? btn('See the summary', openStats, 'sun', { 'data-k': 'sum' }) : null,
-    v.phase === 'wait' ? null : v.isHost ? btn(over ? 'Play again' : 'Start game', () => net.send({ t: 'start' }), 'go', { disabled: n < 2, 'data-k': 'start' }) : el('p', {}, 'The host starts the game.')].filter(Boolean));
+    v.phase === 'wait' ? null : v.isHost ? btn(over ? 'Play again' : 'Start game', () => net.send({ t: 'start' }), 'go', { disabled: n < 2, 'data-k': 'start' }) : v.you < 0 && v.canSit ? btn('Take a seat', sitDown, 'sun', { 'data-k': 'sit' }) : el('p', {}, 'The host starts the game.')].filter(Boolean));
   if (keep) L.querySelector(`[data-k=${keep}]`)?.focus();
 }
 const kind = a => a === 'All in' ? 'allin' : a === 'Fold' || a === 'Muck' ? 'fold' : /^(Bet|Raise)/.test(a) ? 'sun' : '';
@@ -2267,6 +2285,7 @@ function drawTags() {
 function bubble(seat, m) { const t = tags.get(seat); if (!t || seat === V.you) return; t.root.querySelector('.say')?.remove(); const b = el('div', { class: 'say' }, raw(QUICK.includes(m) ? tr(m) : m)); t.root.append(b); setTimeout(() => b.remove(), 5000); }
 function drawMe() {
   document.body.classList.toggle('myturn', !!V?.legal && !veiled());
+  const W = $('#watching'), sees = V.you < 0 && !['lobby', 'gameover', 'wait'].includes(V.phase), ws = sees + ' ' + V.canSit + I18N.lang; if (W.dataset.sig !== ws) { W.dataset.sig = ws; W.hidden = !sees; W.replaceChildren(icon('eye'), el('span', {}, 'You are watching'), ...(V.canSit ? [btn('Take a seat', sitDown, 'sun')] : [])); }
   const p = mePlayer(), root = $('#me'); root.hidden = !p || V.phase === 'lobby' || V.phase === 'gameover';
   const win = V.results?.find(r => r.seat === V.you && r.cards)?.cards || V.results?.find(r => r.cards)?.cards; document.body.classList.toggle('docked', !root.hidden);
   const said_ = board().map(c => cardEl(c).getAttribute('aria-label')).join(', '), bt = $('#boardtext'); if (bt.textContent !== said_) bt.textContent = said_; bt.dataset.n = seen; // for screen readers
@@ -2310,7 +2329,7 @@ addEventListener('keydown', e => { if (e.key !== ' ' || !V?.isHost || ['lobby', 
 addEventListener('keydown', e => { if (!V?.legal || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(), L = V.legal; if (k === 'f') act('fold'); if (k === 'c') act(L.check ? 'check' : 'call'); if (k === 'r' && L.raise) { const i = $('#amt'); i && sizeTo === L.min && document.activeElement !== i ? (e.preventDefault(), i.focus(), i.select()) : act('raise', sizeTo); } });
 function logLine(l) {
   if (l.k === 'chat') return [el('b', {}, raw(l.name + ': ')), QUICK.includes(l.m) ? tr(l.m) : l.m];
-  if (l.k === 'hand' || l.seat < 0) return [trMessage(l.m)];
+  if (l.k === 'hand' || (l.seat < 0 && !l.name)) return [trMessage(l.m)];
   if (l.k === 'act') return [l.name + ': ' + trAct(l.m).toLowerCase()];
   const w = /^wins (\d+)(?: with (.+))?$/.exec(l.m); if (!w) return [l.name + ' ' + tr(l.m)];
   const mine = l.seat === V.you; if (!w[2]) return [mine ? tr('You win {0}', fmt(+w[1])) : l.name + ' ' + tr('Wins {0}', fmt(+w[1])).toLowerCase()];
@@ -2322,7 +2341,7 @@ function record(v, prev) {
   if (!prev) { chats = []; hands = []; lastLine = 0; try { const k = JSON.parse(sessionStorage.getItem(keepKey())); if (k && net?.kind !== 'solo') ({ chats, hands, lastLine } = k); } catch {} }
   const newest = v.log.at(-1)?.n || 0, my = v.players.find(p => p.seat === v.you); if (newest < lastLine) { chats = []; hands = []; lastLine = 0; } // a new table with the same room ID
   if (v.ev.some(e => e.k === 'hand')) startChips = prev?.players.find(p => p.seat === v.you)?.chips ?? my?.chips ?? 0; let fresh = false;
-  for (const l of v.log) { if (l.n <= lastLine) continue; fresh = true; if (l.k === 'chat' || l.k === 'info') { chats.push(l); if (l.k === 'chat' && l.seat !== v.you && prev && ($('#talk').hidden || talkTab !== 'chat')) unread++; } else if (l.k === 'hand') { if (hands[0]?.hand === v.hand && !hands[0].won) hands.shift(); /* that hand was cancelled when the host disappeared */ hands.unshift({ hand: v.hand, lines: [], start: startChips, blinds: l.blinds }); } else hands[0]?.lines.push(l); }
+  for (const l of v.log) { if (l.n <= lastLine) continue; fresh = true; if (l.k === 'chat' || l.k === 'info') { chats.push(l); if (l.k === 'chat' && (l.seat !== v.you || (l.seat < 0 && l.name !== me?.name)) && prev && ($('#talk').hidden || talkTab !== 'chat')) unread++; } else if (l.k === 'hand') { if (hands[0]?.hand === v.hand && !hands[0].won) hands.shift(); /* that hand was cancelled when the host disappeared */ hands.unshift({ hand: v.hand, lines: [], start: startChips, blinds: l.blinds }); } else hands[0]?.lines.push(l); }
   lastLine = Math.max(lastLine, newest); chats = chats.slice(-80); hands = hands.slice(0, 40); const h = hands[0];
   if (h && h.hand === v.hand && v.hand) { h.board = v.board; if (my?.cards) h.cards = my.cards; if (v.results && !h.won) { const by = [...new Set(v.results.map(r => r.seat))]; h.won = by.map(s => { const p = v.players.find(q => q.seat === s); return { seat: s, name: p?.name, c: p?.color, amt: p?.won, hand: v.results.find(r => r.seat === s).hand, kick: v.results.find(r => r.seat === s && r.kick !== undefined)?.kick }; }); h.net = my?.inHand ? my.chips - h.start : null; fresh = true; } if (v.results) h.shown = v.players.filter(p => p.seat !== v.you && p.shown && p.cards).map(p => ({ name: p.name, c: p.color, cards: p.cards })); if (v.results && my?.inHand) { h.c = my.color; h.stayed = !my.folded; } }
   if (fresh || v.results) try { sessionStorage.setItem(keepKey(), JSON.stringify({ chats, hands, lastLine })); } catch {}
@@ -2440,7 +2459,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', e => { if (!e.currentTarget.parked) settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '6c8a3d2', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = '47dd94c', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead
@@ -2535,7 +2554,7 @@ async function boot() {
   let shape = ''; const room = () => { // where the controls are. Buttons are only made again when the layout really changes: phones report several sizes while turning, and a tap on a button that is being replaced is lost
     const H = innerHeight, tall = innerWidth <= H, now = `${tall} ${compact()}`; if (now !== shape) { shape = now; actSig = ''; if (V) { drawMe(); drawInfo(); buildTools(); } }
     const beside = Math.min(innerWidth * .19, $('#tools').offsetWidth > 60 && !$('#tools .no') ? 144 : 96); // the same on both sides, so the table is centred above the cards
-    scene.setSafe(tall ? { top: H < 700 ? 108 : 122, bottom: Math.min(230, H * .295), left: 0, right: 0 } : compact() ? { top: 84, bottom: 84, left: beside, right: beside } : { top: 132, bottom: 172, left: 24, right: 24 }); scene.resize(); };
+    scene.setSafe(tall ? { top: H < 700 ? 108 : 122, bottom: V?.you < 0 ? 84 : Math.min(230, H * .295), left: 0, right: 0 } : compact() ? { top: 84, bottom: V?.you < 0 ? 62 : 84, left: beside, right: beside } : { top: 132, bottom: V?.you < 0 ? 96 : 172, left: 24, right: 24 }); scene.resize(); };
   relayout = room; addEventListener('resize', room); compactQ.addEventListener('change', room); room();
   const settle = () => { if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; if (scrollX || scrollY) scrollTo(0, 0); room(); const u = $('#ui'); u.style.transform = 'translateZ(0)'; requestAnimationFrame(() => requestAnimationFrame(() => { u.style.transform = ''; })); }; // some phones keep the old touch areas or a shifted page after turning or typing
   for (const [t, n] of [[window, 'orientationchange'], [document, 'focusout']]) t.addEventListener(n, () => { setTimeout(settle, 350); setTimeout(settle, 900); });

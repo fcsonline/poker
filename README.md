@@ -20,6 +20,8 @@ You can plan how long the game should last, and the blinds rise to match. No lim
 
 The dealer button always moves to the next active player, so someone can occasionally skip a blind after another player drops out.
 
+Anyone can also enter with **Just watch**: up to 12 people see the table without any closed cards, can use the chat, and can take a seat later if the table has room.
+
 ## Voice chat
 
 Press the microphone at the top to talk with the table, and press it again to mute. Players connect directly to each other, so nothing is recorded or passes through a game server; a public relay carries the sound only when a network blocks direct links. It needs HTTPS (or localhost).
