@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <title>Hold'em Night</title>
 <meta name="description" content="Host a Texas Hold'em night with your friends around a 3D table, right in your browser. No login required, free and open source. Pick a room ID, share the link and deal!">
-<link rel="canonical" href="https://fcsonline.github.io/poker/">
+<link rel="canonical" href="https://poker.ferranbasora.com/">
 <!-- Preview shown when the link is shared. Use a new picture name when it changes, since apps keep the old one. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hold'em Night">
-<meta property="og:url" content="https://fcsonline.github.io/poker/">
+<meta property="og:url" content="https://poker.ferranbasora.com/">
 <meta property="og:title" content="Hold'em Night: poker with friends, no login">
 <meta property="og:description" content="Host a Texas Hold'em night with your friends around a 3D table, right in your browser. No login required, free and open source. Pick a room ID, share the link and deal!">
-<meta property="og:image" content="https://fcsonline.github.io/poker/icons/share5.jpg">
+<meta property="og:image" content="https://poker.ferranbasora.com/icons/share5.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hold'em Night: poker with friends, no login">
 <meta name="twitter:description" content="Host a Texas Hold'em night with your friends around a 3D table, right in your browser. No login required, free and open source. Pick a room ID, share the link and deal!">
-<meta name="twitter:image" content="https://fcsonline.github.io/poker/icons/share5.jpg">
+<meta name="twitter:image" content="https://poker.ferranbasora.com/icons/share5.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
@@ -55,6 +55,7 @@ h1,h2{font-family:Limelight,Figtree,sans-serif;font-weight:400;margin:0;line-hei
 #home label{display:grid;gap:6px;font-weight:700}
 .join2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.idrow{display:grid;grid-template-columns:1fr auto;gap:8px}
 #msg{color:#ffb3a8;font-weight:700}#msg:empty{display:none}#home p,#msg{min-height:2.9em}#home p:has(+#msg:not(:empty)){display:none}/* a message takes the place of the intro, so the form stays still */
+#terms{font-size:13px;line-height:1.35;color:var(--dim);text-align:center;margin-bottom:-4px}#terms a{color:inherit;font-weight:700;text-underline-offset:3px;display:inline-block;padding:6px 2px;margin:-6px 0;white-space:nowrap}#terms a:hover{color:var(--ink)}
 #practice,#watch,#install{background:none;box-shadow:inset 0 0 0 2px var(--line)}
 
 /* bar along the top */
@@ -212,11 +213,12 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
 @media (max-height:520px) and (min-aspect-ratio:1/1){#me{--cw:52px!important}
  .card{--w:52px}#rank{margin-bottom:3px;font-size:14px}#me{padding-inline:calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));gap:10px;padding-bottom:8px}#mine{width:92px}#mine .nm{font-size:13px}#mine .ch{font-size:14px}#mine .do{font-size:13px}#acts{--h:48px}.btns button{font-size:16px}#acts{width:min(320px,100%)}#sizer{padding:6px 8px;gap:4px}.tag{width:92px;margin:-40px 0 0 -46px}.tag .nm{font-size:13px}.tag .ch{font-size:14px}.tag .do{font-size:13px}.mini .card{--w:26px}
  #top{padding-inline:calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right))}#info{padding:4px 10px}#info i{display:none}#info b{font-size:15px}#info span{font-size:13px}#top{padding-top:calc(4px + env(safe-area-inset-top))}#tools{display:grid;gap:2px 4px;grid-template-rows:repeat(4,44px);grid-auto-flow:column;direction:rtl;justify-items:start}#tools button{direction:ltr;width:44px;padding:0;display:grid;place-items:center}#tools button.no{width:auto;padding:0 10px}#tools [data-i=eye]{display:none}#hole{position:relative}#dock{display:flex;gap:4px;position:absolute;right:calc(100% + 10px);bottom:0;pointer-events:auto}#dock button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:#1a2028ee}.docked #tools [data-i=chat],.docked #tools [data-i=hands]{display:none}.wait{flex-wrap:nowrap;gap:6px}.wait button{padding:0 9px;font-size:14px;line-height:1.15}#me{z-index:3}#talk{top:8px;right:108px;height:calc(100dvh - 90px)}
- #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 6}#home .join2{display:contents}#home .join2 button{grid-column:span 3;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/9/auto/span 4;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/9}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
+ #home{top:calc(50% - 26px);width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 68px);padding:20px 24px 22px;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 12px}#home h1{grid-column:1/-1}#msg{position:absolute;left:356px;right:24px;top:16px;min-height:0;font-size:14px;line-height:1.25}#home:has(#msg:not(:empty)) #install{visibility:hidden}#home h1 svg{height:38px;width:auto;max-width:100%}#home p{display:none}#home label{grid-column:span 6}#terms{grid-column:1/-1;margin:-6px 0 -8px}#home .join2{display:contents}#home .join2 button{grid-column:span 3;padding:0 8px;line-height:1.15;min-height:48px}#install{grid-area:1/9/auto/span 4;padding:0 8px}#home:has(#install:not([hidden])) h1{grid-column:1/9}#lobby{max-height:calc(100dvh - 16px);top:50%;z-index:5}#banner{top:56%;padding:6px 16px}#banner b{font-size:20px}.dh{padding:10px 16px 6px}.df{padding:8px 16px}.db{padding-inline:16px}
  #settings .dh{grid-template-columns:minmax(0,1fr) auto;padding:8px 16px 6px}#settings h2{display:none}#settings .tabs{grid-area:1/1}#settings .df{padding:8px 16px}}
 @media (max-height:359px) and (min-aspect-ratio:1/1){#home{padding:14px 20px 16px;gap:12px}#tools{grid-template-rows:repeat(3,44px)}}
 @media (max-width:640px) and (min-aspect-ratio:1/1) and (max-height:520px){#sizer .l{grid-template-columns:40px minmax(0,1fr) 40px 58px;gap:6px}#sizer .q{gap:3px}#sizer .q button{font-size:12px;white-space:nowrap}}
 @media (max-width:620px) and (max-height:520px) and (min-aspect-ratio:1/1){#home{left:16px}#home h1 svg{height:30px}#msg{left:276px;top:12px;font-size:13px;line-height:1.2}}
+@media (max-height:680px) and (max-aspect-ratio:1/1){#home{gap:11px;padding-block:18px 16px}#home p,#msg{font-size:14px;line-height:1.35}}
 @media (max-width:430px) and (max-aspect-ratio:1/1){body:not(.docked) #tools [data-i=cards]{display:none}}
 </style>
 </head>
@@ -233,6 +235,7 @@ dialog[open]{display:grid;grid-template-rows:auto 1fr auto}
     <div class="join2"><button type="button" class="go" id="create" data-t>Create room</button><button type="button" class="sun" id="join" data-t>Join room</button></div>
     <div class="join2 more"><button type="button" id="practice" data-t>Practice</button><button type="button" id="watch" data-t>Just watch</button></div>
     <button type="button" id="install" data-t hidden>Install app</button>
+    <div id="terms"><span data-t>Just for fun, never for real money.</span> <a href="legal.html" target="_blank" rel="noopener" data-t>Terms and privacy</a></div>
   </form>
   <div id="glow" aria-hidden="true"></div>
   <select id="lang" aria-label="Language"></select>
@@ -1041,6 +1044,7 @@ const TEXTS = [
   ['Betting', 'Mises', 'Apuestas', 'Puntate', 'Apostes'], ['No limit', 'No limit', 'Sin límite', 'No limit', 'Sense límit'], ['Pot limit', 'Pot limit', 'Límite del bote', 'Pot limit', 'Límit del pot'], ['Fixed limit', 'Limite fixe', 'Límite fijo', 'Limite fisso', 'Límit fix'],
   ['Buy in again', 'Rachats', 'Recompra', 'Ricompra', 'Recompra'], ['Not allowed', 'Interdit', 'No permitida', 'Non permessa', 'No permesa'], ['Once', 'Une fois', 'Una vez', 'Una volta', 'Una vegada'], ['Any time', 'Toujours', 'Siempre', 'Sempre', 'Sempre'], ['Seats', 'Places', 'Asientos', 'Posti', 'Seients'], 
   ['Joining late', 'Arrivée en cours', 'Entrar a mitad', 'Ingresso in corso', 'Entrar a mitges'], ['New players mid-game', 'Nouveaux joueurs pendant la partie', 'Jugadores nuevos con la partida empezada', 'Nuovi giocatori a partita iniziata', 'Jugadors nous amb la partida començada'], ['Allowed', 'Autorisée', 'Permitido', 'Permesso', 'Permès'], ['Watch only', 'Spectateur seulement', 'Solo mirar', 'Solo guardare', 'Només mirar'], ['Losing hands', 'Mains perdantes', 'Manos perdedoras', 'Mani perdenti', 'Mans perdedores'], ['May stay hidden', 'Peuvent rester cachées', 'Pueden ocultarse', 'Possono restare coperte', 'Es poden amagar'], ['Always shown', 'Toujours montrées', 'Siempre visibles', 'Sempre mostrate', 'Sempre visibles'], ['Pause between hands', 'Pause entre les mains', 'Pausa entre manos', 'Pausa tra le mani', 'Pausa entre mans'], 
+  ['Just for fun, never for real money.', 'Pour le plaisir, jamais pour de l\'argent réel.', 'Solo por diversión, nunca con dinero real.', 'Solo per divertimento, mai con denaro reale.', 'Només per diversió, mai amb diners reals.'], ['Terms and privacy', 'Conditions et confidentialité', 'Condiciones y privacidad', 'Condizioni e privacy', 'Condicions i privacitat'],
   ['Just watch', 'Regarder', 'Solo mirar', 'Solo guardare', 'Només mirar'], ['You are watching', 'Vous regardez', 'Estás mirando', 'Stai guardando', 'Estàs mirant'], ['Take a seat', 'Prendre place', 'Sentarse', 'Siediti', 'Seure'], ['watching', 'spectateur', 'mirando', 'sta guardando', 'mirant'], ['is watching', 'regarde la partie', 'está mirando', 'sta guardando', 'està mirant'],
   ['Too many people are watching this table.', 'Trop de spectateurs à cette table.', 'Hay demasiada gente mirando esta mesa.', 'Troppi spettatori a questo tavolo.', 'Hi ha massa gent mirant aquesta taula.'],
   ['Place', 'Lieu', 'Lugar', 'Luogo', 'Lloc'], ['Bar', 'Bar', 'Bar', 'Bar', 'Bar'], ['Garage', 'Garage', 'Garaje', 'Garage', 'Garatge'],
@@ -2160,7 +2164,7 @@ let reloading = false; addEventListener('beforeunload', e => { if (!reloading &&
 // ---------- start screen
 const say = t => { $('#msg').textContent = trMessage(t); };
 function translatePage() { for (const e of document.querySelectorAll('[data-t]')) e.textContent = tr(e.dataset.t ||= e.textContent); for (const [s, k, t] of [['#room', 'placeholder', 'e.g. FRIDAY-7'], ['#lang', 'aria-label', 'Language'], ['#chat', 'placeholder', 'Say something'], ['#chat', 'aria-label', 'Chat message'], ['#talk', 'aria-label', 'Chat'], ['#stage', 'aria-label', '3D poker room']]) $(s).setAttribute(k, tr(t));
-  $('#lang').replaceChildren(...Object.entries(LANGS).map(([k, n]) => el('option', { value: k }, raw(n)))); $('#lang').value = I18N.lang; $('#quick').replaceChildren(...QUICK.map(t => btn(t, () => net?.send({ t: 'chat', m: t })))); }
+  $('#lang').replaceChildren(...Object.entries(LANGS).map(([k, n]) => el('option', { value: k }, raw(n)))); $('#lang').value = I18N.lang; $('#terms a').href = 'legal.html?lang=' + I18N.lang; $('#quick').replaceChildren(...QUICK.map(t => btn(t, () => net?.send({ t: 'chat', m: t })))); }
 function chooseLang(l) { setTimeout(drawVersion); setLang(l); store.set('lang', l); say(''); translatePage(); actSig = ''; if (V?.isHost && V.phase === 'lobby') net?.send({ t: 'botlang', lang: l }); if (V) { buildTools(); drawInfo(); drawLobby(); drawTags(); drawMe(); drawLog(); drawBanner(); } }
 const QUICK = ['Nice hand', 'Good luck', 'Wow', 'I knew it', 'Hurry up', 'Thank you']; // sent in English, shown in each reader's language
 $('#lang').onchange = e => chooseLang(e.target.value);
@@ -2459,7 +2463,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', e => { if (!e.currentTarget.parked) settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '47dd94c', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = '206625a', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead

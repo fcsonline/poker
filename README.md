@@ -2,7 +2,7 @@
 
 Texas Hold'em in a 3D room, played with friends in the browser. No accounts: pick a room ID, share the link and play.
 
-**Play:** https://fcsonline.github.io/poker/
+**Play:** https://poker.ferranbasora.com/
 
 ## How it works
 
@@ -66,6 +66,7 @@ node test/length.test.js      # plays whole games and checks the planned length 
 | `src/scene.js` | Room, table, cards and chips |
 | `src/i18n.js` | Translations |
 | `src/voice.js` | Voice chat |
+| `legal.html` | Terms and privacy, in five languages. Update it when the game stores something new or uses another service |
 | `src/news.js` | The "What's new" list, one line per change in five languages |
 | `version.json`, `_config.yml` | GitHub Pages fills in the published commit, shown on the start screen |
 | `src/knock.js` | Experiment: knock twice on the real table to check |

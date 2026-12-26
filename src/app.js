@@ -167,7 +167,7 @@ let reloading = false; addEventListener('beforeunload', e => { if (!reloading &&
 // ---------- start screen
 const say = t => { $('#msg').textContent = trMessage(t); };
 function translatePage() { for (const e of document.querySelectorAll('[data-t]')) e.textContent = tr(e.dataset.t ||= e.textContent); for (const [s, k, t] of [['#room', 'placeholder', 'e.g. FRIDAY-7'], ['#lang', 'aria-label', 'Language'], ['#chat', 'placeholder', 'Say something'], ['#chat', 'aria-label', 'Chat message'], ['#talk', 'aria-label', 'Chat'], ['#stage', 'aria-label', '3D poker room']]) $(s).setAttribute(k, tr(t));
-  $('#lang').replaceChildren(...Object.entries(LANGS).map(([k, n]) => el('option', { value: k }, raw(n)))); $('#lang').value = I18N.lang; $('#quick').replaceChildren(...QUICK.map(t => btn(t, () => net?.send({ t: 'chat', m: t })))); }
+  $('#lang').replaceChildren(...Object.entries(LANGS).map(([k, n]) => el('option', { value: k }, raw(n)))); $('#lang').value = I18N.lang; $('#terms a').href = 'legal.html?lang=' + I18N.lang; $('#quick').replaceChildren(...QUICK.map(t => btn(t, () => net?.send({ t: 'chat', m: t })))); }
 function chooseLang(l) { setTimeout(drawVersion); setLang(l); store.set('lang', l); say(''); translatePage(); actSig = ''; if (V?.isHost && V.phase === 'lobby') net?.send({ t: 'botlang', lang: l }); if (V) { buildTools(); drawInfo(); drawLobby(); drawTags(); drawMe(); drawLog(); drawBanner(); } }
 const QUICK = ['Nice hand', 'Good luck', 'Wow', 'I knew it', 'Hurry up', 'Thank you']; // sent in English, shown in each reader's language
 $('#lang').onchange = e => chooseLang(e.target.value);
