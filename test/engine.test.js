@@ -23,7 +23,7 @@ let T=1e6;const mk=(chips,cfg={})=>{const seen={};const t=new Table('T',(c,m)=>{
 const run=(t,ms)=>{for(let i=0;i<ms;i+=100){T+=100;t.tick()}};
 const until=(t,f,max=60000)=>{for(let i=0;i<max;i+=100){if(f())return;T+=100;t.tick()}throw Error('stuck '+t.S.phase)};
 const act=(t,seat,a,to)=>{until(t,()=>t.S.phase==='bet');A.equal(t.S.turn,seat,'turn');t.handle('c'+seat,{t:'act',a,to,turnId:t.S.turnId})};
-const rig=(t,stacks,btn,cfg)=>{t.go();t.S.players.forEach((p,i)=>p.chips=stacks[i]);t.S.button=(btn-1+stacks.length)%stacks.length;t.S.hand=0;t.newHand();A.equal(t.S.button,btn)};
+const rig=(t,stacks,btn,cfg)=>{t.go();t.S.players.forEach((p,i)=>p.chips=stacks[i]);t.S.button=(btn-1+stacks.length)%stacks.length;t.S.sbSeat=t.S.bbSeat=-1;t.S.hand=0;t.newHand();A.equal(t.S.button,btn)};
 // heads-up: button is small blind and acts first preflop, last after
 {const t=mk([1,1]);rig(t,[1000,1000],0);A.equal(t.S.sbSeat,0);act(t,0,'call');A.equal(t.S.phase,'bet');act(t,1,'check');act(t,1,'check');act(t,0,'check');A.equal(t.S.board.length,3)}
 // min raise + short all-in does not reopen
@@ -102,10 +102,41 @@ for(let g=0;g<25;g++){let now=1e6;const t=new Table('S',()=>{},null,()=>now);t.h
 {const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const l=t.view('token-0000').left;t.handle('c0',{t:'pause'});run(t,99000);t.handle('c0',{t:'pause'});A(Math.abs(t.view('token-0000').left-l)<300)}
 // save/restore mid-hand
 {const t=mk([1,1]);rig(t,[1000,1000],0);until(t,()=>t.S.phase==='bet');const u=new Table('T',()=>{},JSON.parse(JSON.stringify(t.S)),()=>T);u.handle('z',{t:'join',name:'P0',token:'token-0000'});u.handle('z',{t:'act',a:'call',turnId:u.S.turnId});A.equal(u.S.turn,1)}
+// ---------- table rules written in README.md
+// all in and then gone (leaving, removed, or the host handing over the table): the cards play on and the chips stay with that player
+for(const how of['leave','kick','handOver']){const t=mk([1,1,1],{rebuys:'none'});rig(t,[1000,1000,1000],0);const k=how==='handOver'?0:1;act(t,0,'raise',1000);act(t,1,'call');act(t,2,'fold');t.at(k).cards=C('As Ah');t.at(1-k).cards=C('7s 2h');t.S.deck=C('3c 4d 9h 8c Jd Kh Qs 7c');
+ if(how==='leave')t.handle('c1',{t:'leave'});else if(how==='kick')t.handle('c0',{t:'kick',seat:1});else t.handOver(t.at(1));A(!t.at(k).folded);until(t,()=>t.S.phase==='over');A.equal(t.S.board.length,5);A.equal(t.at(k).chips,2010);until(t,()=>t.S.phase!=='over');A.equal(t.S.left['token-000'+k].chips,2010)}
+// the only one at the table wins the hand, also when they leave before it is their turn
+{const t=mk([1,1,1]);rig(t,[1000,1000,1000],0);for(const c of['c1','c2'])t.handle(c,{t:'sit',v:true});act(t,0,'fold');act(t,1,'fold');until(t,()=>t.S.phase==='deal');A.equal(t.live().length,1);t.handle('c0',{t:'leave'});until(t,()=>t.S.phase==='over');A.equal(t.S.results[0].seat,0);A.equal(t.S.players.reduce((s,p)=>s+p.chips,0),3000)}
+// the only one at the table never has to wait for the big blind to be dealt in
+for(const k of['wait','fresh'])for(let seat=0;seat<4;seat++){const t=mk([1,1,1,1]);rig(t,[1000,1000,1000,1000],0);t.S.players.forEach(p=>{p.sit=p.seat!==seat;p[k]=!p.sit});t.S.players.forEach(p=>{p.chips+=p.total;p.total=0});t.newHand();A.deepEqual(t.live().map(p=>p.seat),[seat])}
+// but with a decision left, leaving is folding
+{const t=mk([1,1,1]);rig(t,[1000,1000,1000],0);act(t,0,'raise',100);act(t,1,'call');t.handle('c1',{t:'leave'});A(t.at(1).folded)}
+// somebody who left all in and won everything is the winner of the game
+{const t=mk([1,1],{rebuys:'none'});rig(t,[1000,1000],0);act(t,0,'raise',1000);act(t,1,'call');t.at(1).cards=C('As Ah');t.at(0).cards=C('7s 2h');t.S.deck=C('3c 4d 9h 8c Jd Kh Qs 7c');t.handle('c1',{t:'leave'});until(t,()=>t.S.phase==='gameover');A.equal(t.S.champion,1);A.equal(t.report().players[0].name,'P1');t.handle('c0',{t:'start'});A.equal(t.S.phase,'gameover','one player is not enough')}
+// dead button: the big blind moves one player at a time, also when others drop out, join, sit out or come back
+{const t=mk([1,1,1,1],{rebuys:'none'});rig(t,[1000,1000,1000,1000],0);const pos=()=>[t.S.button,t.S.sbSeat,t.S.bbSeat],next=()=>{const h=t.S.hand;while(t.S.phase==='bet'||t.S.phase==='deal'){until(t,()=>t.S.phase!=='deal');if(t.S.phase==='bet')t.act(t.at(t.S.turn),'fold')}until(t,()=>t.S.hand>h)};A.deepEqual(pos(),[0,1,2]);
+ t.handle('c2',{t:'leave'});next();A.deepEqual(pos(),[1,2,3]);A.equal(t.view('token-0000').sbSeat,-1,'no small blind');A.equal(t.S.log.findLast(l=>l.k==='hand').blinds.length,1);A.equal(t.potAll(),10);next();A.deepEqual(pos(),[2,3,0]);A.equal(t.at(2),undefined,'the button is at an empty seat');until(t,()=>t.S.phase==='bet');A.equal(t.S.turn,1);next();A.deepEqual(pos(),[3,0,1]);
+ t.handle('c0',{t:'leave'});next();A.deepEqual(pos(),[1,1,3],'two players: nobody is the big blind twice');next();A.deepEqual(pos(),[3,3,1])}
+// from three players to two, whoever drops out
+for(let out=0;out<3;out++){const t=mk([1,1,1],{rebuys:'none'});rig(t,[1000,1000,1000],0);const was=t.S.bbSeat;t.handle('c'+out,{t:'leave'});until(t,()=>t.S.phase==='bet'||t.S.hand===2);while(t.S.hand===1){until(t,()=>t.S.phase==='bet'||t.S.hand===2);if(t.S.phase==='bet'&&t.S.hand===1)t.act(t.at(t.S.turn),'fold')}A.notEqual(t.S.bbSeat,was);A.equal(t.S.sbSeat,t.S.button)}
+// sitting out costs the blinds; so does leaving and coming back
+{const t=mk([1,1,1,1],{rebuys:'none'});rig(t,[1000,1000,1000,1000],0);let hands=0,paid=0;t.handle('c3',{t:'sit',v:true});while(hands<20){until(t,()=>t.S.phase==='bet');hands++;const p=t.at(3);if(hands>1)A(p.inHand&&p.folded);if(t.S.bbSeat===3){paid++;A.equal(p.total,10)}const h=t.S.hand;while(t.S.hand===h){if(t.S.phase==='bet')t.act(t.at(t.S.turn),'fold');T+=100;t.tick()}}A.equal(paid,5);
+ t.handle('c3',{t:'leave'});until(t,()=>{if(t.S.phase==='bet')t.act(t.at(t.S.turn),'fold');return !t.at(3)},1e5);t.handle('c3',{t:'join',name:'P3',token:'token-0003'});A(t.at(3).chips<1000);for(let i=0;i<9;i++){const h=t.S.hand;until(t,()=>{if(t.S.phase==='bet')t.act(t.at(t.S.turn),'fold');return t.S.hand>h},1e5);if(t.at(3).inHand)break}A(t.at(3).inHand);A.equal(t.S.bbSeat,3,'starts again by paying the big blind')}
+// a game without buy-ins ends although the last rival is away; with nobody connected no blinds are taken
+for(const how of['drop','sit']){const t=mk([1,1],{rebuys:'none',time:0});rig(t,[1000,1000],0);how==='drop'?t.drop('c1'):t.handle('c1',{t:'sit',v:true});act(t,0,'fold');until(t,()=>t.S.phase==='gameover',36e5);A.equal(t.S.champion,0);A.equal(t.at(0).chips,2000)}
+{const t=mk([1,1,1]);rig(t,[1000,1000,1000],0);for(const c of['c0','c1','c2'])t.drop(c);until(t,()=>t.S.phase==='wait',3e5);const h=t.S.hand;run(t,60000);A.equal(t.S.hand,h)}
+// fixed limit: short all-ins complete the bet or count as a raise, and the cap stays when somebody folds
+for(const[all,to,again]of[[13,20,false],[15,30,true],[17,30,true]]){const t=mk([1,1,1,1,1],{betting:'fl'});rig(t,[1000,1000,1000,1000,all],0);act(t,3,'call');act(t,4,'raise',999);A.equal(t.S.bet,all);until(t,()=>t.S.turn===0);A.equal(t.legal(t.at(0)).min,to);act(t,0,'call');act(t,1,'call');act(t,2,'call');A.equal(t.S.turn,3);A.equal(t.legal(t.at(3)).raise,again)}
+{const t=mk([1,1,1],{betting:'fl'});rig(t,[1000,1000,1000],0);act(t,0,'raise',20);act(t,1,'raise',30);act(t,2,'raise',40);act(t,0,'fold');A(!t.legal(t.at(1)).raise);const u=mk([1,1],{betting:'fl'});rig(u,[1000,1000],0);for(let i=0;i<6;i++)act(u,i%2,'raise',1);A.equal(u.S.bet,70,'no cap with two players')}
+// the amount to call is what somebody can match
+{const t=mk([1,1],{sb:50});rig(t,[1000,60],0);act(t,0,'call');A.equal(t.S.log.at(-1).m,'Call 10');A.equal(t.at(0).total,60)}
+// a knockout is for the winner of the last pot that player was in
+{const t=mk([1,1,1]);rig(t,[400,500,500],0);t.at(0).cards=C('As Ah');t.at(1).cards=C('Ks Kh');t.at(2).cards=C('Qs Qh');t.S.deck=C('2c 3d 4c 9h 8c Jd 7h 7c');act(t,0,'raise',400);act(t,1,'raise',500);act(t,2,'call');until(t,()=>t.S.phase==='over');A.deepEqual(t.S.players.map(p=>p.st.kos),[0,1,0])}
 // chaos: random legal/illegal actions, leavers, dropouts, every betting mode; chips must balance on every tick
 let hands=0;for(let g=0;g<400;g++){
  const n=2+g%8,cfg={betting:['nl','pl','fl'][g%3],ante:['none','each','bb'][(g/3|0)%3],rebuys:'none',levelMin:g%4?0:1,showAll:g%2===0,sb:[1,5,25][g%3],time:g%5?30:0};
- const t=mk(Array(n).fill(1),cfg);t.go();t.S.players.forEach(p=>p.chips=20+Math.random()*1500|0);let total=t.S.players.reduce((s,p)=>s+p.chips,0)+t.potAll();let prevHand=0;
+ const t=mk(Array(n).fill(1),cfg);t.out=()=>{};/* the views are made, but nobody keeps them */t.go();t.S.players.forEach(p=>p.chips=20+Math.random()*1500|0);let total=t.S.players.reduce((s,p)=>s+p.chips,0)+t.potAll();let prevHand=0;
  // chips were overwritten after blinds, so recount from here
  for(let k=0;k<2500&&t.S.phase!=='gameover';k++){T+=700;const S=t.S;
   if(S.phase==='bet'&&Math.random()<.95){const p=t.at(S.turn),L=t.legal(p),r=Math.random();A(p.chips>0&&!p.folded);if(L.raise)A(L.max>=L.min&&L.max<=p.chips+p.bet&&L.max>S.bet);

@@ -17,7 +17,7 @@ for(let g=0;g<120;g++){const t=mk();for(let i=0;i<4;i++)join(t,i);t.handle('c0',
  const b=JSON.parse(JSON.stringify(t.backup())),all=t.S.players.reduce((s,p)=>s+p.chips+p.total,0)+t.S.dead,txt=JSON.stringify(b);
  A(!txt.includes('secret-token'));A.equal(b.S.deck.length,0);A(b.S.players.every(p=>!p.cards.length&&!p.best));A.equal(b.S.players.reduce((s,p)=>s+p.chips,0),all,'chips '+t.S.phase);A.deepEqual(b.next,[hide(tok(2)),hide(tok(1)),hide(tok(3))]);A(b.S.players.every(p=>p.st.hands>=0&&p.st.joined>=0&&p.st.allin>=0));
  T+=16000;const copy=JSON.parse(JSON.stringify(b.S)),n=mk(b.S);n.keepHost=true;n.S.host=b.next[0];n.adopt({shift:16000,seats:[1,2,3]});join(n,2,'me');A.equal(n.S.host,tok(2));A.equal(n.S.players.length,4,'same seat again');A.equal(n.at(2).name,'P2');
- if(b.S.phase==='wait'){const h=n.S.hand;run(n,3000);A.equal(n.S.phase,'wait','waits for the others');join(n,1);join(n,3);run(n,2500);if(n.S.phase!=='gameover'&&n.S.phase!=='wait'){A.equal(n.S.hand,h+1);A(!n.at(0).inHand,'the old host is not dealt in');A.equal(chips(n),all)}
+ if(b.S.phase==='wait'){const h=n.S.hand;run(n,3000);A.equal(n.S.phase,'wait','waits for the others');join(n,1);join(n,3);run(n,2500);if(n.S.phase!=='gameover'&&n.S.phase!=='wait'){A.equal(n.S.hand,h+1);A(n.at(0).inHand&&n.at(0).folded,'the old host pays the blinds, without playing');A.equal(chips(n),all)}
   T+=1000;join(n,0);A.equal(n.S.players.filter(p=>p.name==='P0').length,1,'the old host finds the same seat');A.equal(n.S.host,tok(2))}
  // somebody who knows the copy can't sit in another player's place with it
  const x=mk(copy);A(/^#[0-9a-f]{64}$/.test(copy.players[1].id));x.handle('z',{t:'join',name:'Thief',token:copy.players[1].id});A(!x.S.players.some(p=>p.name==='Thief'))}
