@@ -229,7 +229,9 @@ function createScene(THREE, canvas, prefs) {
     // blind discs; heads-up the dealer is also the small blind, so that one moves aside
     for (const [b, seat] of [[smallDisc, v.sbSeat], [bigDisc, v.bbSeat]]) { const t = layout[seat]; if (!(seat >= 0) || t === undefined) { b.g.visible = false; continue; } b.write(); const both = seat === v.button, me = seat === v.you, to = me ? mix(0, .74, both ? .48 : .95) : mix(t, .7, both ? -1.18 : -.72), from = b.g.visible ? b.g.position.clone() : to.clone(); b.g.visible = true; if (from.distanceTo(to) > .01) tween(.7, k => b.g.position.lerpVectors(from, to, ease(k))); else b.g.position.copy(to); }
     // dealer button
-    if (v.hand > 0 && layout[v.button] !== undefined) { const me = v.button === v.you, to = me ? mix(0, .74, .95) : mix(layout[v.button], .7, -.72), from = dealer.visible ? dealer.position.clone() : to.clone(); dealer.visible = true; if (from.distanceTo(to) > .01) tween(.7, t => dealer.position.lerpVectors(from, to, ease(t))); else dealer.position.copy(to); } else dealer.visible = false;
+    // (the seat can be empty, "dead button": then it lies between the two players around it)
+    let spot = layout[v.button]; const empty = spot === undefined && v.button >= 0 && v.players.length > 1; if (empty) { const a = v.players.findLast(p => p.seat < v.button) || v.players.at(-1), b = v.players.find(p => p.seat > v.button) || v.players[0], t = layout[a.seat]; spot = t + ((layout[b.seat] - t + TAU) % TAU) / 2; }
+    if (v.hand > 0 && spot !== undefined) { const me = v.button === v.you, to = me ? mix(0, .74, .95) : mix(spot, .7, empty ? 0 : -.72), from = dealer.visible ? dealer.position.clone() : to.clone(); dealer.visible = true; if (from.distanceTo(to) > .01) tween(.7, t => dealer.position.lerpVectors(from, to, ease(t))); else dealer.position.copy(to); } else dealer.visible = false;
   }
 
   // What the room puts on the table (drinks, ashtrays). Only where nobody plays: away from mats, bets, discs and cards.

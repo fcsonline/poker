@@ -474,7 +474,7 @@ var Holdem = (() => {
         case 'voice': p.voice = m.on && text(m.id, 24) ? { id: text(m.id, 24), muted: !!m.muted } : null; break;
         case 'rtc': { const q = this.at(m.to); if (p.voice && q?.voice && q !== p && JSON.stringify(m.d ?? null).length < 16000) for (const [c, id] of this.conns) if (id === q.id) this.out(c, { t: 'rtc', from: p.seat, id: p.voice.id, d: m.d }); return; }
         case 'rebuy': if (this.canRebuy(p)) this.rebuy(p); break;
-        case 'sit': p.sit = !!m.v; p.misses = 0; break;
+        case 'sit': if (m.v && !p.sit && p.chips > 0 && !['lobby', 'gameover'].includes(S.phase)) this.out(cid, { t: 'note', m: 'While you sit out, you still pay the blinds.' }); p.sit = !!m.v; p.misses = 0; break;
         case 'show': if (S.phase === 'over' && p.inHand && p.cards.length && !p.shown) { // time for everybody to look: 10 seconds more, and never less than 10 after the last one who shows
           S.wake = S.results.some(r => r.wait) ? Math.max(S.wake, this.now() + 10000) : S.wake + 10000; S.results[0].wait = true; p.shown = true; } break;
         case 'leave': this.remove(p); this.conns.delete(cid); break;
@@ -510,8 +510,9 @@ var Holdem = (() => {
           if (!as) this.out(cid, { t: 'note', m: why }); if (kind === 'watch' && ![...this.guests.values()].some(g => g.token === token && g.as === 'watch') && !this.known?.has(token)) { this.say('info', -1, 'is watching', { name }); (this.known ||= new Set()).add(token); }
           this.guests.set(cid, { n: before?.n || (this.guestN = (this.guestN || 0) + 1), name, token, as: kind }); const id = 'watch:' + token; if (kind !== 'new' || !S.players.some(x => x.id === S.host)) lead(id); this.conns.set(cid, id); return this.push();
         }
-        p = this.seat({ id: token, name, on: true, pc: !!m.pc, look: Math.abs(m.look | 0) % 9, ...S.left[token] }); // coming back keeps the same chips
-        delete S.left[token];
+        const playing = !['lobby', 'gameover'].includes(S.phase), back = playing && S.left[token]?.chips > 0; // leaving and coming back must not save anybody a blind
+        p = this.seat({ id: token, name, on: true, pc: !!m.pc, look: Math.abs(m.look | 0) % 9, ...S.left[token], wait: back }); // coming back keeps the same chips
+        delete S.left[token]; if (back) this.out(cid, { t: 'note', m: 'You play again when the big blind reaches you.' });
         this.say('info', p.seat, 'joined');
       }
       this.guests.delete(cid); this.conns.set(cid, token);
@@ -529,7 +530,7 @@ var Holdem = (() => {
       seat = free.find(i => S.players.every(p => p.seat < i)) ?? free[0];
       const used = S.players.map(p => p.color);
       const p = { bot: false, chips: S.cfg.chips, bet: 0, total: 0, cards: [], inHand: false, folded: false, faced: null, act: '', bank: S.cfg.bank,
-        buys: 0, sit: false, misses: 0, shown: false, color: COLORS.find(c => !used.includes(c)) || COLORS[0], ...o, seat };
+        buys: 0, sit: false, misses: 0, shown: false, fresh: !['lobby', 'gameover'].includes(S.phase), color: COLORS.find(c => !used.includes(c)) || COLORS[0], ...o, seat };
       if (p.st) delete S.past?.[p.st.id]; else this.fresh(p);
       const free9 = Array.from({ length: 9 }, (_, i) => (p.look + i) % 9).filter(l => !S.players.some(q => q.look === l)); // no twins; if the look is taken, prefer a similar body
       p.look = free9.includes(p.look) ? p.look : free9.find(l => isWoman(l) === isWoman(p.look)) ?? free9[0] ?? p.look;
@@ -558,7 +559,7 @@ var Holdem = (() => {
       if (S.host === p.id) this.passHost();
       const playing = p.inHand && this.inHand;
       if (!playing) { if (!(p.inHand && S.phase === 'over')) this.purge(); return; }
-      if (p.folded) return;
+      if (p.folded || !p.chips || S.open || this.live().length === 1) return; // all in, or nothing left to decide: the cards play on, and what they win stays with the one who left
       if (S.phase === 'bet' && S.turn === p.seat) this.act(p, 'fold');
       else { p.folded = true; p.act = 'Fold'; if (this.live().length === 1 && S.phase !== 'show') this.foldWin(); }
     }
@@ -576,7 +577,7 @@ var Holdem = (() => {
       if (cut) {
         const d = S.players.find(p => p.seat === S.bbSeat); if (d) d.chips += S.dead;
         for (const p of S.players) if (p.inHand) { if (p.st) { p.st.hands--; if (p.in) p.st.joined--; if (!p.chips && p.total) p.st.allin--; } p.chips += p.total; }
-        S.hand--; S.button = S.lastButton ?? S.button; const i = S.log.findLastIndex(l => l.k === 'hand'); S.log = S.log.filter((l, k) => k < i || l.k === 'info' || l.k === 'chat');
+        S.hand--; if (S.lastSeats) [S.button, S.sbSeat, S.bbSeat] = S.lastSeats; const i = S.log.findLastIndex(l => l.k === 'hand'); S.log = S.log.filter((l, k) => k < i || l.k === 'info' || l.k === 'chat');
       }
       for (const p of S.players) { Object.assign(p, { id: hide(p.id), bet: 0, total: 0, cards: [], inHand: false, folded: false, faced: null, act: '', shown: false, won: 0, voice: null }); delete p.best; }
       Object.assign(S, { hidden: true, host: S.host && hide(S.host), banned: S.banned.map(hide), left: Object.fromEntries(Object.entries(S.left).map(([k, v]) => [hide(k), v])), deck: [], board: [], results: null, turn: -1, bet: 0, dead: 0, street: 0, open: false, run: false, inBank: false });
@@ -605,7 +606,7 @@ var Holdem = (() => {
       S.left = {};
       for (const p of S.players) Object.assign(p, { chips: S.cfg.chips, bank: S.cfg.bank, buys: 0, sit: false, misses: 0 });
       Object.assign(S, { past: {}, bigPot: null, endAt: 0, last: false }); for (const p of S.players) this.fresh(p); S.track = []; this.mark(0);
-      S.levelStart = S.gameStart = this.now(); S.autoLevel = 0; this.planLevel(); S.button = S.players[rnd(S.players.length)].seat; S.hand = 0; S.paused = false;
+      S.levelStart = S.gameStart = this.now(); S.autoLevel = 0; this.planLevel(); S.button = S.players[rnd(S.players.length)].seat; S.sbSeat = S.bbSeat = -1; S.hand = 0; S.paused = false;
       this.newHand();
     }
     fresh(p, chips = this.S.cfg.chips) { p.st = newStats(chips); p.st.id = this.S.ids = (this.S.ids || 0) + 1; }
@@ -613,7 +614,7 @@ var Holdem = (() => {
     mark(hand) { // everyone's chips after each hand, for the chart. Long games keep every second point, so it stays small
       const S = this.S, t = S.track ||= []; t.push([hand, Object.fromEntries(S.players.map(p => [this.stat(p).id, p.chips]))]); if (t.length > 120) S.track = t.filter((x, i) => i % 2 === 0 || i === t.length - 1); }
     report() { // the whole game so far, also for people who left. Places: chips first, then who lasted longest
-      const S = this.S, over = S.phase === 'gameover', one = (p, gone) => { const { id, paid, best, ...t } = p.st, chips = p.chips + (p.total || 0); return { ...t, id, best, seat: gone ? -1 : p.seat, name: p.name, color: p.color, look: p.look, bot: !!p.bot, buys: p.buys || 0, chips: p.chips, up: p.chips - paid, gone, rank: gone ? 2 : chips > 0 ? 0 : 1, size: chips }; };
+      const S = this.S, over = S.phase === 'gameover', one = (p, gone) => { const { id, paid, best, ...t } = p.st, chips = p.chips + (p.total || 0); return { ...t, id, best, seat: gone ? -1 : p.seat, name: p.name, color: p.color, look: p.look, bot: !!p.bot, buys: p.buys || 0, chips: p.chips, up: p.chips - paid, gone, rank: gone && !(over && p.seat === S.champion && p.chips) ? 2 : chips > 0 ? 0 : 1, size: chips }; };
       const all = [...S.players.map(p => (this.stat(p), one(p, !!p.gone))), ...Object.values(S.past || {}).map(p => one(p, true))].filter(p => !p.gone || p.hands);
       all.sort((a, b) => a.rank - b.rank || b.size - a.size || (b.out?.[0] || 0) - (a.out?.[0] || 0) || (b.out?.[1] || 0) - (a.out?.[1] || 0)); for (const p of all) { delete p.rank; delete p.size; delete p.out; }
       return { over, hands: S.hand, time: S.hand ? Math.max(0, (S.endAt || this.now()) - (S.gameStart || this.now())) : 0, sb: S.sb, bb: S.bb, big: S.bigPot || null, track: S.track || [], players: all }; }
@@ -628,7 +629,8 @@ var Holdem = (() => {
       const S = this.S, w = S.players.reduce((a, b) => b.chips > (a?.chips || 0) ? b : a, null); Object.assign(S, { phase: 'gameover', endAt: this.now(), champion: w?.seat ?? -1, last: false, paused: false, results: null, turn: -1 }); this.emit('gameover', { seat: S.champion });
     }
     newHand() {
-      const S = this.S, now = this.now();
+      const S = this.S, now = this.now(), rich = S.players.filter(p => p.chips > 0);
+      if (rich.length === 1 && rich[0].gone && S.phase === 'over' && !S.players.some(p => this.canRebuyLater(p) || (p.bot && this.canRebuy(p)))) return this.end(); // somebody left while all in and won every chip: they win the game
       this.purge(true);
       if (S.nextCfg) this.useCfg(S.nextCfg);
       for (const p of S.players) {
@@ -638,28 +640,41 @@ var Holdem = (() => {
       Object.assign(S, { board: [], results: null, dead: 0, turn: -1, bet: 0, street: 0, aggr: -1, raises: 0, open: false, run: false });
       const withChips = S.players.filter(p => p.chips > 0);
       if (S.last || (withChips.length < 2 && !S.players.some(p => !withChips.includes(p) && this.canRebuyLater(p)))) return this.end();
-      const play = this.order(S.button).filter(p => p.chips > 0 && !p.sit && (p.on || p.bot));
-      if (play.length < 2) { S.phase = 'wait'; S.wake = now + 1000; return; }
+      const away = p => !p.bot && (p.sit || !p.on), people = S.players.filter(p => !p.bot);
+      if (withChips.length < 2 || withChips.every(away) || (people.some(p => p.chips > 0) && !people.some(p => p.on))) { S.phase = 'wait'; S.wake = now + 1000; return; } // nobody is there: no blinds are taken
+      const { play, sbP, bbP, sbSeat, button } = this.positions(withChips, away);
       if (S.cfg.total && now >= S.autoAt && S.autoLevel < LEVELS.length - 1) { S.autoLevel++; this.planLevel(); }
       S.hand++; S.level = this.levelNow();
       S.sb = Math.max(1, Math.round(S.cfg.sb * LEVELS[S.level])); S.bb = S.sb * 2;
-      const btn = play[0]; S.lastButton = S.button; S.button = btn.seat;
-      const seq = [...play.slice(1), btn];            // left of the button first
-      const heads = play.length === 2;
-      const sbP = heads ? btn : seq[0], bbP = heads ? seq[0] : seq[1];
-      S.sbSeat = sbP.seat; S.bbSeat = bbP.seat;
-      for (const p of play) { p.inHand = true; p.in = false; this.stat(p).hands++; }
+      S.lastSeats = [S.button, S.sbSeat, S.bbSeat]; S.button = button; S.sbSeat = sbSeat; S.bbSeat = bbP.seat;
+      for (const p of play) { p.inHand = true; p.in = p.wait = p.fresh = false; this.stat(p).hands++; }
       const post = (p, n) => { n = Math.min(n, p.chips); p.chips -= n; p.bet += n; p.total += n; };
       if (S.cfg.ante === 'each') for (const p of play) { const n = Math.min(Math.max(1, Math.round(S.bb / 10)), p.chips); p.chips -= n; p.total += n; }
-      post(sbP, S.sb); sbP.act = 'Small blind'; post(bbP, S.bb); bbP.act = 'Big blind';
+      if (sbP) { post(sbP, S.sb); sbP.act = 'Small blind'; } post(bbP, S.bb); bbP.act = 'Big blind';
       if (S.cfg.ante === 'bb') { const n = Math.min(S.bb, bbP.chips); bbP.chips -= n; S.dead += n; }
       S.deck = shuffle();
-      for (let i = 0; i < 2; i++) for (const p of seq) p.cards.push(S.deck.pop());
-      S.bet = S.bb; S.minRaise = S.bb; S.raises = 1; S.aggr = -1;
-      this.say('hand', -1, `Hand ${S.hand}, blinds ${S.sb}/${S.bb}`, { blinds: [sbP, bbP].map(p => [p.name, p.color, p.bet, p.seat]) }); this.emit('hand');
+      for (let i = 0; i < 2; i++) for (const p of play) p.cards.push(S.deck.pop());
+      for (const p of play) if (away(p)) { p.folded = true; p.act = 'Fold'; } // not at the table when the cards are dealt: the blinds are paid and the hand is dead
+      S.bet = S.bb; S.minRaise = S.bb; S.full = S.bb; S.capped = false; S.raises = 1; S.aggr = -1;
+      this.say('hand', -1, `Hand ${S.hand}, blinds ${S.sb}/${S.bb}`, { blinds: [sbP, bbP].filter(Boolean).map(p => [p.name, p.color, p.bet, p.seat]) }); this.emit('hand');
       S.phase = 'deal'; S.first = bbP.seat; S.wake = now + 700 + play.length * 180;
     }
-    canRebuyLater(p) { const r = this.S.cfg.rebuys; return !p.bot && p.on && p.chips === 0 && !this.halfway() && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
+    // Who plays the next hand and where the blinds are, by the "dead button" rule: the big blind always moves to the next
+    // player, so nobody pays it twice in a row or skips it. The small blind goes to the last big blind and the button to
+    // the last small blind, also when that seat is now empty. With two players the button is the small blind.
+    positions(all, away) {
+      const S = this.S, from = (seat, list) => this.order(seat).filter(p => list.includes(p)), far = (a, b) => (b - a + SEATS) % SEATS;
+      const two = (list, bbP) => { const o = list.find(p => p !== bbP); return { play: [bbP, o], sbP: o, bbP, sbSeat: o.seat, button: o.seat }; };
+      if (!(S.bbSeat >= 0)) { const o = from(S.button, all); if (o.length === 2) return two(o, o[1]); return { play: [...o.slice(1), o[0]], sbP: o[1], bbP: o[2], sbSeat: o[1].seat, button: o[0].seat }; } // first hand
+      const bbP = from(S.bbSeat, all)[0]; let list = all.filter(p => p === bbP || !p.wait); if (list.length < 2 || list.every(away)) list = all; // who left and came back waits for the big blind, unless nobody else is there
+      if (list.length === 2) return two(list, bbP);
+      const sbSeat = S.bbSeat; let button = S.sbSeat;
+      if (!(button >= 0) || button === sbSeat || far(button, sbSeat) >= far(button, bbP.seat) || button === bbP.seat) button = from(sbSeat, list).filter(p => p.seat !== sbSeat && p !== bbP).at(-1).seat; // after a hand between two players
+      const ready = list.filter(p => !p.fresh || p.seat === button || far(button, p.seat) >= far(button, sbSeat)); if (!ready.every(away)) list = ready; // somebody new never starts between the button and the small blind, unless nobody else is there
+      if (list.length === 2) return two(list, bbP);
+      return { play: from(button, list), sbP: list.find(p => p.seat === sbSeat), bbP, sbSeat, button };
+    }
+    canRebuyLater(p) { const r = this.S.cfg.rebuys; return !p.bot && p.on && !p.sit && !p.gone && p.chips === 0 && !this.halfway() && (r === 'unlimited' || (r === 'one' && p.buys < 1)); }
 
     needs(p) {
       const S = this.S;
@@ -678,20 +693,19 @@ var Holdem = (() => {
       if (p.bot) S.wake = S.turnAt + 900 + rnd(1400);
     }
     legal(p) {
-      const S = this.S, toCall = Math.max(0, S.bet - p.bet), all = p.bet + p.chips;
+      const S = this.S, need = Math.max(0, S.bet - p.bet), all = p.bet + p.chips, fl = S.cfg.betting === 'fl';
+      const most = Math.max(0, ...S.players.filter(q => q !== p && q.inHand).map(q => q.folded ? q.bet : q.bet + q.chips)), toCall = Math.max(0, Math.min(need, most - p.bet)); // never ask for more than somebody else can put in
       const o = { toCall: Math.min(toCall, p.chips), check: toCall === 0, raise: false, min: 0, max: 0, bet: S.bet === 0 };
-      const rivals = this.live().some(q => q !== p && q.chips > 0);
-      const reopened = p.faced === null || S.bet - p.faced >= S.minRaise; // a short all-in does not reopen the betting
-      if (p.chips <= toCall || !rivals || !reopened) return o;
+      const rivals = this.live().some(q => q !== p && q.chips > 0), full = S.full ?? S.bet; // full: the bet without an all-in that was too short to count
+      const reopened = p.faced === null || (fl ? full > (p.full ?? p.faced) : S.bet - p.faced >= S.minRaise); // a short all-in does not reopen the betting
+      if (p.chips <= need || !rivals || !reopened) return o;
       let min = S.bet + S.minRaise, max = all;
-      if (S.cfg.betting === 'pl') max = S.bet + this.potAll() + toCall;
-      if (S.cfg.betting === 'fl') {
-        if (S.raises >= 4 && this.live().length > 2) return o;
-        const unit = S.street < 2 ? S.bb : S.bb * 2; min = max = S.bet + unit;
-      }
+      if (S.cfg.betting === 'pl') max = S.bet + this.potAll() + need;
+      if (fl) { if (S.capped) return o; min = max = full + this.unit(); }
       o.raise = true; o.max = Math.min(max, all); o.min = Math.min(min, o.max);
       return o;
     }
+    unit() { return this.S.street < 2 ? this.S.bb : this.S.bb * 2; } // the bet size in fixed limit
     act(p, a, to) {
       const S = this.S, L = this.legal(p), now = this.now();
       if (a === 'check' && !L.check) return;
@@ -706,11 +720,13 @@ var Holdem = (() => {
       else {
         const opening = S.bet === 0, size = to - S.bet;
         put(to - p.bet);
-        if (size >= S.minRaise) { S.minRaise = size; S.raises++; }
+        if (S.cfg.betting === 'fl') { // an all-in of at least half a bet counts as a whole raise; a smaller one only as a call
+          const unit = this.unit(), full = S.full ?? S.bet; S.full = full; if ((to - full) * 2 >= unit) { S.full = full + unit; S.raises++; if (S.raises >= 4 && this.live().length > 2) S.capped = true; }
+        } else if (size >= S.minRaise) { S.minRaise = size; S.raises++; }
         S.bet = to; S.aggr = p.seat;
         p.act = p.chips === 0 ? 'All in' : (opening ? 'Bet ' : 'Raise to ') + to;
       }
-      p.faced = S.bet;
+      p.faced = S.bet; p.full = S.full;
       this.say('act', p.seat, p.act, { s: S.street, pot: this.potAll(), to: p.bet }); this.emit('act', { seat: p.seat, a: p.act === 'All in' ? 'allin' : a });
       this.next(p.seat);
     }
@@ -731,7 +747,7 @@ var Holdem = (() => {
       const S = this.S;
       for (const p of S.players) { p.bet = 0; p.faced = null; if (p.inHand && !p.folded && p.chips > 0) p.act = ''; }
       if (S.street === 3) return this.showdown();
-      S.street++; S.bet = 0; S.minRaise = S.bb; S.raises = 0; S.aggr = -1;
+      S.street++; S.bet = S.full = 0; S.capped = false; S.minRaise = S.bb; S.raises = 0; S.aggr = -1;
       if (S.cfg.betting === 'fl' && S.street >= 2) S.minRaise = S.bb * 2;
       S.deck.pop();
       for (let i = S.street === 1 ? 3 : 1; i > 0; i--) S.board.push(S.deck.pop());
@@ -778,15 +794,16 @@ var Holdem = (() => {
       pots.forEach((pot, i) => { const name = pots.length > 1 ? (i ? 'Side pot ' + i : 'Main pot') : '', won = res.filter(r => r.pot === name), lost = pot.seats.map(s => this.at(s)).filter(p => p.shown && !won.some(r => r.seat === p.seat)).sort((a, b) => b.best.score - a.best.score)[0]; // only against a hand everybody can see
         if (lost) for (const r of won) { const k = kicker(this.at(r.seat).best, lost.best); if (k !== null) r.kick = k; } });
       for (const p of live) { const t = this.stat(p); t.seen++; if (res.some(r => r.seat === p.seat)) t.seenWon++; if (p.shown && p.best.score > t.best) { t.best = p.best.score; t.bestName = p.best.name; } }
-      this.finish(res, 2000 + 900 * (pots.length - 1));
+      const beaten = p => { const i = pots.findLastIndex(x => x.seats.includes(p.seat)), name = pots.length > 1 ? (i ? 'Side pot ' + i : 'Main pot') : ''; return this.at(res.find(r => r.pot === name).seat); }; // who won the last chips of a player
+      this.finish(res, 2000 + 900 * (pots.length - 1), beaten);
     }
-    finish(res, extra) {
+    finish(res, extra, beaten) {
       const S = this.S;
       for (const r of res) { const p = this.at(r.seat); p.chips += r.amt; p.won = (p.won || 0) + r.amt; }
       for (const seat of new Set(res.map(r => r.seat))) { const p = this.at(seat), t = this.stat(p); t.won++; t.big = Math.max(t.big, p.won); }
       S.finalPot = res.reduce((s, r) => s + r.amt, 0); const by = [...new Set(res.map(r => r.seat))].map(s => this.at(s)), top = by.reduce((a, b) => b.won > a.won ? b : a);
       if (S.finalPot > (S.bigPot?.amt || 0)) S.bigPot = { hand: S.hand, amt: S.finalPot, by: by.map(p => p.name), with: res[0].hand };
-      for (const p of S.players) if (p.inHand && !p.chips) { this.stat(p).out = [S.hand, p.total]; this.stat(top).kos++; }
+      for (const p of S.players) if (p.inHand && !p.chips) { this.stat(p).out = [S.hand, p.total]; this.stat(beaten && !p.folded ? beaten(p) : top).kos++; }
       this.mark(S.hand);
       for (const p of S.players) { p.bet = 0; p.total = 0; delete p.best; }
       S.dead = 0; S.turn = -1; S.results = res; S.phase = 'over';
@@ -854,7 +871,7 @@ var Holdem = (() => {
       const shown = p => p.shown || (S.open && p.inHand && !p.folded);
       return {
         room: S.room, you: me ? me.seat : -1, isHost: !!id && (id === S.host || (!!me && me === this.helper())), role: [guest?.as, me && 'play', 'watch'].find(Boolean), tv: [...this.guests.values()].some(g => g.as === 'tv'), tvHost: this.hostTv(), phase: S.phase, paused: S.paused, cfg: S.nextCfg || S.cfg, hand: S.hand,
-        button: S.button, sbSeat: this.inHand || S.phase === 'over' ? S.sbSeat : -1, bbSeat: this.inHand || S.phase === 'over' ? S.bbSeat : -1, sb: S.sb, bb: S.bb, street: S.street, board: S.board, pot: this.collected(), potAll: this.potAll(), bet: S.bet, turn: S.turn, turnId: S.turnId,
+        button: S.button, sbSeat: (this.inHand || S.phase === 'over') && this.at(S.sbSeat)?.inHand ? S.sbSeat : -1 /* nobody, when that seat is empty */, bbSeat: this.inHand || S.phase === 'over' ? S.bbSeat : -1, sb: S.sb, bb: S.bb, street: S.street, board: S.board, pot: this.collected(), potAll: this.potAll(), bet: S.bet, turn: S.turn, turnId: S.turnId,
         left: S.phase === 'bet' && S.deadline ? Math.max(0, (S.paused ? S.deadline - this.last : S.deadline - now)) : 0, span: S.span || 0, inBank: !!S.inBank, results: S.results, finalPot: S.finalPot || 0,
         gameLeft: S.cfg.total && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.gameStart + S.cfg.total * 60000 - now) : 0,
         levelLeft: S.cfg.total ? (!['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.autoAt - now) : 0) : S.cfg.levelMin && !['lobby', 'gameover'].includes(S.phase) ? Math.max(0, S.levelStart + (this.levelNow() + 1) * S.cfg.levelMin * 60000 - now) : 0,
@@ -919,6 +936,8 @@ const TEXTS = [
   ['The host removed you from the room.', 'L\'hôte vous a retiré de la salle.', 'El anfitrión te ha sacado de la sala.', 'L\'host ti ha rimosso dalla stanza.', 'L\'amfitrió t\'ha tret de la sala.'],
   ['The host removed you from this room.', 'L\'hôte vous a retiré de cette salle.', 'El anfitrión te ha sacado de esta sala.', 'L\'host ti ha rimosso da questa stanza.', 'L\'amfitrió t\'ha tret d\'aquesta sala.'],
   ['You opened this seat in another tab.', 'Vous avez ouvert cette place dans un autre onglet.', 'Has abierto este asiento en otra pestaña.', 'Hai aperto questo posto in un\'altra scheda.', 'Has obert aquest seient en una altra pestanya.'],
+  ['While you sit out, you still pay the blinds.', 'Pendant votre absence, vous payez toujours les blinds.', 'Mientras descansas, sigues pagando las ciegas.', 'Mentre salti le mani, paghi comunque i bui.', 'Mentre descanses, continues pagant les cegues.'],
+  ['You play again when the big blind reaches you.', 'Vous rejouerez quand la grosse blind arrivera à vous.', 'Volverás a jugar cuando te llegue la ciega grande.', 'Rientrerai in gioco quando ti toccherà il grande buio.', 'Tornaràs a jugar quan t\'arribi la cega gran.'],
   ['The table is full, so you are watching.', 'La table est complète, vous êtes spectateur.', 'La mesa está llena, así que miras la partida.', 'Il tavolo è pieno, quindi guardi la partita.', 'La taula és plena, així que mires la partida.'],
   ['This game is closed to new players, so you are watching.', 'Cette partie n\'accepte plus de joueurs, vous êtes spectateur.', 'Esta partida no admite más jugadores, así que miras.', 'Questa partita non accetta nuovi giocatori, quindi guardi.', 'Aquesta partida no admet més jugadors, així que mires.'],
   ['The table is full.', 'La table est complète.', 'La mesa está llena.', 'Il tavolo è pieno.', 'La taula és plena.'],
@@ -1295,6 +1314,11 @@ function createKnock({ sound, shared, onDouble, onKnock }) { // shared(): the mi
 }
 /* What's new, shown in the game. Newest first: [date, [English, French, Spanish, Italian, Catalan], …more changes that day]. */
 const NEWS = [
+  ['2027-01-01',
+    ['If you leave after going all in, your cards play on', 'Si vous partez après avoir fait tapis, vos cartes restent en jeu', 'Si te vas después de ir all-in, tus cartas siguen en juego', 'Se te ne vai dopo un all-in, le tue carte restano in gioco', 'Si marxes després d\'anar all-in, les teves cartes segueixen en joc'],
+    ['Players who are away or offline keep paying the blinds, so a game never waits for them', 'Les joueurs absents ou hors ligne paient toujours les blinds : la partie ne les attend plus', 'Quien está ausente o sin conexión sigue pagando las ciegas, así la partida no se queda esperando', 'Chi è assente o offline continua a pagare i bui, così la partita non resta ad aspettare', 'Qui està absent o sense connexió continua pagant les cegues, així la partida no es queda esperant'],
+    ['The blinds follow the tournament rule: nobody pays the big blind twice in a row or skips it', 'Les blinds suivent la règle des tournois : personne ne paie la grosse blind deux fois de suite ni ne la saute', 'Las ciegas siguen la regla de los torneos: nadie paga la grande dos veces seguidas ni se la salta', 'I bui seguono la regola dei tornei: nessuno paga il grande due volte di fila né lo salta', 'Les cegues segueixen la regla dels tornejos: ningú paga la gran dues vegades seguides ni se la salta'],
+    ['Fixed limit: correct raises after a short all-in, and the limit of raises stays when somebody folds', 'Limite fixe : relances correctes après un petit tapis, et le maximum de relances reste si quelqu\'un se couche', 'Límite fijo: subidas correctas tras un all-in corto, y el máximo de subidas se mantiene si alguien se retira', 'Limite fisso: rilanci corretti dopo un all-in corto, e il massimo di rilanci resta se qualcuno passa', 'Límit fix: pujades correctes després d\'un all-in curt, i el màxim de pujades es manté si algú es retira']],
   ['2026-12-26',
     ['TV mode: put the table on the TV, scan the code with your phones, and hold your cards in your hand', 'Mode télé : la table sur la télé, scannez le code avec vos téléphones et gardez vos cartes en main', 'Modo tele: la mesa en la tele, escaneáis el código con los móviles y cada uno tiene sus cartas en la mano', 'Modalità TV: il tavolo sulla TV, scansionate il codice con i telefoni e tenete le carte in mano', 'Mode tele: la taula a la tele, escanegeu el codi amb els mòbils i cadascú té les seves cartes a la mà'],
     ['A new welcome view shows how the game is set up, and you choose to play, watch or be the TV screen', 'Une page d\'accueil présente la partie : choisissez de jouer, de regarder ou de servir d\'écran de télé', 'Una nueva bienvenida explica cómo es la partida, y eliges entre jugar, mirar o ser la pantalla de tele', 'Una nuova schermata di benvenuto spiega la partita: scegli se giocare, guardare o fare da schermo TV', 'Una nova benvinguda explica com és la partida, i tries entre jugar, mirar o ser la pantalla de tele'],
@@ -1949,7 +1973,9 @@ function createScene(THREE, canvas, prefs) {
     // blind discs; heads-up the dealer is also the small blind, so that one moves aside
     for (const [b, seat] of [[smallDisc, v.sbSeat], [bigDisc, v.bbSeat]]) { const t = layout[seat]; if (!(seat >= 0) || t === undefined) { b.g.visible = false; continue; } b.write(); const both = seat === v.button, me = seat === v.you, to = me ? mix(0, .74, both ? .48 : .95) : mix(t, .7, both ? -1.18 : -.72), from = b.g.visible ? b.g.position.clone() : to.clone(); b.g.visible = true; if (from.distanceTo(to) > .01) tween(.7, k => b.g.position.lerpVectors(from, to, ease(k))); else b.g.position.copy(to); }
     // dealer button
-    if (v.hand > 0 && layout[v.button] !== undefined) { const me = v.button === v.you, to = me ? mix(0, .74, .95) : mix(layout[v.button], .7, -.72), from = dealer.visible ? dealer.position.clone() : to.clone(); dealer.visible = true; if (from.distanceTo(to) > .01) tween(.7, t => dealer.position.lerpVectors(from, to, ease(t))); else dealer.position.copy(to); } else dealer.visible = false;
+    // (the seat can be empty, "dead button": then it lies between the two players around it)
+    let spot = layout[v.button]; const empty = spot === undefined && v.button >= 0 && v.players.length > 1; if (empty) { const a = v.players.findLast(p => p.seat < v.button) || v.players.at(-1), b = v.players.find(p => p.seat > v.button) || v.players[0], t = layout[a.seat]; spot = t + ((layout[b.seat] - t + TAU) % TAU) / 2; }
+    if (v.hand > 0 && spot !== undefined) { const me = v.button === v.you, to = me ? mix(0, .74, .95) : mix(spot, .7, empty ? 0 : -.72), from = dealer.visible ? dealer.position.clone() : to.clone(); dealer.visible = true; if (from.distanceTo(to) > .01) tween(.7, t => dealer.position.lerpVectors(from, to, ease(t))); else dealer.position.copy(to); } else dealer.visible = false;
   }
 
   // What the room puts on the table (drinks, ashtrays). Only where nobody plays: away from mats, bets, discs and cards.
@@ -2387,7 +2413,7 @@ const trAct = a => { const m = /^(Call|Bet|Raise to) (\d+)$/.exec(a); return m ?
 // D, SB and BB marks that stay for the whole hand
 const places = seat => V.hand && !['lobby', 'gameover', 'wait'].includes(V.phase) ? [seat === V.button && 'D', seat === V.sbSeat && 'SB', seat === V.bbSeat && 'BB'].filter(Boolean) : [];
 const badges = (seat, long) => places(seat).map(k => { const name = { D: 'Dealer', SB: 'Small blind', BB: 'Big blind' }[k]; return el('span', { class: 'pos ' + k.toLowerCase(), title: name }, long ? name : k); });
-function label(p) { const won = V.results && p.won; if (won) return [tr('Wins {0}', fmt(p.won)), 'won']; if (odds && p.seat in odds) return [odds[p.seat] + '%', odds[p.seat] === Math.max(...Object.values(odds)) ? 'won pct' : 'pct']; if (!p.on) return [tr('Offline'), 'fold']; if (p.sit && !p.inHand) return [tr('Sitting out'), 'fold']; if (p.chips === 0 && !p.inHand && V.phase !== 'lobby') return [tr('Out of chips'), 'fold']; return [trAct(p.act), kind(p.act)]; }
+function label(p) { const won = V.results && p.won; if (won) return [tr('Wins {0}', fmt(p.won)), 'won']; if (odds && p.seat in odds) return [odds[p.seat] + '%', odds[p.seat] === Math.max(...Object.values(odds)) ? 'won pct' : 'pct']; if (!p.on) return [tr('Offline'), 'fold']; if (p.sit && (!p.inHand || p.folded)) return [tr('Sitting out'), 'fold']; if (p.chips === 0 && !p.inHand && V.phase !== 'lobby') return [tr('Out of chips'), 'fold']; return [trAct(p.act), kind(p.act)]; }
 const NET = [['good', 'Good connection'], ['slow', 'Slow connection'], ['bad', 'Bad connection']], netOf = p => p.bot || !V || net?.kind === 'solo' ? null : !p.on || (p.seat === V.you && linkBad()) ? 2 : p.net ?? null;
 function dot(e, p) { const n = netOf(p), k = n === null ? '' : NET[n][0]; if (e.dataset.k === k + I18N.lang) return e; e.dataset.k = k + I18N.lang; e.className = 'net ' + k; e.hidden = !k; if (k) { e.title = tr(!p.on ? 'Offline' : NET[n][1]); e.setAttribute('role', 'img'); e.setAttribute('aria-label', e.title); } return e; }
 setInterval(() => { const p = V && mePlayer(); if (p) for (const e of document.querySelectorAll('#mine .net, #player .net.mine')) dot(e, p); }, 1000);
@@ -2471,7 +2497,7 @@ function handRow(h, i) {
   const d = el('details', { open }, el('summary', {}, el('b', {}, raw(tr('Hand {0}', h.hand))), mini(h.cards), net === null ? el('b') : el('b', { class: net > 0 ? 'up' : net < 0 ? 'down' : '' }, raw(signed(net))), ...won));
   const acts = h.lines.filter(l => l.k === 'act'), last = Math.max(h.board?.length >= 3 ? h.board.length - 2 : 0, ...acts.map(l => l.s || 0)); let pot = 0;
   for (let s = 0; s <= last; s++) {
-    const rows = []; if (s === 0) for (const [k, b] of (h.blinds || []).entries()) rows.push(el('div', { class: 'row' }, who(me_(b[3]) ? tr('You') : b[0], b[1]), el('span', { class: 'do' }, raw(tr(k ? 'Big blind' : 'Small blind') + ' ' + fmt(b[2])))));
+    const rows = []; if (s === 0) for (const [k, b] of (h.blinds || []).entries()) rows.push(el('div', { class: 'row' }, who(me_(b[3]) ? tr('You') : b[0], b[1]), el('span', { class: 'do' }, raw(tr(k === h.blinds.length - 1 ? 'Big blind' : 'Small blind') + ' ' + fmt(b[2])))));
     const list = acts.filter(l => (l.s || 0) === s); for (let k = 0; k < list.length; k++) { const l = list[k], names = [l]; if (l.m === 'Fold') while (list[k + 1]?.m === 'Fold') names.push(list[++k]);
       rows.push(el('div', { class: 'row' + (l.m === 'Fold' ? ' quiet' : '') }, el('span', { class: 'names' }, ...names.map(x => who(me_(x.seat) ? tr('You') : x.name, x.c))), el('span', { class: 'do ' + kind(l.m) }, raw(trAct(l.m) + (l.m === 'All in' && l.to ? ' ' + fmt(l.to) : ''))))); }
     const cards = s ? h.board?.slice(s === 1 ? 0 : s + 1, s + 2) : null; d.append(el('div', { class: 'st' }, el('b', {}, STREETS[s]), mini(cards), pot ? el('small', {}, raw(tr('Pot {0}', fmt(pot)))) : null), ...(rows.length ? rows : [el('div', { class: 'row quiet' }, 'No more betting')])); pot = list.at(-1)?.pot || pot;
@@ -2576,7 +2602,7 @@ function drawSettings() {
 $('#settings').addEventListener('close', e => { if (!e.currentTarget.parked) settingsDirty = false; });
 $('#settings').addEventListener('cancel', e => { if (settingsDirty) { e.preventDefault(); closeSettings(); } }); $('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); }); // a tap on the table next to it
 // ---------- which version this is, and what changed
-const BUILD = '20b5396', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
+const BUILD = 'd150c3e', REPO = 'https://github.com/fcsonline/poker'; let published = null; // version.json: the commit that GitHub Pages published
 const verName = () => published && published.build === BUILD ? published.commit.slice(0, 7) : BUILD, newer = () => !!published && published.build !== BUILD;
 function drawVersion() { const b = $('#ver'); b.textContent = newer() ? tr('A newer version is out') : tr('Version {0}', verName()); b.classList.toggle('newer', newer()); if ($('#news').open) openNews(); }
 async function checkVersion() { if (!/^https?:$/.test(location.protocol)) return; try { const v = await (await fetch('version.json', { cache: 'no-store' })).json(); if (/^[0-9a-f]{40}$/.test(v.commit)) { published = v; drawVersion(); } } catch {} } // not on GitHub Pages: the build number is shown instead

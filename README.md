@@ -18,7 +18,20 @@ Texas Hold'em in a 3D room, played with friends in the browser. No accounts: pic
 
 You can plan how long the game should last, and the blinds rise to match. No limit, pot limit or fixed limit, with side pots, antes, rising blinds, turn timer, time bank, buy-ins, late joining, chat, a history of previous hands and bots. The host changes the rules in the settings window.
 
-The dealer button always moves to the next active player, so someone can occasionally skip a blind after another player drops out.
+## Table rules
+
+Standard Texas Hold'em. Where the rules differ between places or say nothing about an online table, this game does the following:
+
+- **Blinds:** the "dead button" rule of tournaments. The big blind always moves to the next player, the small blind to the last big blind, and the button to the last small blind, even if that seat is now empty. Nobody pays the big blind twice in a row or skips it. A hand can have no small blind. With two players, the button is the small blind.
+- **Sitting out or offline when the cards are dealt:** the player still pays blinds and antes, and the hand is folded, as in a tournament. If nobody is at the table, or nobody is connected, the game waits and takes no blinds. A player who sits out and runs out of chips is not waited for.
+- **Leaving:** the hand is folded while there are decisions left. After going all in, or when only the cards decide, the hand plays on. What it wins stays with the player who left, also if the host removed them or the host leaves. Somebody who comes back has the same chips and plays again when the big blind reaches them.
+- **New players** can play from the next hand, but never start between the button and the small blind.
+- **Short all-in, no limit and pot limit:** a raise must be at least as big as the last full raise. An all-in below that does not let players who already acted raise again, unless several of them add up to a full raise.
+- **Short all-in, fixed limit:** at least half a bet counts as a full raise. Less than that counts as a call, and the next raise completes the bet. Example with a bet of 10: after an all-in of 13 the next raise is to 20, after one of 17 it is to 30.
+- **Fixed limit:** one bet and three raises per round. No maximum with two players, unless it was reached before the others folded.
+- **Calling:** a player is never asked for more than another player has bet or can still bet.
+- **Odd chips** of a split pot go to the first winner left of the button.
+- **Knockouts** in the statistics go to whoever wins the last pot the eliminated player was in. If that pot is split, to the first winner left of the button.
 
 ## Entering a room, and TV mode
 
