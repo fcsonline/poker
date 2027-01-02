@@ -143,7 +143,8 @@ function sitDown() { if (!net || !me || V?.you >= 0) return; setRole('play'); ne
 const keepMe = () => { if (me.mode !== 'solo') session.set({ mode: me.mode, room: me.room, name: me.name, role: me.role, vt: me.vt, hand: me.hand }); };
 function setRole(role) { me.role = role; me.token = role === 'play' && me.mode !== 'solo' ? seatToken(me.room, me.name) : me.vt; keepMe(); document.body.classList.toggle('tv', role === 'tv'); }
 async function enter(mode, room, o = {}) { // mode: create | join | solo; o: what this tab was before a reload
-  if (net) return; home.busy(true); say(''); Object.assign(link, { rtt: null, heard: 0 }); link.sent.clear();
+  if (net || me) return; home.busy(true); // me without net: still connecting
+  say(''); Object.assign(link, { rtt: null, heard: 0 }); link.sent.clear();
     let look = store.get('look'); if (look === null || look === undefined) store.set('look', look = Math.floor(Math.random() * 9)); me = { name: o.name ?? store.get('name', ''), look, room, mode, vt: o.vt || uid(), hand: !!o.hand }; if (mode === 'solo') me.name ||= tr('You'); setRole(mode === 'solo' ? 'play' : o.role || 'new');
   try {
     status(mode === 'join' ? 'Joining…' : mode === 'create' ? 'Opening the room…' : '');
@@ -603,7 +604,7 @@ async function boot() {
   c.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); pinch = 0; }; c.onpointerup = c.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
   c.onpointermove = e => { const p = pts.get(e.pointerId); if (!p) return; if (pts.size === 1) { A.yaw -= (e.clientX - p[0]) * .004; A.pitch += (e.clientY - p[1]) * .003; } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) A.zoom *= pinch / d; pinch = d; } lim(); };
   c.addEventListener('wheel', e => { e.preventDefault(); A.zoom *= 1 + Math.sign(e.deltaY) * .06; lim(); }, { passive: false }); c.ondblclick = () => Object.assign(A, { yaw: 0, pitch: 0, zoom: 1 });
-  if (V) scene.sync(V); else showHome(); requestAnimationFrame(frame);
+  const early = door; if (V) scene.sync(V); else showHome(); if (early) { door = early; drawWelcome(); } requestAnimationFrame(frame); // early: a room was opened before the 3D was ready
   const s = session.get(), r = cleanRoom(decodeURIComponent(location.hash.slice(1))), mine = store.get('table:' + r); if (s && !net) { $('#room').value = s.room; enter(s.mode === 'create' ? 'create' : 'join', s.room, { ...s, role: s.role || 'play' }); } else if (r.length > 2 && !net) enter(mine && Date.now() - mine.at < 6 * 3600e3 ? 'create' : 'join', r, { hand: new URLSearchParams(location.search).has('hand') }); // an invite link goes straight to the welcome view; // reload keeps your seat
 }
 boot();
