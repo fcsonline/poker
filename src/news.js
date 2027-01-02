@@ -1,5 +1,7 @@
 /* What's new, shown in the game. Newest first: [date, [English, French, Spanish, Italian, Catalan], …more changes that day]. */
 const NEWS = [
+  ['2027-01-02',
+    ['Creating or joining a room works even if you press the button before the 3D room has loaded', 'Créer ou rejoindre une salle fonctionne même si vous appuyez avant la fin du chargement de la salle 3D', 'Crear una sala o unirse a ella funciona aunque pulses el botón antes de que cargue la sala 3D', 'Creare una stanza o entrarci funziona anche se premi il pulsante prima che la stanza 3D sia caricata', 'Crear una sala o unir-s\'hi funciona encara que premis el botó abans que es carregui la sala 3D']],
   ['2027-01-01',
     ['If you leave after going all in, your cards play on', 'Si vous partez après avoir fait tapis, vos cartes restent en jeu', 'Si te vas después de ir all-in, tus cartas siguen en juego', 'Se te ne vai dopo un all-in, le tue carte restano in gioco', 'Si marxes després d\'anar all-in, les teves cartes segueixen en joc'],
     ['Players who are away or offline keep paying the blinds, so a game never waits for them', 'Les joueurs absents ou hors ligne paient toujours les blinds : la partie ne les attend plus', 'Quien está ausente o sin conexión sigue pagando las ciegas, así la partida no se queda esperando', 'Chi è assente o offline continua a pagare i bui, così la partita non resta ad aspettare', 'Qui està absent o sense connexió continua pagant les cegues, així la partida no es queda esperant'],
