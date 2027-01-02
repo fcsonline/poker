@@ -11,7 +11,7 @@ function createScene(THREE, canvas, prefs) {
   let RX = 4.7, RZ = 2.75, tall = false; // on tall screens the table stands upright: the two swap
   const TOP = 1.5, TAU = Math.PI * 2;
   const renderer = new THREE.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' }) || undefined });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   const scene = new THREE.Scene(); let into = scene; scene.background = new THREE.Color('#0d1117'); scene.fog = new THREE.Fog('#0d1117', 20, 46);
   const camera = new THREE.PerspectiveCamera(42, 1, .1, 80);

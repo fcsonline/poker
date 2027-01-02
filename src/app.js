@@ -1,6 +1,6 @@
 /* Screens, controls and networking. */
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-const PEER_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js';
+const PEER_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
 // To use your own PeerServer or TURN relay, put PeerJS options here, e.g. { host: 'peer.example.com', secure: true, config: { iceServers: [...] } }
 const PEER_OPTIONS = window.PEER_OPTIONS || {};
 
